@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0f2a5c">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Traversen-Scanner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>/* Darstellung früh setzen (kein Aufblitzen) */try{var m=localStorage.getItem('tds_theme_v1')||'auto';if(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2a5c'/%3E%3Crect x='14' y='14' width='14' height='14' fill='%23fff'/%3E%3Crect x='36' y='14' width='14' height='14' fill='%23fff'/%3E%3Crect x='14' y='36' width='14' height='14' fill='%23fff'/%3E%3Crect x='38' y='38' width='5' height='5' fill='%23e4002b'/%3E%3Crect x='45' y='45' width='5' height='5' fill='%23e4002b'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#eef2f8;--card:#fff;--ink:#0d1626;--mut:#5b6576;--blue:#0f2a5c;--blue2:#1d4fa8;--sel:#1d5bd6;--red:#d7192f;--green:#15803d;--line:#d5dce8}
@@ -162,11 +165,60 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}#toast.bad{background:#991b1b}
 .foot{text-align:center;font-size:12.5px;color:var(--mut);margin-top:6px}
 .foot button{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:12.5px;cursor:pointer;padding:6px}
+/* Kopfzeile: Suche, PC-Status */
+#findBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#findBtn[hidden]{display:none}
+.pill.pcoff::before{background:#fbbf24}
+#pcBar{display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fffbeb;color:#92400e;font-size:14.5px;font-weight:600;border:1px solid #fde68a}
+#pcBar.show{display:block}
+/* Suche */
+.fres{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;cursor:pointer;display:flex;gap:12px;align-items:center;background:var(--card);width:100%;text-align:left;font:inherit;color:inherit}
+.fres .trn{flex:none;width:66px;height:60px;border-radius:12px;background:var(--blue2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.fres .trn small{font-size:9.5px;font-weight:700;opacity:.85;letter-spacing:.02em}.fres .trn b{font-size:24px;font-weight:800}
+.fres .c{flex:1;min-width:0}.fres .c b{display:block;font-size:17px;overflow-wrap:anywhere}.fres .c small{color:var(--mut);font-size:13.5px;display:block}
+.fres .nt{color:var(--red)!important}
+.fres.arch{cursor:default;opacity:.85}.fres.arch .trn{background:#94a3b8}
+.frow{display:flex;gap:8px}.frow input{flex:1}
+.frow .scan{flex:none;width:58px;height:52px;border-radius:12px;border:0;background:var(--sel);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.card.hl{animation:hl 2.4s ease-out 1}
+@keyframes hl{0%,30%{box-shadow:0 0 0 3px #f59e0b;background:#fffbeb}100%{box-shadow:none}}
+/* Einstellungen: Auswahl */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);padding:4px;border-radius:12px}
+.seg button{height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;font-weight:650;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* ---------- Dunkelmodus ---------- */
+html.dark{--bg:#0b1220;--card:#131c2e;--ink:#e6ecf5;--mut:#97a3b6;--blue:#0a1630;--blue2:#2a5bbf;--sel:#2563eb;--red:#f0525f;--green:#4ade80;--line:#27344d;color-scheme:dark}
+html.dark section{box-shadow:none}
+html.dark .tile{background:#182237}
+html.dark .tile.full{background:var(--blue2);border-color:var(--blue2)}
+html.dark .tile .cnt{background:#e6ecf5;color:#0a1630}
+html.dark .ghost,html.dark #pendSec .row button{background:#1a2438;color:var(--ink)}
+html.dark .ghost.red{color:#fca5a5;border-color:#7f1d1d}
+html.dark .big.plain{background:#1a2438;color:var(--mut)}
+html.dark .big.soft{background:#1f2a40;color:var(--ink)}
+html.dark .big.outline{background:transparent;color:#fca5a5;border-color:#7f1d1d}
+html.dark #last.ok{background:#0f2e1f;color:#86efac}html.dark #last.no{background:#3a1218;color:#fca5a5}html.dark #last.wait{background:#3a2a0c;color:#fcd34d}
+html.dark .card.pend{background:#2a210c}
+html.dark .card .nt{background:#3a1720;border-color:#6b2531;color:#fde2e6}
+html.dark #sheet .box{background:#131c2e}
+html.dark #sheet textarea,html.dark #sheet input{background:#0f1726;color:var(--ink)}
+html.dark #sheet .grid button{background:#182237;color:var(--ink)}
+html.dark #sheet .warn{background:#3a1218;color:#fecaca}
+html.dark #sheet .prev div,html.dark .pgrid img{background:#1a2438}
+html.dark .card .gal{background:#182237;color:#93c5fd}
+html.dark #pendSec .row{border-bottom-color:#1f2a40}
+html.dark .sw .tr{background:#334155}
+html.dark .dock{box-shadow:0 -6px 14px rgba(0,0,0,.45)}
+html.dark #pcBar{background:#3a2a0c;color:#fcd34d;border-color:#5c4410}
+html.dark .card.hl{animation-name:hld}
+@keyframes hld{0%,30%{box-shadow:0 0 0 3px #f59e0b;background:#2a210c}100%{box-shadow:none}}
+html.dark .seg button.on{background:#24304a}
 </style>
 </head>
 <body>
-<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
+<div id="pcBar" role="status"></div>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
 <p>Diese Seite muss einmal mit dem Programm am PC verbunden werden.</p>
@@ -299,7 +351,31 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 
   /* ---------- Verbindung: Bestätigungen und Antworten vom PC ---------- */
   let es = null, esChg = null, retryMs = 2000, conn = 'wait';
-  function setPill(k, t) { conn = k; const p = $('pill'); p.className = 'pill ' + k; p.textContent = t; }
+  function setPill(k, t) { conn = k; pillTxt = t; renderPill(); }
+  // Lebenszeichen vom PC (Firebase td/<topic>/alive): „PC online“ / „PC offline seit …“
+  let pillTxt = '…', pc = null, esAlive = null;
+  const hm = ts => { const d = new Date(ts), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + '. ' + t; };
+  function pcState() { if (!pc || !cfg || cfg.v !== 'fb') return null; return pc.on && Date.now() - pc.ts < 200000 ? 'on' : 'off'; }
+  function renderPill() {
+    const p = $('pill'), st = conn === 'on' ? pcState() : null, bar = $('pcBar');
+    if (st === 'on') { p.className = 'pill on'; p.textContent = 'PC online'; }
+    else if (st === 'off') { p.className = 'pill pcoff'; p.textContent = 'PC offline'; }
+    else { p.className = 'pill ' + conn; p.textContent = pillTxt; }
+    if (st === 'off') { bar.textContent = 'PC offline' + (pc.ts ? ' seit ' + hm(pc.ts) : '') + ' – Scans werden eingetragen, sobald das Programm am PC läuft.'; bar.classList.add('show'); }
+    else bar.classList.remove('show');
+  }
+  setInterval(renderPill, 20000);
+  function listenAlive() {
+    try { if (esAlive) esAlive.close(); } catch (e) {}
+    esAlive = new EventSource(fbPath('alive') + '.json');
+    esAlive.addEventListener('put', ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (!d || d.path !== '/') return;
+      pc = d.data && d.data.ts ? { ts: +d.data.ts, on: !!d.data.on } : null;
+      renderPill();
+    });
+    esAlive.onerror = () => { if (esAlive.readyState === 2) setTimeout(() => { if (esAlive && esAlive.readyState === 2) listenAlive(); }, retryMs); };
+  }
   async function onPcMsg(str, old) {
     let a; try { a = await dec(str); } catch (e) { return; }
     if (!a) return;
@@ -346,7 +422,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     };
     es.addEventListener('put', onData); es.addEventListener('patch', onData);
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
-    listenChg();
+    listenChg(); listenAlive();
     es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); };
     es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
   }
@@ -490,8 +566,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 
   /* ---------- Eine Traverse (wie im Programm: Inhalt + Scannen) ---------- */
   const fmt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
-  function openTr(tr) {
-    view.tr = tr; view.list = null;
+  function openTr(tr, hl) {
+    view.tr = tr; view.list = null; view.hl = hl || null;
     const o = ov && ov.data && ov.data.find(x => x.tr === tr);
     view.st = o && o.st ? +o.st : null;
     $('vHome').hidden = true; $('vTr').hidden = false; $('hTitle').textContent = 'Traverse ' + tr;
@@ -545,6 +621,11 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
         <div class="acts"><button type="button" class="ghost" data-act="note">Notiz</button><button type="button" class="ghost" data-act="photo">Foto</button><button type="button" class="ghost red" data-act="del">Löschen</button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
+    if (view.hl) {   // aus der Suche geöffnet: Auftrag hervorheben
+      const c = [...$('dList').querySelectorAll('.card')].find(x => x.dataset.id === String(view.hl));
+      view.hl = null;
+      if (c) { c.classList.add('hl'); setTimeout(() => c.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }
+    }
   }
   $('dBack').addEventListener('click', () => history.back());
   window.addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!$('viewer').hidden) { closeViewer(); return; }
@@ -883,10 +964,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       return { raw: r.data, fmt: 'qr_code', box: { x: x0, y: y0, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 }, w, h };
     };
   }
-  async function startCam() {
+  let camMode = 'scan';
+  async function startCam(mode) {
     if (stream) return;
+    camMode = mode === 'find' ? 'find' : 'scan';
     cand = null;
-    $('camTitle').textContent = 'Traverse ' + view.tr; $('camSub').textContent = 'Hub & Senkstation ' + scanSt;
+    if (camMode === 'find') { $('camTitle').textContent = 'Wo ist …?'; $('camSub').textContent = 'Auftrag scannen zum Suchen'; }
+    else { $('camTitle').textContent = 'Traverse ' + view.tr; $('camSub').textContent = 'Hub & Senkstation ' + scanSt; }
     camHintReset();
     showLast(null);
     $('cam').classList.add('show'); $('scanBtn').hidden = true;
@@ -933,7 +1017,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
-      const accept = () => { cand = null; hit(); stopCam(); sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
+      const accept = () => { cand = null; hit(); stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
@@ -966,7 +1050,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   $('torchBtn').addEventListener('click', async () => { if (!stream) return; torch = !torch; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch }] }); $('torchBtn').classList.toggle('on', torch); $('torchBtn').querySelector('span').textContent = torch ? 'Licht an' : 'Licht'; } catch (e) { torch = false; } });
   $('camX').addEventListener('click', stopCam);
   $('stopBtn').addEventListener('click', stopCam);
-  $('handBtn').addEventListener('click', handSheet);
+  $('handBtn').addEventListener('click', () => { if (camMode === 'find') { stopCam(); findSheet(); } else handSheet(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopCam(); return; }
     if (!cfg) return;
@@ -981,7 +1065,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   $('setBtn').addEventListener('click', () => {
-    const box = sheet(`<h3>Einstellungen</h3><div class="lbl">Traversen-Bereiche anzeigen</div>
+    const th = localStorage.getItem(LS_THEME) || 'auto';
+    const box = sheet(`<h3>Einstellungen</h3>
+      <div class="lbl">Darstellung</div>
+      <div class="seg" id="thSeg"><button type="button" data-th="auto"${th === 'auto' ? ' class="on"' : ''}>Automatisch</button><button type="button" data-th="light"${th === 'light' ? ' class="on"' : ''}>Hell</button><button type="button" data-th="dark"${th === 'dark' ? ' class="on"' : ''}>Dunkel</button></div>
+      <div class="lbl">App</div>
+      ${standalone() ? '<p style="margin:0">✓ Läuft als App vom Startbildschirm.</p>' : instEv ? '<button type="button" class="big blue" id="instBtn" style="margin-top:0">App installieren (Symbol auf dem Startbildschirm)</button>' : '<p style="margin:0">Als App mit eigenem Symbol: Chrome-Menü <b>⋮</b> → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>'}
+      <div class="lbl">Traversen-Bereiche anzeigen</div>
       <label class="sw"><span class="t"><b>Traversen 1–16</b><small>Hub &amp; Senkstation 5–8</small></span><input type="checkbox" id="a1"><span class="tr"></span></label>
       <label class="sw"><span class="t"><b>Traversen 17–28</b><small>Hub &amp; Senkstation 1–4</small></span><input type="checkbox" id="a2"><span class="tr"></span></label>
       <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
@@ -991,15 +1081,73 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     sync();
     const ch = () => { area = { g1: c1.checked, g2: c2.checked }; if (!area.g1 && !area.g2) area = { g1: true, g2: true }; ls.set(LS_AREA, area); applyArea(); sync(); };
     c1.addEventListener('change', ch); c2.addEventListener('change', ch);
+    $('thSeg').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; localStorage.setItem(LS_THEME, b.dataset.th); applyTheme(); [...$('thSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
+    if ($('instBtn')) $('instBtn').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; closeSheet(); });
     $('shCancel').addEventListener('click', closeSheet);
   });
+
+  /* ---------- „Wo ist …?“ – Auftrag in allen Traversen suchen ---------- */
+  function findSheet(pref) {
+    sheet(`<h3>Wo ist …?</h3><p>Auftrag eingeben oder scannen – zeigt, auf welcher Traverse er hängt.</p>
+      <form id="ff" class="frow" autocomplete="off"><input id="fIn" placeholder="z. B. FA26/020296" autocapitalize="characters" enterkeyhint="search">
+      <button type="button" class="scan" id="fScan" aria-label="Scannen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg></button></form>
+      <button type="button" class="big blue" id="fGo">Suchen</button>
+      <div id="fRes"></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    $('ff').addEventListener('submit', e => { e.preventDefault(); doFind($('fIn').value); });
+    $('fGo').addEventListener('click', () => doFind($('fIn').value));
+    $('fScan').addEventListener('click', () => { closeSheet(); startCam('find'); });
+    $('fRes').addEventListener('click', e => { const b = e.target.closest('[data-ftr]'); if (b) { closeSheet(); openTr(+b.dataset.ftr, b.dataset.fid); } });
+    if (pref) { $('fIn').value = pref; doFind(pref); } else setTimeout(() => { const i = $('fIn'); if (i) i.focus(); }, 60);
+  }
+  async function doFind(q) {
+    q = normCode(q).toUpperCase(); if (!q || !$('fRes')) return;
+    $('fIn').value = q; $('fIn').blur();
+    $('fRes').innerHTML = '<div class="msg">Suche am PC …</div>';
+    try {
+      const r = (await call('find', { q })).data || {};
+      if (!$('fRes')) return;
+      const act = r.act || [], arch = r.arch || [];
+      const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
+      let h = '';
+      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – Aufträge, die „${esc(r.q)}“ enthalten:</p>`;
+      h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
+        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+      if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
+        <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
+      if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
+      else if (!act.length) h = `<div class="msg" style="padding-bottom:0">Hängt zurzeit auf keiner Traverse.</div>` + h;
+      $('fRes').innerHTML = h;
+      if (act.length === 1 && !r.partial) buzz(40);
+    } catch (e) { if ($('fRes')) $('fRes').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+  }
+  $('findBtn').addEventListener('click', () => findSheet());
+
+  /* ---------- App installieren (Startbildschirm) ---------- */
+  let instEv = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; });
+  addEventListener('appinstalled', () => { instEv = null; toast('✓ App installiert'); });
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  /* ---------- Darstellung (Hell / Dunkel / Automatisch) ---------- */
+  const LS_THEME = 'tds_theme_v1';
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    let m = 'auto'; try { m = localStorage.getItem(LS_THEME) || 'auto'; } catch (e) {}
+    const dark = m === 'dark' || (m === 'auto' && mq.matches);
+    document.documentElement.classList.toggle('dark', dark);
+    const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = dark ? '#0a1630' : '#0f2a5c';
+  }
+  try { mq.addEventListener('change', applyTheme); } catch (e) {}
+  applyTheme();
 
   /* ---------- Start ---------- */
   if (!cfg || !window.crypto || !crypto.subtle) {
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
-    $('app').hidden = false; $('setBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
+    $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
     const fixHh = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); fixHh(); addEventListener('resize', fixHh);
     if (pm) toast('Mit dem PC gekoppelt');
   }
