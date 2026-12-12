@@ -101,6 +101,9 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .card .info{color:var(--mut);font-size:13.5px;margin-top:2px}
 .card .nt{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff4f4;border:1px solid #f3c2c8;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .card .acts{display:flex;gap:8px;margin-top:10px}
+.card .pcap{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;border:1px solid #d6e2fb;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .pcap svg{flex:none;margin-top:2px;color:var(--blue2)}
+html.dark .card .pcap{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .pcap svg{color:#93c5fd}
 .card .acts button{flex:1}
 .big{width:100%;height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px}
 .big.red{background:var(--red);color:#fff}.big.blue{background:var(--blue2);color:#fff}.big.plain{background:#fff;color:var(--mut)}.big.soft{background:#eef2f8;color:var(--ink)}.big.outline{background:#fff;color:var(--red);border:1.5px solid #f3b4bc}
@@ -253,6 +256,9 @@ html.dark .seg button.on{background:#24304a}
 <span>Scannen</span></button>
 <div id="last" role="status" aria-live="polite"></div>
 </div>
+</div>
+</div>
+</main>
 <div id="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div id="flash"></div>
 <div class="ctop"><div class="t"><b id="camTitle">Traverse</b><span id="camSub">Station</span></div><button id="camX" type="button" aria-label="Schließen">✕</button></div>
 <div class="hint" id="camHint"></div>
@@ -261,9 +267,6 @@ html.dark .seg button.on{background:#24304a}
 <button id="handBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Von Hand</span></button>
 <button id="stopBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Abbrechen</span></button>
 </div></div>
-</div>
-</div>
-</main>
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="viewer" hidden>
@@ -618,6 +621,7 @@ html.dark .seg button.on{background:#24304a}
         <div class="code">${esc(x.code)}</div>
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
         ${x.note && x.note.trim() ? `<div class="nt">${esc(x.note)}</div>` : ''}
+        ${Array.isArray(x.cap) ? x.cap.map(c => `<div class="pcap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
         <div class="acts"><button type="button" class="ghost" data-act="note">Notiz</button><button type="button" class="ghost" data-act="photo">Foto</button><button type="button" class="ghost red" data-act="del">Löschen</button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
