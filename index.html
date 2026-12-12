@@ -103,8 +103,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .card .acts{display:flex;gap:8px;margin-top:10px}
 .card .pcap{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;border:1px solid #d6e2fb;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .card .pcap svg{flex:none;margin-top:2px;color:var(--blue2)}
-.card .nt{display:flex;gap:8px;align-items:flex-start}.card .nt svg{flex:none;margin-top:2px;color:var(--red)}
-html.dark .card .nt svg{color:#fca5a5}
+.card .nt{display:flex;gap:8px;align-items:flex-start;background:#fff7e6;border-color:#f5c26b;color:#5c3a00;cursor:pointer}.card .nt svg{flex:none;margin-top:2px;color:#b45309}
+html.dark .card .nt{background:#33260c;border-color:#8a6416;color:#fde68a}html.dark .card .nt svg{color:#fcd34d}
+.card .pcap{cursor:pointer}
+.card .nt span,.card .pcap span{flex:1;min-width:0}
+.card .nt svg.pen,.card .pcap svg.pen{opacity:.55;margin-left:4px}
+.card .nt:active,.card .pcap:active{filter:brightness(.95)}
+.card .nt:focus-visible,.card .pcap:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 html.dark .card .pcap{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .pcap svg{color:#93c5fd}
 .card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px}
 .card .acts .act-note{background:#fff7e6;border-color:#f5c26b;color:#9a5b00}
@@ -187,7 +192,7 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 .fres .trn{flex:none;width:66px;height:60px;border-radius:12px;background:var(--blue2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .fres .trn small{font-size:9.5px;font-weight:700;opacity:.85;letter-spacing:.02em}.fres .trn b{font-size:24px;font-weight:800}
 .fres .c{flex:1;min-width:0}.fres .c b{display:block;font-size:17px;overflow-wrap:anywhere}.fres .c small{color:var(--mut);font-size:13.5px;display:block}
-.fres .nt{color:var(--red)!important}
+.fres .nt{color:#b45309!important}html.dark .fres .nt{color:#fcd34d!important}
 .fres.arch{cursor:default;opacity:.85}.fres.arch .trn{background:#94a3b8}
 .frow{display:flex;gap:8px}.frow input{flex:1}
 .frow .scan{flex:none;width:58px;height:52px;border-radius:12px;border:0;background:var(--sel);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -210,7 +215,6 @@ html.dark .big.soft{background:#1f2a40;color:var(--ink)}
 html.dark .big.outline{background:transparent;color:#fca5a5;border-color:#7f1d1d}
 html.dark #last.ok{background:#0f2e1f;color:#86efac}html.dark #last.no{background:#3a1218;color:#fca5a5}html.dark #last.wait{background:#3a2a0c;color:#fcd34d}
 html.dark .card.pend{background:#2a210c}
-html.dark .card .nt{background:#3a1720;border-color:#6b2531;color:#fde2e6}
 html.dark #sheet .box{background:#131c2e}
 html.dark #sheet textarea,html.dark #sheet input{background:#0f1726;color:var(--ink)}
 html.dark #sheet .grid button{background:#182237;color:var(--ink)}
@@ -628,8 +632,8 @@ html.dark .seg button.on{background:#24304a}
       <div class="card" data-id="${esc(x.id)}">
         <div class="code">${esc(x.code)}</div>
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
-        ${x.note && x.note.trim() ? `<div class="nt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span></div>` : ''}
-        ${Array.isArray(x.cap) ? x.cap.map(c => `<div class="pcap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span></div>`).join('') : ''}
+        ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
+        ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
         <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
@@ -644,11 +648,23 @@ html.dark .seg button.on{background:#24304a}
     if ($('cam').classList.contains('show') && $('sheet').hidden) { camPushed = false; stopCam(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
   $('dReload').addEventListener('click', () => view.tr && loadTr(view.tr));
   $('dList').addEventListener('click', e => {
-    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const b = e.target.closest('[data-act]'); if (!b) return;
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
-    if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
+    if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
+    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
+  $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   $('dClear').addEventListener('click', () => clearSheet(view.tr));
+  // Bildtext direkt aus der Liste ändern (Leiste antippen)
+  function capSheet(it, k) {
+    const tr = view.tr, pid = Array.isArray(it.cpid) ? it.cpid[k] : null;
+    if (pid == null) { galSheet(it); return; }   // ältere PC-Version: über die Fotos ändern
+    sheet(`<h3>Bildtext – ${esc(it.code)}</h3><p>Traverse ${tr}${it.cap.length > 1 ? ' · Foto mit Text ' + (k + 1) + ' von ' + it.cap.length : ''}</p><textarea id="shCap" maxlength="1000" placeholder="Text zum Foto …"></textarea>
+      <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    const ta = $('shCap'); ta.value = it.cap[k] || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    $('shSave').addEventListener('click', e => run('setCaption', { tr, pid, text: ta.value.trim(), code: it.code }, ta.value.trim() ? 'Bildtext gespeichert' : 'Bildtext gelöscht', e.currentTarget));
+    $('shCancel').addEventListener('click', closeSheet);
+  }
 
   /* Scannen: leere Traverse -> zuerst Station wählen (wie im Programm), sonst gleich scannen */
   let scanSt = null;
