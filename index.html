@@ -87,6 +87,26 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 #sheet .prev button{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
 #sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #sheet .two .big{margin-top:0}
+.card .gal{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#f7f9fc;color:var(--blue2);font-size:15px;font-weight:650;cursor:pointer;text-align:left}
+.card .gal span{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.pgrid button{border:0;padding:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.pgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#eef2f8;display:block}
+.pgrid .cap{font-size:13.5px;margin-top:4px;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pgrid .cap.none{color:var(--mut);font-style:italic}
+#viewer{position:fixed;inset:0;z-index:40;background:#05080d;display:flex;flex-direction:column;color:#fff}
+#viewer[hidden]{display:none}
+#viewer .vtop{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
+#viewer .vtop b{flex:1;font-size:16px}
+#viewer button.vb{height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:650;cursor:pointer}
+#viewer .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#viewer .stage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+#viewer .vload{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#cbd5e1}
+#viewer .vcap{padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);background:#0d1626;display:flex;gap:10px;align-items:flex-start}
+#viewer .vcap p{flex:1;margin:0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+#viewer .vcap p.none{color:#94a3b8;font-style:italic}
+#viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer}
+#viewer .nav.l{left:6px}#viewer .nav.r{right:6px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none}
 #toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}#toast.bad{background:#991b1b}
 .foot{text-align:center;font-size:12.5px;color:var(--mut);margin-top:6px}
@@ -136,6 +156,11 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 </main>
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="viewer" hidden>
+<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b></div>
+<div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
+<div class="vcap"><p id="vCap"></p><button type="button" class="vb" id="vEdit">Bildtext</button></div>
+</div>
 
 <script>
 {
@@ -203,6 +228,7 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
     timeout: 'Keine Antwort vom PC – ist das Programm am PC geöffnet und online?',
     get timeout_foto() { return 'Foto hochgeladen, aber der PC hat noch nicht geantwortet. Es wird eingetragen, sobald das Programm am PC läuft' + (isFb() ? '.' : ' (innerhalb von ca. 3 Stunden).'); },
     anhang: 'Der PC konnte das Foto nicht herunterladen.', bild: 'Das Foto konnte nicht gelesen werden.',
+    nur_fb: 'Fotos ansehen geht nur mit der Firebase-Übertragung (am PC unter Handy-Scanner einstellen und QR neu scannen).',
     offline: 'Kein Internet am Handy.', senden: 'Senden fehlgeschlagen.',
     limit_tag: 'Tageslimit des kostenlosen Übertragungsdienstes erreicht (ca. 250 Nachrichten/Tag). Ab ca. 1 Uhr nachts geht es wieder.',
     limit_kurz: 'Zu viele Anfragen kurz hintereinander – bitte 1–2 Minuten warten.',
@@ -424,16 +450,17 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
         <div class="code">${esc(x.code)}</div>
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
         ${x.note && x.note.trim() ? `<div class="nt">${esc(x.note)}</div>` : ''}
-        <div class="acts"><button type="button" class="ghost" data-act="note">Notiz</button><button type="button" class="ghost" data-act="photo">Foto</button><button type="button" class="ghost red" data-act="del">Löschen …</button></div>
+        ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
+        <div class="acts"><button type="button" class="ghost" data-act="note">Notiz</button><button type="button" class="ghost" data-act="photo">Foto</button><button type="button" class="ghost red" data-act="del">Löschen</button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
   }
   $('dBack').addEventListener('click', () => history.back());
-  window.addEventListener('popstate', () => { if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
+  window.addEventListener('popstate', () => { if (!$('viewer').hidden) { closeViewer(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
   $('dReload').addEventListener('click', () => view.tr && loadTr(view.tr));
   $('dList').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
-    if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else delSheet(it);
+    if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
   $('dClear').addEventListener('click', () => clearSheet(view.tr));
 
@@ -582,6 +609,130 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
       if (!applyList(tr, lastList) && view.tr === tr && ok) loadTr(tr, true);
     });
   }
+
+  /* ---------- Fotos ansehen (Bilddaten liegen kurz in Firebase unter img/<Anfrage>; abholen und löschen) ---------- */
+  async function fetchImg(ref) {
+    const u = fbPath('img') + '/' + encodeURIComponent(ref) + '.json';
+    const r = await fetch(u); if (!r.ok) throw new Error('senden');
+    const v = await r.json();
+    fetch(u, { method: 'DELETE' }).catch(() => {});
+    if (!v) throw new Error('bild');
+    return v;
+  }
+  const safeImg = s => typeof s === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+  let gal = null;   // { it, tr, list:[{pid,cap,th}], idx, full:{} }
+  async function galSheet(it) {
+    if (!isFb()) { toast(ERR.nur_fb, true); return; }
+    const tr = view.tr;
+    const box = sheet(`<h3>Fotos – ${esc(it.code)}</h3><p>Traverse ${tr}</p><div id="gBody"><div class="msg">Lade Fotos vom PC …</div></div>
+      <button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    try {
+      const r = await call('photos', { tr, id: it.id }, 30000);
+      const v = await fetchImg(r.ref);
+      const d = await dec(v.m);
+      if (!$('gBody')) return;
+      gal = { it, tr, list: (d && d.list) || [], idx: 0, full: (gal && gal.it.id === it.id) ? gal.full : {} };
+      renderGal();
+      box.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i); });
+    } catch (e) { if ($('gBody')) $('gBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+  }
+  // Galerie wieder anzeigen (ohne neu zu laden), z. B. nach dem Schließen der Vollbild-Ansicht
+  function galShow() {
+    if (!gal) return;
+    const box = sheet(`<h3>Fotos – ${esc(gal.it.code)}</h3><p>Traverse ${gal.tr}</p><div id="gBody"></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    renderGal();
+    box.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i); });
+  }
+  function renderGal() {
+    if (!gal || !$('gBody')) return;
+    $('gBody').innerHTML = gal.list.length ? '<div class="pgrid">' + gal.list.map((p, i) => `<button type="button" data-i="${i}"><img alt="" src="${safeImg(p.th)}"><div class="cap${p.cap ? '' : ' none'}">${p.cap ? esc(p.cap) : 'ohne Bildtext'}</div></button>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
+  }
+  /* Vollbild-Ansicht mit Zoom (zwei Finger / Doppeltipp) und Wischen */
+  const V = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
+  function vApply() { $('vImg').style.transform = `translate(calc(-50% + ${V.x}px), calc(-50% + ${V.y}px)) scale(${V.s})`; }
+  function vReset() { V.s = 1; V.x = 0; V.y = 0; vApply(); }
+  function openViewer(i) {
+    if (!gal) return;
+    $('viewer').hidden = false; history.pushState({ v: 1 }, '', location.hash || '#v');
+    showPhoto(i);
+  }
+  function closeViewer() { $('viewer').hidden = true; vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
+  async function showPhoto(i) {
+    const n = gal.list.length; if (!n) return;
+    gal.idx = (i + n) % n; const p = gal.list[gal.idx];
+    $('vTitle').textContent = `${gal.it.code} · Foto ${gal.idx + 1} von ${n}`;
+    $('vCap').textContent = p.cap || 'ohne Bildtext'; $('vCap').className = p.cap ? '' : 'none';
+    $('vPrev').hidden = $('vNext').hidden = n < 2;
+    vReset();
+    const img = $('vImg');
+    if (gal.full[p.pid]) { img.src = gal.full[p.pid]; $('vLoad').textContent = ''; return; }
+    img.src = safeImg(p.th); $('vLoad').textContent = 'Lade Foto in voller Größe …';
+    try {
+      const r = await call('photo1', { pid: p.pid }, 45000);
+      const v = await fetchImg(r.ref);
+      const raw = ub64u(String(v.f || '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await getKey(), raw.slice(12));
+      const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
+      gal.full[p.pid] = url;
+      if (gal.list[gal.idx] === p && !$('viewer').hidden) { img.src = url; $('vLoad').textContent = ''; }
+    } catch (e) { if (gal.list[gal.idx] === p) $('vLoad').textContent = errText(e); }
+  }
+  $('vClose').addEventListener('click', () => history.back());
+  $('vPrev').addEventListener('click', () => showPhoto(gal.idx - 1));
+  $('vNext').addEventListener('click', () => showPhoto(gal.idx + 1));
+  $('vEdit').addEventListener('click', () => {
+    const p = gal && gal.list[gal.idx]; if (!p) return;
+    const box = sheet(`<h3>Bildtext</h3><p>${esc(gal.it.code)} · Foto ${gal.idx + 1}</p><textarea id="vtx" maxlength="1000" placeholder="Text zum Foto …"></textarea>
+      <button type="button" class="big blue" id="vtSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('sheet').style.zIndex = 50;
+    const ta = $('vtx'); ta.value = p.cap || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const done = () => { closeSheet(); $('sheet').style.zIndex = ''; };
+    $('shCancel').addEventListener('click', done);
+    $('vtSave').addEventListener('click', async e => {
+      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wird gespeichert …';
+      const text = ta.value.trim();
+      try {
+        const r = await call('setCaption', { tr: gal.tr, pid: p.pid, text, code: gal.it.code }, 25000);
+        p.cap = text; done(); showPhoto(gal.idx); renderGal(); toast('✓ Bildtext gespeichert'); buzz(60);
+        if (r && r.data) applyList(gal.tr, r.data);
+      } catch (err) { done(); toast(errText(err), true); }
+    });
+  });
+  const stage = $('vStage');
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    stage.setPointerCapture(e.pointerId); V.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    V.start = { s: V.s, x: V.x, y: V.y, pts: new Map([...V.pts].map(([k, v]) => [k, { ...v }])), t: Date.now() };
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!V.pts.has(e.pointerId) || !V.start) return;
+    V.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = [...V.pts.values()], b = [...V.start.pts.values()];
+    if (a.length >= 2 && b.length >= 2) {
+      const d1 = Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y) || 1, d2 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      V.s = Math.min(6, Math.max(1, V.start.s * d2 / d1));
+    } else if (a.length === 1 && b.length === 1 && V.start.s > 1) {
+      V.x = V.start.x + (a[0].x - b[0].x); V.y = V.start.y + (a[0].y - b[0].y);
+    }
+    vApply();
+  });
+  const pEnd = e => {
+    if (!V.pts.has(e.pointerId)) return;
+    const st = V.start, p0 = st && st.pts.get(e.pointerId);
+    V.pts.delete(e.pointerId);
+    if (st && p0 && st.pts.size === 1 && st.s === 1) {
+      const dx = e.clientX - p0.x, dy = e.clientY - p0.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { showPhoto(gal.idx + (dx < 0 ? 1 : -1)); V.start = null; return; }
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - st.t < 300) {
+        if (Date.now() - V.lastTap < 320) { if (V.s > 1) vReset(); else { V.s = 2.5; vApply(); } V.lastTap = 0; } else V.lastTap = Date.now();
+      }
+    }
+    if (V.s <= 1.02) vReset();
+    V.start = V.pts.size ? { s: V.s, x: V.x, y: V.y, pts: new Map([...V.pts].map(([k, v]) => [k, { ...v }])), t: Date.now() } : null;
+  };
+  stage.addEventListener('pointerup', pEnd); stage.addEventListener('pointercancel', pEnd);
 
   /* ---------- Kamera + Code-Erkennung ---------- */
   const vid = $('vid');
