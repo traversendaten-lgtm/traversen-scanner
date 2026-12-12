@@ -22,10 +22,24 @@ section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12p
 h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:0 0 10px}
 .grid{display:grid;gap:8px}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.tile{position:relative;height:72px;border-radius:14px;border:1.5px solid var(--line);background:#f7f9fc;color:var(--mut);cursor:pointer;padding:6px 8px;text-align:left;font:inherit}
-.tile .num{font-size:25px;font-weight:800;line-height:1}
-.tile .meta{position:absolute;left:8px;bottom:6px;font-size:12.5px;font-weight:600}
-.tile .cnt{position:absolute;right:7px;top:7px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:var(--blue);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.tile{position:relative;min-height:72px;container-type:size;border-radius:14px;border:1.5px solid var(--line);background:#f7f9fc;color:var(--mut);cursor:pointer;padding:6px 8px;text-align:left;font:inherit}
+.tile .num{font-size:clamp(25px,36cqh,52px);font-weight:800;line-height:1}
+.tile .meta{position:absolute;left:8px;bottom:6px;font-size:clamp(12.5px,15cqh,17px);font-weight:600}
+.tile .cnt{position:absolute;right:7px;top:7px;min-width:clamp(22px,24cqh,30px);height:clamp(22px,24cqh,30px);border-radius:999px;background:#fff;color:var(--blue);font-size:clamp(13px,15cqh,17px);font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
+/* Bildschirm ausfüllen: Kacheln wachsen mit (ausgeblendeter Bereich -> größere Kacheln) */
+main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));min-height:calc(100dvh - var(--hh,64px))}
+#app{flex:1;display:flex;flex-direction:column}
+#app[hidden]{display:none}
+#vHome{flex:1;display:flex;flex-direction:column}
+#vHome[hidden]{display:none}
+#sec1,#sec2{display:flex;flex-direction:column}
+#sec1{flex:4 1 auto}#sec2{flex:3 1 auto}
+#sec1[hidden],#sec2[hidden]{display:none}
+#vHome .grid{flex:1;grid-auto-rows:minmax(72px,1fr)}
+#pendSec{flex:none}
+#vTr{flex:1;display:flex;flex-direction:column}
+#vTr[hidden]{display:none}
+#vTr>section{flex:1;margin-bottom:0}
 .tile.full{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .tile.note{box-shadow:0 0 0 3px var(--red) inset}
 .tile:focus-visible,.grid button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
@@ -38,7 +52,7 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 .msg.err{color:var(--red)}
 .dtitle{font-size:26px;font-weight:800;margin:0;line-height:1.1}
 .dsub{color:var(--mut);font-size:14.5px;margin:3px 0 0}
-#scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:20px;font-weight:750;height:64px;cursor:pointer;margin-top:12px}
+#scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--sel);color:#fff;font-size:20px;font-weight:750;height:64px;cursor:pointer;margin-top:12px}
 #scanBtn[hidden],.big[hidden]{display:none}
 #cam{position:relative;background:#000;display:none;border-radius:14px;overflow:hidden;margin-top:12px}
 #cam.show{display:block}
@@ -144,7 +158,6 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 <section id="sec1"><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
 <section id="sec2"><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
 <section id="pendSec" hidden><h2>Noch nicht am PC eingetragen</h2><div id="pendList"></div></section>
-<div class="foot"><button id="unpairBtn" type="button">Kopplung entfernen</button></div>
 </div>
 
 <!-- Eine Traverse -->
@@ -816,11 +829,6 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
     if (conn !== 'on') listen();
     if (Date.now() - lastLoad > 120000) { if (view.tr) loadTr(view.tr, true); else loadHome(true); }   // nur selten automatisch (spart Nachrichten)
   });
-  $('unpairBtn').addEventListener('click', () => {
-    const b = $('unpairBtn');
-    if (b.dataset.sure) { try { localStorage.removeItem(LS); } catch (e) {} location.reload(); return; }
-    b.dataset.sure = '1'; b.textContent = 'Wirklich entfernen? Nochmal tippen'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Kopplung entfernen'; }, 4000);
-  });
 
   /* ---------- Einstellungen: Traversen-Bereiche ein-/ausblenden (wie im Programm, gilt nur für dieses Handy) ---------- */
   const LS_AREA = 'tds_bereiche_v1';
@@ -848,6 +856,7 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
     $('app').hidden = false; $('setBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
+    const fixHh = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); fixHh(); addEventListener('resize', fixHh);
     if (pm) toast('Mit dem PC gekoppelt');
   }
 }
