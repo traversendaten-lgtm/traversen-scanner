@@ -119,6 +119,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #viewer .vtop{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
 #viewer .vtop b{flex:1;font-size:16px}
 #viewer button.vb{height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:650;cursor:pointer}
+#viewer button.vb.del{background:rgba(220,38,38,.28);color:#fecaca}
 #viewer .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
 #viewer .stage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none}
 #viewer .vload{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#cbd5e1}
@@ -188,7 +189,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="viewer" hidden>
-<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b></div>
+<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b><button type="button" class="vb del" id="vDel">Löschen</button></div>
 <div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
 <div class="vcap"><p id="vCap"></p><button type="button" class="vb" id="vEdit">Bildtext</button></div>
 </div>
@@ -289,7 +290,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       if (view.tr) loadTr(view.tr, true); else if (!$('vHome').hidden) loadHome(true);
       return;
     }
-    if (Array.isArray(a.ov)) { ov = { at: Date.now(), data: a.ov }; ls.set(LS_OV, ov); }
+    if (Array.isArray(a.ov)) { ov = { at: Date.now(), data: a.ov }; ls.set(LS_OV, ov); lastLoad = Date.now(); $('hMsg').innerHTML = ''; }
     const l = a.l || {};
     trs.forEach(tr => { if (Array.isArray(l[tr])) applyList(tr, l[tr]); });
     if (view.tr && trs.includes(view.tr) && !Array.isArray(l[view.tr])) loadTr(view.tr, true);
@@ -635,7 +636,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       <input type="file" accept="image/*" capture="environment" id="inCam" hidden><input type="file" accept="image/*" multiple id="inGal" hidden>
       <div class="prev" id="phPrev"></div>
       <div class="lbl">Bildtext (optional)</div><input id="phCap" maxlength="1000" placeholder="Text zum Foto …">
-      <button type="button" class="big red" id="phUp" disabled>Hochladen</button>
+      <button type="button" class="big blue" id="phUp" disabled>Hochladen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     const prev = () => {
       $('phPrev').innerHTML = files.map((f, i) => `<div><img src="${f.url}" alt=""><b>${f.st ? esc(f.st) : ''}</b>${f.busy ? '' : `<button type="button" data-rm="${i}" aria-label="Entfernen">✕</button>`}</div>`).join('');
@@ -764,6 +765,28 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
         if (r && r.data) applyList(gal.tr, r.data);
       } catch (err) { done(); toast(errText(err), true); }
     });
+  });
+  $('vDel').addEventListener('click', () => {
+    const p = gal && gal.list[gal.idx]; if (!p) return;
+    const box = sheet(`<h3>Foto löschen?</h3><p>${esc(gal.it.code)} · Foto ${gal.idx + 1} von ${gal.list.length}${p.cap ? '<br>„' + esc(p.cap) + '“' : ''}</p>
+      <div style="height:170px;border-radius:12px;overflow:hidden;background:#0b1220;margin:8px 0 4px"><img alt="" src="${safeImg(p.th)}" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+      <button type="button" class="big red" id="vdOk">Foto löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('sheet').style.zIndex = 50;
+    const done = () => { closeSheet(); $('sheet').style.zIndex = ''; };
+    $('shCancel').addEventListener('click', done);
+    $('vdOk').addEventListener('click', async e => {
+      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wird gelöscht …';
+      try {
+        const r = await call('delPhoto', { tr: gal.tr, id: gal.it.id, pid: p.pid, code: gal.it.code }, 25000);
+        done(); buzz(60); toast('✓ Foto gelöscht');
+        const k = gal.list.indexOf(p); if (k >= 0) gal.list.splice(k, 1);
+        if (gal.full[p.pid]) { try { URL.revokeObjectURL(gal.full[p.pid]); } catch (x) {} delete gal.full[p.pid]; }
+        if (r && r.data) applyList(gal.tr, r.data);
+        renderGal();
+        if (gal.list.length) showPhoto(Math.min(k < 0 ? gal.idx : k, gal.list.length - 1)); else history.back();
+      } catch (err) { done(); toast(errText(err), true); }
+    });
+    void box;
   });
   const stage = $('vStage');
   stage.addEventListener('pointerdown', e => {
