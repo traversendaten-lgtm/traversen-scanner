@@ -103,8 +103,16 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .card .acts{display:flex;gap:8px;margin-top:10px}
 .card .pcap{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;border:1px solid #d6e2fb;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .card .pcap svg{flex:none;margin-top:2px;color:var(--blue2)}
+.card .nt{display:flex;gap:8px;align-items:flex-start}.card .nt svg{flex:none;margin-top:2px;color:var(--red)}
+html.dark .card .nt svg{color:#fca5a5}
 html.dark .card .pcap{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .pcap svg{color:#93c5fd}
-.card .acts button{flex:1}
+.card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px}
+.card .acts .act-note{background:#fff7e6;border-color:#f5c26b;color:#9a5b00}
+.card .acts .act-photo{background:#eaf1ff;border-color:#9dbcf5;color:#1d4fa8}
+.card .acts .act-del{background:#fff1f2}
+html.dark .card .acts .act-note{background:#33260c;border-color:#8a6416;color:#fcd34d}
+html.dark .card .acts .act-photo{background:#132447;border-color:#2f5aa8;color:#93c5fd}
+html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fca5a5}
 .big{width:100%;height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px}
 .big.red{background:var(--red);color:#fff}.big.blue{background:var(--blue2);color:#fff}.big.plain{background:#fff;color:var(--mut)}.big.soft{background:#eef2f8;color:var(--ink)}.big.outline{background:#fff;color:var(--red);border:1.5px solid #f3b4bc}
 #pendSec .row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #eef1f6}
@@ -586,7 +594,7 @@ html.dark .seg button.on{background:#24304a}
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
-      if (x) { x.n = list.length; x.st = list.length && list[0].st ? String(list[0].st) : null; x.note = list.some(e => e.note && String(e.note).trim()); ls.set(LS_OV, ov); }
+      if (x) { x.n = list.length; x.st = list.length && list[0].st ? String(list[0].st) : null; x.note = list.some(e => (e.note && String(e.note).trim()) || (Array.isArray(e.cap) && e.cap.length)); ls.set(LS_OV, ov); }
     }
     if (view.tr !== tr) return true;
     view.list = list;
@@ -620,10 +628,10 @@ html.dark .seg button.on{background:#24304a}
       <div class="card" data-id="${esc(x.id)}">
         <div class="code">${esc(x.code)}</div>
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
-        ${x.note && x.note.trim() ? `<div class="nt">${esc(x.note)}</div>` : ''}
+        ${x.note && x.note.trim() ? `<div class="nt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span></div>` : ''}
         ${Array.isArray(x.cap) ? x.cap.map(c => `<div class="pcap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
-        <div class="acts"><button type="button" class="ghost" data-act="note">Notiz</button><button type="button" class="ghost" data-act="photo">Foto</button><button type="button" class="ghost red" data-act="del">Löschen</button></div>
+        <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
     if (view.hl) {   // aus der Suche geöffnet: Auftrag hervorheben
       const c = [...$('dList').querySelectorAll('.card')].find(x => x.dataset.id === String(view.hl));
