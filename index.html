@@ -63,7 +63,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #cam{position:relative;background:#000;display:none;border-radius:14px;overflow:hidden;margin-top:12px}
 #cam.show{display:block}
 #cam video{width:100%;display:block;max-height:58vh;object-fit:cover}
-#cam .frame{position:absolute;inset:14% 16% 22%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
+#cam .frame{position:absolute;inset:24% 7% 30%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
 #cam .hint{position:absolute;left:0;right:0;top:8px;text-align:center;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
 #cam .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
 #cam .bar button{flex:1;height:46px;border-radius:12px;border:0;font-size:15px;font-weight:650;background:rgba(255,255,255,.92);color:#111;cursor:pointer}
@@ -344,8 +344,12 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   /* ---------- Scans senden (warten notfalls, bis der PC online ist) ---------- */
   let log = ls.get(LS_LOG, []);
   const saveLog = () => { log = log.slice(0, 40); ls.set(LS_LOG, log); };
+  // Ein Zusatz wie „.05“ (Nummer des QR-Zettels) wird bei jedem Code abgeschnitten.
+  // Auftragsnummern (2 Buchstaben + 2 Ziffern + „/“ + 6 Ziffern) werden auf Vollständigkeit geprüft.
+  const AUF_PART = /^[A-Za-z]{2}\d{2}\/\d{0,5}$/;
+  const normCode = c => { c = String(c || '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); const m = c.match(/^(.*?[^.])\.\d*$/); return m ? m[1].trim() : c; };
   async function sendScan(code, tr, st) {
-    code = String(code || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    code = normCode(code);
     if (!code) return;
     const item = { id: uid(), code, tr, st, at: Date.now(), s: 'wait', r: '' };
     log.unshift(item); saveLog();
@@ -772,8 +776,17 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     if ('BarcodeDetector' in window) {
       try {
         const sup = await BarcodeDetector.getSupportedFormats();
-        const f = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'ean_13'].filter(x => sup.includes(x));
-        if (f.includes('qr_code')) { const d = new BarcodeDetector({ formats: f }); return async src => { const r = await d.detect(src); return r[0] && r[0].rawValue; }; }
+        const f = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'ean_13'].filter(x => sup.includes(x));
+        if (f.includes('qr_code')) {
+          const d = new BarcodeDetector({ formats: f });
+          return async src => {
+            const r = (await d.detect(src)).filter(x => x && x.rawValue);
+            if (!r.length) return null;
+            r.sort((a, b) => b.rawValue.length - a.rawValue.length);   // bei mehreren: den längsten
+            const x = r[0];
+            return { raw: x.rawValue, fmt: x.format, box: x.boundingBox || null, w: src.videoWidth, h: src.videoHeight };
+          };
+        }
       } catch (e) {}
     }
     if (!window.jsQR) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -784,18 +797,20 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-      return r && r.data;
+      return r && r.data ? { raw: r.data, fmt: 'qr_code', box: null } : null;
     };
   }
   async function startCam() {
     if (stream) return;
+    cand = null;
     $('camHint').textContent = `Traverse ${view.tr} · Station ${scanSt} – Auftrag scannen`;
     showLast(null);
     $('cam').classList.add('show'); $('scanBtn').hidden = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showLast('no', 'Kamera nicht verfügbar – „Von Hand“ eingeben.'); return; }
     try {
       detector = detector || await getDetector();
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      try { const tk = stream.getVideoTracks()[0], cp = tk.getCapabilities ? tk.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('continuous')) await tk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
     } catch (e) {
       stream = null;
       showLast('no', e && e.name === 'NotAllowedError' ? 'Kamera-Zugriff verweigert (Chrome: Schloss-Symbol → Berechtigungen → Kamera). „Von Hand“ geht trotzdem.' : 'Kamera konnte nicht gestartet werden – „Von Hand“ eingeben.');
@@ -817,12 +832,33 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     raf = requestAnimationFrame(loop);
     if (!stream || busyDet || (t && t - lastTick < 140) || vid.readyState < 2) return;
     lastTick = t || 0; busyDet = true;
-    detector(vid).then(code => {
+    detector(vid).then(r => {
       busyDet = false;
-      if (!code || !stream) return;
-      hit(); stopCam();                       // wie im Programm: ein Auftrag je Scan
-      sendScan(code, view.tr, scanSt);
+      if (!r || !stream) return;
+      const code = normCode(r.raw), now = Date.now();
+      if (!code) return;
+      const accept = () => { cand = null; hit(); stopCam(); sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
+      // QR-Codes haben Fehlerkorrektur -> sofort übernehmen
+      if (r.fmt === 'qr_code' || r.fmt === 'data_matrix') return accept();
+      // Strichcode: angeschnittene Codes (Rand des Bildes) verwerfen
+      if (r.box && r.w && r.h) {
+        const mx = r.w * 0.02, my = r.h * 0.02, b = r.box;
+        if (b.x < mx || b.y < my || b.x + b.width > r.w - mx || b.y + b.height > r.h - my) { camHint('Strichcode ganz ins Bild halten'); cand = null; return; }
+      }
+      // Auftragsnummern (z. B. FA26/020296, LV26/003984): nach dem „/“ müssen 6 Ziffern stehen
+      if (AUF_PART.test(code)) { camHint('Strichcode unvollständig – gerade und näher halten'); return; }
+      // zweimal gleich gelesen -> übernehmen; ein längerer Code mit gleichem Anfang gewinnt
+      if (cand && now - cand.t < 1500 && cand.code.startsWith(code) && code.length < cand.code.length) return;   // kürzeres Stück des Kandidaten -> ignorieren
+      if (cand && cand.code === code && now - cand.t < 1500) cand.n++;
+      else cand = { code, n: 1 };
+      cand.t = now;
+      if (cand.n >= 2) accept();
     }).catch(() => { busyDet = false; });
+  }
+  let cand = null, hintT = 0;
+  function camHint(t) {
+    const h = $('camHint'); h.textContent = t; h.style.color = '#fde68a';
+    clearTimeout(hintT); hintT = setTimeout(() => { h.textContent = `Traverse ${view.tr} · Station ${scanSt} – Auftrag scannen`; h.style.color = ''; }, 1600);
   }
   function hit() { const f = $('flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go'))); buzz(40); beep(); }
   let actx = null;
