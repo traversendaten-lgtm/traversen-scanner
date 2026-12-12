@@ -39,7 +39,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #pendSec{flex:none}
 #vTr{flex:1;display:flex;flex-direction:column}
 #vTr[hidden]{display:none}
-#vTr>section{flex:1;margin-bottom:0}
+#vTr>section{flex:1;margin-bottom:0;border-radius:16px 16px 0 0}
+/* Scannen unten (mit dem Daumen gut erreichbar), bleibt beim Scrollen sichtbar */
+.dock{position:sticky;bottom:0;z-index:3;background:var(--card);margin:0 0 calc(-1 * (env(safe-area-inset-bottom) + 24px));padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);border-radius:0 0 16px 16px;box-shadow:0 -6px 14px rgba(13,22,38,.08)}
+.dock{display:flex;flex-direction:column}
+.dock #last{order:0}.dock #cam{order:1}.dock #scanBtn{order:2;margin-top:0}
+.dock #last{margin:0 0 10px}
+.dock #cam{margin:0 0 4px}
 .tile.full{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .tile.note{box-shadow:0 0 0 3px var(--red) inset}
 .tile:focus-visible,.grid button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
@@ -165,15 +171,17 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 <section>
 <div class="top"><button type="button" class="ghost" id="dBack">‹ Traversen</button><span class="grow"></span><button type="button" class="ghost" id="dReload">Aktualisieren</button></div>
 <p class="dtitle" id="dTitle"></p><p class="dsub" id="dSub"></p>
+<div id="dList"></div>
+<button type="button" class="big red" id="dClear" hidden>Traverse leeren …</button>
+</section>
+<div class="dock" id="dock">
 <button id="scanBtn" type="button">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>
 <span>Scannen</span></button>
 <div id="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div class="hint" id="camHint"></div><div id="flash"></div>
 <div class="bar"><button id="torchBtn" type="button" class="hidden">Licht</button><button id="handBtn" type="button">Von Hand</button><button id="stopBtn" type="button">Abbrechen</button></div></div>
 <div id="last" role="status" aria-live="polite"></div>
-<div id="dList"></div>
-<button type="button" class="big red" id="dClear" hidden>Traverse leeren …</button>
-</section>
+</div>
 </div>
 </div>
 </main>
@@ -420,7 +428,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   }
 
   /* ---------- Eine Traverse (wie im Programm: Inhalt + Scannen) ---------- */
-  const fmt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+  const fmt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   function openTr(tr) {
     view.tr = tr; view.list = null;
     const o = ov && ov.data && ov.data.find(x => x.tr === tr);
@@ -797,7 +805,6 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     const trk = stream.getVideoTracks()[0], caps = trk.getCapabilities ? trk.getCapabilities() : {};
     $('torchBtn').classList.toggle('hidden', !caps.torch);
     try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
-    $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
     loop();
   }
   function stopCam() {
