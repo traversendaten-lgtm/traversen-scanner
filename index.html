@@ -271,12 +271,41 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
 
   /* ---------- Verbindung: Bestätigungen und Antworten vom PC ---------- */
-  let es = null, retryMs = 2000, conn = 'wait';
+  let es = null, esChg = null, retryMs = 2000, conn = 'wait';
   function setPill(k, t) { conn = k; const p = $('pill'); p.className = 'pill ' + k; p.textContent = t; }
-  async function onPcMsg(str) {
+  async function onPcMsg(str, old) {
     let a; try { a = await dec(str); } catch (e) { return; }
     if (!a) return;
-    if (a.t === 'res') gotRes(a); else if (a.t === 'ack') gotAck(a);
+    if (a.t === 'res') gotRes(a); else if (a.t === 'ack') gotAck(a); else if (a.t === 'chg') gotChg(a, old);
+  }
+  // Am PC wurde etwas geändert -> Übersicht und offene Traverse gleich aktualisieren
+  let chgSeq = 0;
+  function gotChg(a, old) {
+    if (!a.seq || a.seq <= chgSeq) return;
+    const had = chgSeq; chgSeq = a.seq;
+    const trs = Array.isArray(a.tr) ? a.tr : [];
+    if (old) {   // älterer Stand beim (Wieder-)Verbinden: nur neu laden, wenn wir vorher schon verbunden waren
+      if (!had) return;
+      if (view.tr) loadTr(view.tr, true); else if (!$('vHome').hidden) loadHome(true);
+      return;
+    }
+    if (Array.isArray(a.ov)) { ov = { at: Date.now(), data: a.ov }; ls.set(LS_OV, ov); }
+    const l = a.l || {};
+    trs.forEach(tr => { if (Array.isArray(l[tr])) applyList(tr, l[tr]); });
+    if (view.tr && trs.includes(view.tr) && !Array.isArray(l[view.tr])) loadTr(view.tr, true);
+    if (!$('vHome').hidden) renderHome();
+  }
+  function listenChg() {
+    try { if (esChg) esChg.close(); } catch (e) {}
+    esChg = new EventSource(fbPath('chg') + '.json');
+    let first = true;
+    esChg.addEventListener('put', ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      const isFirst = first; first = false;
+      if (!d || d.path !== '/' || !d.data || typeof d.data.m !== 'string') return;
+      onPcMsg(d.data.m, isFirst);
+    });
+    esChg.onerror = () => { if (esChg.readyState === 2) { first = true; setTimeout(() => { if (esChg && esChg.readyState === 2) listenChg(); }, retryMs); } };
   }
   function listenFb() {
     const seen = {};
@@ -290,6 +319,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     };
     es.addEventListener('put', onData); es.addEventListener('patch', onData);
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
+    listenChg();
     es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); };
     es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
   }
@@ -302,7 +332,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     es.onmessage = async ev => {
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || (d.event && d.event !== 'message')) return;
-      onPcMsg(d.message);
+      onPcMsg(d.message, d.time && Date.now() / 1000 - d.time > 30);   // alte Nachrichten (Nachholen) nicht als „neu“ behandeln
     };
     es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
   }
