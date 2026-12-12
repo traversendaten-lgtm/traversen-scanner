@@ -797,7 +797,10 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-      return r && r.data ? { raw: r.data, fmt: 'qr_code', box: null } : null;
+      if (!r || !r.data) return null;
+      const L = r.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x].map(v => v / sc), ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y].map(v => v / sc);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      return { raw: r.data, fmt: 'qr_code', box: { x: x0, y: y0, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 }, w, h };
     };
   }
   async function startCam() {
@@ -828,6 +831,16 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     vid.srcObject = null; $('cam').classList.remove('show'); $('scanBtn').hidden = false; torch = false; $('torchBtn').textContent = 'Licht';
     try { wake && wake.release(); } catch (e) {} wake = null;
   }
+  // Sichtbarer Ausschnitt und weißer Rahmen in Pixeln des Kamerabildes (Vorschau ist „cover“ zugeschnitten)
+  function viewGeom(w, h) {
+    const vr = vid.getBoundingClientRect(), fe = document.querySelector('#cam .frame'), fr = fe ? fe.getBoundingClientRect() : null;
+    if (!vr.width || !vr.height || !w || !h) return null;
+    const sc = Math.max(vr.width / w, vr.height / h), ox = (w * sc - vr.width) / 2, oy = (h * sc - vr.height) / 2;
+    const map = (x, y, ww, hh) => ({ x: (x + ox) / sc, y: (y + oy) / sc, w: ww / sc, h: hh / sc });
+    const vis = map(0, 0, vr.width, vr.height);
+    const frame = fr && fr.width ? map(fr.left - vr.left, fr.top - vr.top, fr.width, fr.height) : vis;
+    return { vis, frame };
+  }
   function loop(t) {
     raf = requestAnimationFrame(loop);
     if (!stream || busyDet || (t && t - lastTick < 140) || vid.readyState < 2) return;
@@ -838,12 +851,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
       const accept = () => { cand = null; hit(); stopCam(); sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
-      // QR-Codes haben Fehlerkorrektur -> sofort übernehmen
-      if (r.fmt === 'qr_code' || r.fmt === 'data_matrix') return accept();
-      // Strichcode: angeschnittene Codes (Rand des Bildes) verwerfen
-      if (r.box && r.w && r.h) {
-        const mx = r.w * 0.02, my = r.h * 0.02, b = r.box;
-        if (b.x < mx || b.y < my || b.x + b.width > r.w - mx || b.y + b.height > r.h - my) { camHint('Strichcode ganz ins Bild halten'); cand = null; return; }
+      const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
+      // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im weißen Rahmen, Code ganz im sichtbaren Ausschnitt
+      const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
+      if (g) {
+        const b = r.box, cx = b.x + b.width / 2, cy = b.y + b.height / 2, F = g.frame, V = g.vis, mx = V.w * 0.02, my = V.h * 0.02;
+        if (cx < F.x || cx > F.x + F.w || cy < F.y || cy > F.y + F.h) { camHint('Code in den weißen Rahmen halten'); cand = null; return; }
+        if (b.x < V.x + mx || b.y < V.y + my || b.x + b.width > V.x + V.w - mx || b.y + b.height > V.y + V.h - my) { camHint(isQR ? 'Code ganz ins Bild halten' : 'Strichcode ganz ins Bild halten'); cand = null; return; }
       }
       // Auftragsnummern (z. B. FA26/020296, LV26/003984): nach dem „/“ müssen 6 Ziffern stehen
       if (AUF_PART.test(code)) { camHint('Strichcode unvollständig – gerade und näher halten'); return; }
@@ -852,7 +866,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       if (cand && cand.code === code && now - cand.t < 1500) cand.n++;
       else cand = { code, n: 1 };
       cand.t = now;
-      if (cand.n >= 2) accept();
+      if (cand.n >= 2) accept();   // auch QR: zweimal gleich gelesen (ca. 0,15 s), damit nichts „im Vorbeigehen“ übernommen wird
     }).catch(() => { busyDet = false; });
   }
   let cand = null, hintT = 0;
