@@ -43,9 +43,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 /* Scannen unten (mit dem Daumen gut erreichbar), bleibt beim Scrollen sichtbar */
 .dock{position:sticky;bottom:0;z-index:3;background:var(--card);margin:0 0 calc(-1 * (env(safe-area-inset-bottom) + 24px));padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);border-radius:0 0 16px 16px;box-shadow:0 -6px 14px rgba(13,22,38,.08)}
 .dock{display:flex;flex-direction:column}
-.dock #last{order:0}.dock #cam{order:1}.dock #scanBtn{order:2;margin-top:0}
+.dock #last{order:0}.dock #scanBtn{order:2;margin-top:0}
 .dock #last{margin:0 0 10px}
-.dock #cam{margin:0 0 4px}
 .tile.full{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .tile.note{box-shadow:0 0 0 3px var(--red) inset}
 .tile:focus-visible,.grid button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
@@ -60,14 +59,35 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .dsub{color:var(--mut);font-size:14.5px;margin:3px 0 0}
 #scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--sel);color:#fff;font-size:20px;font-weight:750;height:64px;cursor:pointer;margin-top:12px}
 #scanBtn[hidden],.big[hidden]{display:none}
-#cam{position:relative;background:#000;display:none;border-radius:14px;overflow:hidden;margin-top:12px}
+/* Scanner: ganzer Bildschirm */
+#cam{position:fixed;inset:0;z-index:18;background:#000;display:none;color:#fff;overflow:hidden}
 #cam.show{display:block}
-#cam video{width:100%;display:block;max-height:58vh;object-fit:cover}
-#cam .frame{position:absolute;inset:24% 7% 30%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
-#cam .hint{position:absolute;left:0;right:0;top:8px;text-align:center;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
-#cam .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
-#cam .bar button{flex:1;height:46px;border-radius:12px;border:0;font-size:15px;font-weight:650;background:rgba(255,255,255,.92);color:#111;cursor:pointer}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#cam .ctop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 16px 26px;background:linear-gradient(rgba(0,0,0,.72),transparent)}
+#cam .ctop .t{flex:1;min-width:0}
+#cam .ctop b{display:block;font-size:24px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#cam .ctop span{display:inline-block;margin-top:4px;font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.22);color:#bae6fd;border:1px solid rgba(56,189,248,.45)}
+#cam .ctop button{width:48px;height:48px;border-radius:24px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer;flex:none}
+#cam .frame{position:absolute;left:6%;right:6%;top:31%;height:27%;border-radius:16px;box-shadow:0 0 0 4000px rgba(0,0,0,.42);--c:#38bdf8;
+  background:linear-gradient(var(--c),var(--c)) top left/38px 5px,linear-gradient(var(--c),var(--c)) top left/5px 38px,
+  linear-gradient(var(--c),var(--c)) top right/38px 5px,linear-gradient(var(--c),var(--c)) top right/5px 38px,
+  linear-gradient(var(--c),var(--c)) bottom left/38px 5px,linear-gradient(var(--c),var(--c)) bottom left/5px 38px,
+  linear-gradient(var(--c),var(--c)) bottom right/38px 5px,linear-gradient(var(--c),var(--c)) bottom right/5px 38px;background-repeat:no-repeat;
+  outline:1.5px solid rgba(255,255,255,.35);outline-offset:-1.5px}
+#cam .frame::after{content:'';position:absolute;left:10px;right:10px;top:10%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#22d3ee 20%,#67e8f9 50%,#22d3ee 80%,transparent);box-shadow:0 0 14px 2px rgba(34,211,238,.7);animation:scanline 1.8s ease-in-out infinite alternate}
+@keyframes scanline{from{top:10%}to{top:88%}}
+#cam .hint{position:absolute;left:50%;top:calc(58% + 16px);transform:translateX(-50%);max-width:88%;text-align:center;font-size:15px;font-weight:650;padding:9px 16px;border-radius:999px;background:rgba(15,23,42,.72);color:#fff;transition:color .2s}
+#cam .hint.warn{color:#fde68a;background:rgba(120,53,15,.8)}
+#cam .hint.err{color:#fecaca;background:rgba(127,29,29,.85)}
+#cam .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:34px 14px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.78))}
+#cam .bar button{flex:1;height:64px;border-radius:18px;font-size:15px;font-weight:750;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid transparent}
+#cam .bar button svg{width:22px;height:22px}
 #cam .bar button.hidden{display:none}
+#cam #torchBtn{background:rgba(245,158,11,.18);color:#fcd34d;border-color:rgba(245,158,11,.7)}
+#cam #torchBtn.on{background:#f59e0b;color:#1c1917;border-color:#f59e0b;box-shadow:0 0 18px rgba(245,158,11,.55)}
+#cam #handBtn{background:#2563eb;color:#fff;border-color:#3b82f6;box-shadow:0 6px 18px -6px rgba(37,99,235,.8)}
+#cam #stopBtn{background:rgba(239,68,68,.2);color:#fecaca;border-color:rgba(248,113,113,.75)}
+#cam #torchBtn:active,#cam #handBtn:active,#cam #stopBtn:active{transform:scale(.97)}
 #flash{position:absolute;inset:0;background:rgba(21,128,61,.55);opacity:0;pointer-events:none;transition:opacity .25s}
 #flash.go{opacity:1;transition:none}
 #last{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:650}
@@ -179,10 +199,16 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 <button id="scanBtn" type="button">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>
 <span>Scannen</span></button>
-<div id="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div class="hint" id="camHint"></div><div id="flash"></div>
-<div class="bar"><button id="torchBtn" type="button" class="hidden">Licht</button><button id="handBtn" type="button">Von Hand</button><button id="stopBtn" type="button">Abbrechen</button></div></div>
 <div id="last" role="status" aria-live="polite"></div>
 </div>
+<div id="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div id="flash"></div>
+<div class="ctop"><div class="t"><b id="camTitle">Traverse</b><span id="camSub">Station</span></div><button id="camX" type="button" aria-label="Schließen">✕</button></div>
+<div class="hint" id="camHint"></div>
+<div class="bar">
+<button id="torchBtn" type="button" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6l-1 6h-4z"/><path d="M10 8h4v13a2 2 0 0 1-4 0z"/><path d="M12 12v2"/></svg><span>Licht</span></button>
+<button id="handBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Von Hand</span></button>
+<button id="stopBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Abbrechen</span></button>
+</div></div>
 </div>
 </div>
 </main>
@@ -521,7 +547,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
   }
   $('dBack').addEventListener('click', () => history.back());
-  window.addEventListener('popstate', () => { if (!$('viewer').hidden) { closeViewer(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
+  window.addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!$('viewer').hidden) { closeViewer(); return; }
+    if ($('cam').classList.contains('show') && $('sheet').hidden) { camPushed = false; stopCam(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
   $('dReload').addEventListener('click', () => view.tr && loadTr(view.tr));
   $('dList').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -859,17 +886,19 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   async function startCam() {
     if (stream) return;
     cand = null;
-    $('camHint').textContent = `Traverse ${view.tr} · Station ${scanSt} – Auftrag scannen`;
+    $('camTitle').textContent = 'Traverse ' + view.tr; $('camSub').textContent = 'Hub & Senkstation ' + scanSt;
+    camHintReset();
     showLast(null);
     $('cam').classList.add('show'); $('scanBtn').hidden = true;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showLast('no', 'Kamera nicht verfügbar – „Von Hand“ eingeben.'); return; }
+    if (!camPushed) { camPushed = true; history.pushState({ cam: 1, tr: view.tr }, '', location.hash || '#cam'); }   // Zurück-Taste schließt den Scanner
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camErr('Kamera nicht verfügbar – „Von Hand“ eingeben.'); return; }
     try {
       detector = detector || await getDetector();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       try { const tk = stream.getVideoTracks()[0], cp = tk.getCapabilities ? tk.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('continuous')) await tk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
     } catch (e) {
       stream = null;
-      showLast('no', e && e.name === 'NotAllowedError' ? 'Kamera-Zugriff verweigert (Chrome: Schloss-Symbol → Berechtigungen → Kamera). „Von Hand“ geht trotzdem.' : 'Kamera konnte nicht gestartet werden – „Von Hand“ eingeben.');
+      camErr(e && e.name === 'NotAllowedError' ? 'Kamera-Zugriff verweigert (Chrome: Schloss-Symbol → Berechtigungen → Kamera). „Von Hand“ geht trotzdem.' : 'Kamera konnte nicht gestartet werden – „Von Hand“ eingeben.');
       return;
     }
     vid.srcObject = stream; await vid.play().catch(() => {});
@@ -881,7 +910,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
   function stopCam() {
     cancelAnimationFrame(raf); raf = 0;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    vid.srcObject = null; $('cam').classList.remove('show'); $('scanBtn').hidden = false; torch = false; $('torchBtn').textContent = 'Licht';
+    vid.srcObject = null; $('cam').classList.remove('show'); $('scanBtn').hidden = false; torch = false; $('torchBtn').classList.remove('on'); $('torchBtn').querySelector('span').textContent = 'Licht';
+    if (camPushed) { camPushed = false; if (history.state && history.state.cam) { skipPop = true; history.back(); } }
     try { wake && wake.release(); } catch (e) {} wake = null;
   }
   // Sichtbarer Ausschnitt und weißer Rahmen in Pixeln des Kamerabildes (Vorschau ist „cover“ zugeschnitten)
@@ -905,11 +935,11 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
       if (!code) return;
       const accept = () => { cand = null; hit(); stopCam(); sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
-      // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im weißen Rahmen, Code ganz im sichtbaren Ausschnitt
+      // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
       if (g) {
         const b = r.box, cx = b.x + b.width / 2, cy = b.y + b.height / 2, F = g.frame, V = g.vis, mx = V.w * 0.02, my = V.h * 0.02;
-        if (cx < F.x || cx > F.x + F.w || cy < F.y || cy > F.y + F.h) { camHint('Code in den weißen Rahmen halten'); cand = null; return; }
+        if (cx < F.x || cx > F.x + F.w || cy < F.y || cy > F.y + F.h) { camHint('Code in den Rahmen halten'); cand = null; return; }
         if (b.x < V.x + mx || b.y < V.y + my || b.x + b.width > V.x + V.w - mx || b.y + b.height > V.y + V.h - my) { camHint(isQR ? 'Code ganz ins Bild halten' : 'Strichcode ganz ins Bild halten'); cand = null; return; }
       }
       // Auftragsnummern (z. B. FA26/020296, LV26/003984): nach dem „/“ müssen 6 Ziffern stehen
@@ -923,14 +953,18 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
     }).catch(() => { busyDet = false; });
   }
   let cand = null, hintT = 0;
+  let camPushed = false, skipPop = false;
+  function camHintReset() { const h = $('camHint'); h.textContent = 'Auftrag in den Rahmen halten'; h.className = 'hint'; }
   function camHint(t) {
-    const h = $('camHint'); h.textContent = t; h.style.color = '#fde68a';
-    clearTimeout(hintT); hintT = setTimeout(() => { h.textContent = `Traverse ${view.tr} · Station ${scanSt} – Auftrag scannen`; h.style.color = ''; }, 1600);
+    const h = $('camHint'); h.textContent = t; h.className = 'hint warn';
+    clearTimeout(hintT); hintT = setTimeout(camHintReset, 1600);
   }
+  function camErr(t) { clearTimeout(hintT); const h = $('camHint'); h.textContent = t; h.className = 'hint err'; }
   function hit() { const f = $('flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go'))); buzz(40); beep(); }
   let actx = null;
   function beep() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 1350; g.gain.value = .08; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .09); } catch (e) {} }
-  $('torchBtn').addEventListener('click', async () => { if (!stream) return; torch = !torch; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch }] }); $('torchBtn').textContent = torch ? 'Licht aus' : 'Licht'; } catch (e) { torch = false; } });
+  $('torchBtn').addEventListener('click', async () => { if (!stream) return; torch = !torch; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch }] }); $('torchBtn').classList.toggle('on', torch); $('torchBtn').querySelector('span').textContent = torch ? 'Licht an' : 'Licht'; } catch (e) { torch = false; } });
+  $('camX').addEventListener('click', stopCam);
   $('stopBtn').addEventListener('click', stopCam);
   $('handBtn').addEventListener('click', handSheet);
   document.addEventListener('visibilitychange', () => {
