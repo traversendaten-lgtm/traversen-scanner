@@ -107,6 +107,16 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 #viewer .vcap p.none{color:#94a3b8;font-style:italic}
 #viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer}
 #viewer .nav.l{left:6px}#viewer .nav.r{right:6px}
+#setBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#setBtn[hidden]{display:none}
+.sw{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;margin-top:10px;cursor:pointer}
+.sw .t{flex:1}.sw .t b{display:block;font-size:17px}.sw .t small{color:var(--mut);font-size:13.5px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{width:50px;height:30px;border-radius:15px;background:#cbd5e1;position:relative;flex:none;transition:background .15s}
+.sw .tr::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked+.tr{background:var(--sel)}.sw input:checked+.tr::after{transform:translateX(20px)}
+.sw:has(input:disabled){opacity:.55;cursor:not-allowed}
+.sw:has(input:focus-visible){outline:3px solid #f59e0b;outline-offset:2px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;z-index:30;max-width:92vw;text-align:center;pointer-events:none}
 #toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}#toast.bad{background:#991b1b}
 .foot{text-align:center;font-size:12.5px;color:var(--mut);margin-top:6px}
@@ -114,7 +124,7 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 </style>
 </head>
 <body>
-<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span></header>
+<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
@@ -131,8 +141,8 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 <div id="vHome">
 <div class="top"><span class="stamp grow" id="hStamp"></span><button type="button" class="ghost" id="hReload">Aktualisieren</button></div>
 <div id="hMsg"></div>
-<section><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
-<section><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
+<section id="sec1"><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
+<section id="sec2"><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
 <section id="pendSec" hidden><h2>Noch nicht am PC eingetragen</h2><div id="pendList"></div></section>
 <div class="foot"><button id="unpairBtn" type="button">Kopplung entfernen</button></div>
 </div>
@@ -812,12 +822,32 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
     b.dataset.sure = '1'; b.textContent = 'Wirklich entfernen? Nochmal tippen'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Kopplung entfernen'; }, 4000);
   });
 
+  /* ---------- Einstellungen: Traversen-Bereiche ein-/ausblenden (wie im Programm, gilt nur für dieses Handy) ---------- */
+  const LS_AREA = 'tds_bereiche_v1';
+  let area = ls.get(LS_AREA, { g1: true, g2: true });
+  if (!area || (!area.g1 && !area.g2)) area = { g1: true, g2: true };
+  const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
+  applyArea();
+  $('setBtn').addEventListener('click', () => {
+    const box = sheet(`<h3>Einstellungen</h3><div class="lbl">Traversen-Bereiche anzeigen</div>
+      <label class="sw"><span class="t"><b>Traversen 1–16</b><small>Hub &amp; Senkstation 5–8</small></span><input type="checkbox" id="a1"><span class="tr"></span></label>
+      <label class="sw"><span class="t"><b>Traversen 17–28</b><small>Hub &amp; Senkstation 1–4</small></span><input type="checkbox" id="a2"><span class="tr"></span></label>
+      <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
+      <button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    const c1 = $('a1'), c2 = $('a2');
+    const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
+    sync();
+    const ch = () => { area = { g1: c1.checked, g2: c2.checked }; if (!area.g1 && !area.g2) area = { g1: true, g2: true }; ls.set(LS_AREA, area); applyArea(); sync(); };
+    c1.addEventListener('change', ch); c2.addEventListener('change', ch);
+    $('shCancel').addEventListener('click', closeSheet);
+  });
+
   /* ---------- Start ---------- */
   if (!cfg || !window.crypto || !crypto.subtle) {
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
-    $('app').hidden = false; renderHome(); renderPend(); listen(); loadHome();
+    $('app').hidden = false; $('setBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
     if (pm) toast('Mit dem PC gekoppelt');
   }
 }
