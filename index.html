@@ -285,6 +285,24 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
 .cchip.sel{outline:4px solid var(--ink);outline-offset:2px}
 html.dark .card .cdot{border-color:rgba(255,255,255,.55)}
 html.dark .cchip{border-color:rgba(255,255,255,.55)}
+/* ---- größere Darstellung, weniger leerer Rand ---- */
+main{padding-left:6px;padding-right:6px}
+section{padding:12px 10px;border-radius:14px}
+header{padding-left:12px;padding-right:12px}
+.card{padding:12px 11px}
+.card .code{font-size:22px}
+.card .info{font-size:15px}
+.card .nt,.card .pcap{font-size:16.5px}
+.card .etk{font-size:16.5px;padding:10px 12px}
+.card .etk small{font-size:14.5px}
+.card .acts button{font-size:13.5px;height:50px;gap:2px;padding:0 2px}
+.card .acts button svg{width:17px;height:17px}
+@media (max-width:380px){.card .acts button{font-size:12.5px}.card .acts button svg{width:14px;height:14px}}
+.card .cdot{width:38px;height:38px}
+.card .code{padding-right:52px}
+.top .ghost{font-size:16px;height:46px}
+.big{font-size:18px}
+.dock{padding-left:10px;padding-right:10px}
 </style>
 </head>
 <body>
@@ -1119,7 +1137,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
           if (r.f) $('etF').value = r.f; if (r.k) $('etK').value = r.k;
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
           if (!r.f) warn.push('Firma nicht erkannt – bitte eintragen.');
-          if (!r.k) warn.push('Kunden-Nr. nicht erkannt – bitte eintragen.');
+          if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
         } else {
           const r = await ocrEtikett(cv, prog);
           if (!alive()) return;
