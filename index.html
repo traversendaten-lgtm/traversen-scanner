@@ -761,7 +761,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
   function undoRender() {
     const now = Date.now(), bar = $('undoBar'), it = undoItems[0];
     const camOpen = $('cam') && getComputedStyle($('cam')).display !== 'none';
-    const show = !!it && now < undoBarUntil && !camOpen && !!view.tr;
+    const show = false;   // Sofort-Leiste bewusst aus – Wiederherstellen über Einstellungen
     bar.hidden = !show;
     if (show) { $('undoTxt').textContent = it.label; $('undoBtn').dataset.id = it.id; $('undoBtn').dataset.tr = it.tr; }
     clearTimeout(undoTimer);
