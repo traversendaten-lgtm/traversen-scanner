@@ -141,6 +141,7 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #sheet .box{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:92vh;overflow:auto}
 #sheet h3{margin:0 0 4px;font-size:20px}
 #sheet p{margin:4px 0 12px;color:var(--mut)}
+#sheet .abrow .big{font-size:15px;padding:0 6px}
 #pvList .big{height:46px;margin-top:6px;font-size:16px}
 #sheet .lbl{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:14px 0 8px}
 #sheet textarea,#sheet input{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
@@ -811,13 +812,12 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
   }
   function abButtons(tr) {
     prevOn = false;
-    return `<button type="button" class="big soft" id="abPrev" aria-pressed="false">Vorherige Schicht</button>
-      <div class="lbl">Abgehängt an Hub &amp; Senkstation</div><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
-      <button type="button" class="big soft" data-st="unbekannt">Nicht bekannt</button>`;
+    return `<div class="lbl">Abgehängt an Hub &amp; Senkstation</div><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
+      <div class="two abrow" style="margin-top:10px"><button type="button" class="big soft" data-st="unbekannt">Nicht bekannt</button><button type="button" class="big soft" id="abPrev" aria-pressed="false">Vorherige Schicht</button></div>`;
   }
   function abToggle(b) {
     prevOn = !prevOn; b.setAttribute('aria-pressed', prevOn ? 'true' : 'false');
-    b.textContent = prevOn ? 'Vorherige Schicht (aktiv)' : 'Vorherige Schicht';
+    b.textContent = prevOn ? 'Vorherige Schicht ✓' : 'Vorherige Schicht';
     b.classList.toggle('blue', prevOn); b.classList.toggle('soft', !prevOn);
   }
   /* Station gewählt: ohne „Vorherige Schicht“ sofort ausführen, sonst erst die Schicht wählen */
