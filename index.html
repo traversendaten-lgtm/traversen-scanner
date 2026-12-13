@@ -119,7 +119,20 @@ html.dark .card .nt{background:#33260c;border-color:#8a6416;color:#fde68a}html.d
 .card .nt:active,.card .pcap:active{filter:brightness(.95)}
 .card .nt:focus-visible,.card .pcap:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 html.dark .card .pcap{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .pcap svg{color:#93c5fd}
-.card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px}
+.card .acts{gap:6px}
+.card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;height:46px;padding:0 4px;font-size:14.5px;min-width:0}
+.card .acts button svg{flex:none}
+.card .acts .act-etk{background:#eef2f8;border-color:#c4d0e4;color:#334a73}
+html.dark .card .acts .act-etk{background:#1b2740;border-color:#34507f;color:#c7d7f5}
+.card .etk{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 12px;border-radius:12px;background:#eef4ff;border:1px solid #c7d8f7;color:#1c3f86;font-size:14.5px;line-height:1.35;cursor:pointer}
+.card .etk b{font-weight:700}.card .etk small{display:block;color:#4a6396;font-size:13px;margin-top:2px}
+html.dark .card .etk{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .etk small{color:#93aee0}
+#etImg{width:100%;max-height:200px;object-fit:contain;border-radius:12px;background:#0b1220;margin-top:12px}
+#etStat{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#eef4ff;color:#1c3f86;font-size:15px}
+html.dark #etStat{background:#16233d;color:#dbe7ff}
+#etHint{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fff7e6;color:#9a5b00;font-size:14.5px}
+html.dark #etHint{background:#33260c;color:#fcd34d}
+
 .card .acts .act-note{background:#fff7e6;border-color:#f5c26b;color:#9a5b00}
 .card .acts .act-photo{background:#eaf1ff;border-color:#9dbcf5;color:#1d4fa8}
 .card .acts .act-del{background:#fff1f2}
@@ -686,8 +699,9 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
         ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
         ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
+        ${etkHtml(x.etk)}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
-        <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
+        <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost act-etk" data-act="etk"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><span>Etikett</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
     if (view.hl) {   // aus der Suche geöffnet: Auftrag hervorheben
       const c = [...$('dList').querySelectorAll('.card')].find(x => x.dataset.id === String(view.hl));
@@ -703,7 +717,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
-    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
+    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') etkSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
   $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   $('dClear').addEventListener('click', () => clearSheet(view.tr));
@@ -900,6 +914,156 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     const out = new Uint8Array(12 + ct.byteLength); out.set(iv, 0); out.set(new Uint8Array(ct), 12);
     return new Blob([out], { type: 'application/octet-stream' });
   }
+
+  /* Etikett-Text (Texterkennung) -> Felder. Zusatzzeile (qtyText) = 2. Durchgang nur über die Mengen-Zeile. */
+  function parseEtk(raw, qtyText) {
+    const lines = String(raw || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const out = { art: '', bez: '', lie: '', ges: '', fa: '' }, text = lines.join('\n');
+    const num = s => { const n = Number(String(s).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+    const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const qty = t => {
+      const r = { lie: '', ges: '' }; if (!t) return r;
+      let m = /Gesamt\W{0,3}Menge\W{0,3}(\d[\d.,]*)\s*([A-Za-z]{1,4})\b/i.exec(t);
+      if (m && num(m[1]) > 0) r.ges = m[1] + ' ' + m[2];
+      m = /Lieferein\w*\W{0,3}(\d[\d.,]*)\s*([A-Za-z]{1,4})\b/i.exec(t);
+      if (m && num(m[1]) > 0) r.lie = m[1] + ' ' + m[2];
+      else {
+        const re = /(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(St|Stk|kg|KG|m|Pal)\b/g; let q;
+        while ((q = re.exec(t))) { const v = q[1] + ' ' + q[2]; if (v === r.ges || /^Gesamt/i.test(t.slice(Math.max(0, q.index - 14), q.index).replace(/^\W+/, '').replace(/.*?(Gesamt)/i, '$1'))) continue; if (num(q[1]) > 0) { r.lie = v; break; } }
+      }
+      return r;
+    };
+    let m = /\b(FA|NA|LV)\s*(\d{2})\s*[\/1Il|]?\s*(\d{6})\b/.exec(text);
+    if (m) out.fa = m[1] + m[2] + '/' + m[3];
+    let ai = -1;
+    for (let i = 0; i < lines.length; i++) { const d = /(?:^|\D)(\d{10,14})(?:\D|$)/.exec(lines[i]); if (d) { out.art = d[1]; ai = i; break; } }
+    if (ai >= 0) for (let j = ai + 1; j < Math.min(lines.length, ai + 3) && !out.bez; j++) {
+      const tk = lines[j].split(' '), k = tk.findIndex(t => /^[A-ZÄÖÜ][A-ZÄÖÜ0-9.\-\/]{3,}/.test(t)); if (k < 0) continue;
+      const t2 = tk.slice(k);
+      while (t2.length > 1 && ((t2[t2.length - 1].length <= 3 && !/^[A-ZÄÖÜ0-9.\-\/]+$/.test(t2[t2.length - 1])) || !/[A-Za-zÄÖÜ0-9]/.test(t2[t2.length - 1]))) t2.pop();
+      out.bez = t2.join(' ').replace(/[,;:|_'‚]/g, '').replace(/([.\-\/])\s+/g, '$1').replace(/\s+([.\-\/])/g, '$1').replace(/\.{2,}/g, '.').replace(/\s+/g, ' ').trim();
+    }
+    const after = ai >= 0 ? lines.slice(ai + 1).join('\n') : text;
+    let q = qty(qtyText);
+    if (!q.ges || !q.lie) { const q2 = qty(after); q = { lie: q.lie || q2.lie, ges: q.ges || q2.ges }; }
+    out.lie = q.lie; out.ges = q.ges;
+    const pv = /(\d+)\s*von\s*(\d+)/i.exec(text), g = num(out.ges), l = num(out.lie);
+    if (pv && g) { const N = +pv[2]; if (N > 0 && g % N === 0 && (!l || l * N !== g)) out.lie = fmtN(g / N) + ' ' + (out.ges.split(' ')[1] || 'St'); }
+    return out;
+  }
+
+  const etkHtml = k => {
+    if (!k || !(k.a || k.b || k.l || k.g)) return '';
+    const l1 = [k.a, k.b].filter(Boolean).map(esc).join(' · '), l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
+    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${l1 ? '<b>' + l1 + '</b>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
+  };
+  /* ---------- Etikett (Palettenanhänger): Foto -> Texterkennung auf dem Handy -> prüfen -> am PC speichern ---------- */
+  const TJS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  let tjsLoad = null, ocrWorker = null, ocrProg = null, etTok = 0;
+  function loadTjs() {
+    if (window.Tesseract) return Promise.resolve();
+    return tjsLoad || (tjsLoad = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = TJS_URL; sc.onload = () => res(); sc.onerror = () => { tjsLoad = null; rej(new Error('ocrlib')); };
+      document.head.appendChild(sc);
+    }));
+  }
+  async function getOcr() {
+    if (ocrWorker) return ocrWorker;
+    await loadTjs();
+    const w = await window.Tesseract.createWorker('deu', 1, { logger: m => { if (ocrProg) ocrProg(m); } });
+    ocrWorker = w; return w;
+  }
+  async function etkCanvas(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, sc = Math.min(1, 2000 / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    try { src.close && src.close(); } catch (_) {}
+    return c;
+  }
+  async function ocrEtikett(canvas, prog) {
+    ocrProg = prog;
+    const wk = await getOcr();
+    await wk.setParameters({ tessedit_pageseg_mode: '3' });
+    const d1 = (await wk.recognize(canvas)).data || {};
+    const lines = d1.lines || (d1.blocks ? d1.blocks.flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || [])) : []);
+    let qtxt = '';
+    // 2. Durchgang: nur die Zeile mit Liefereinheit / Gesamt-Menge nochmal (zuverlässiger bei Zahlen)
+    const ql = lines.find(l => /Gesamt|Menge/i.test(l.text || '') && l.bbox);
+    if (ql) {
+      try {
+        const b = ql.bbox, x0 = Math.max(0, b.x0 - 20), y0 = Math.max(0, b.y0 - 8), w = Math.min(canvas.width - x0, b.x1 - b.x0 + 40), h = Math.min(canvas.height - y0, b.y1 - b.y0 + 16);
+        if (w > 20 && h > 8) {
+          const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, x0, y0, w, h, 0, 0, w, h);
+          await wk.setParameters({ tessedit_pageseg_mode: '7' });
+          qtxt = ((await wk.recognize(c)).data || {}).text || '';
+        }
+      } catch (e) {}
+    }
+    return parseEtk(d1.text || '', qtxt);
+  }
+  const normFa = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function etkSheet(it) {
+    const tr = view.tr, tok = ++etTok, cur = it.etk || {};
+    const box = sheet(`<h3>Etikett – ${esc(it.code)}</h3><p>Traverse ${tr} · Palettenanhänger fotografieren, die Daten werden gelesen.</p>
+      <div class="two"><button type="button" class="big blue" id="etCam">Etikett fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
+      <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
+      <div id="etStat" hidden></div>
+      <img id="etImg" alt="" hidden>
+      <div id="etForm"${(cur.a || cur.b || cur.l || cur.g) ? '' : ' hidden'}>
+        <div id="etHint" hidden></div>
+        <div class="lbl">Artikel-Nr.</div><input id="etA" maxlength="30" autocomplete="off" inputmode="text">
+        <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
+        <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>
+      </div>
+      <button type="button" class="big plain" id="etManual"${(cur.a || cur.b || cur.l || cur.g) ? ' hidden' : ''}>Von Hand eintragen</button>
+      <button type="button" class="big blue" id="etSave"${(cur.a || cur.b || cur.l || cur.g) ? '' : ' hidden'}>Speichern</button>
+      <button type="button" class="big outline" id="etDel"${(cur.a || cur.b || cur.l || cur.g) ? '' : ' hidden'}>Etikett-Daten entfernen</button>
+      <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('etA').value = cur.a || ''; $('etB').value = cur.b || ''; $('etL').value = cur.l || ''; $('etG').value = cur.g || '';
+    const alive = () => tok === etTok && $('etStat');
+    const stat = t => { if (!alive()) return; const e = $('etStat'); e.hidden = !t; e.textContent = t || ''; };
+    const showForm = () => { $('etForm').hidden = false; $('etSave').hidden = false; $('etManual').hidden = true; };
+    const lock = on => ['etCam', 'etGal', 'etSave', 'etDel', 'etManual'].forEach(i => { const b = $(i); if (b) b.disabled = on; });
+    $('etCam').addEventListener('click', () => $('etInCam').click());
+    $('etGal').addEventListener('click', () => $('etInGal').click());
+    $('etManual').addEventListener('click', () => { showForm(); setTimeout(() => $('etA').focus(), 50); });
+    $('shCancel').addEventListener('click', () => { etTok++; closeSheet(); });
+    const onFile = async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      lock(true); stat('Foto wird vorbereitet …');
+      try {
+        const cv = await etkCanvas(f);
+        if (!alive()) return;
+        const img = $('etImg'); img.src = cv.toDataURL('image/jpeg', 0.7); img.hidden = false;
+        stat('Texterkennung wird geladen … (beim ersten Mal ca. 10 MB, dauert etwas)');
+        const r = await ocrEtikett(cv, m => { if (m && m.status === 'recognizing text' && typeof m.progress === 'number') stat('Etikett wird gelesen … ' + Math.round(m.progress * 100) + ' %'); else if (m && m.status && /load|initial/i.test(m.status)) stat('Texterkennung wird geladen …'); });
+        if (!alive()) return;
+        if (r.art) $('etA').value = r.art; if (r.bez) $('etB').value = r.bez; if (r.lie) $('etL').value = r.lie; if (r.ges) $('etG').value = r.ges;
+        showForm(); stat('');
+        const hint = $('etHint'), warn = [];
+        if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Etikett steht ${r.fa}, der Auftrag ist ${it.code}.`);
+        if (!r.art) warn.push('Artikel-Nr. nicht erkannt – bitte eintragen.');
+        hint.hidden = false; hint.textContent = (warn.length ? warn.join(' ') + ' ' : '') + 'Bitte die gelesenen Daten kurz prüfen.';
+        buzz(40);
+      } catch (err) {
+        if (!alive()) return;
+        showForm(); stat('');
+        const hint = $('etHint'); hint.hidden = false;
+        hint.textContent = (err && err.message === 'ocrlib') ? 'Die Texterkennung konnte nicht geladen werden (Internet?). Bitte von Hand eintragen.' : 'Das Etikett konnte nicht gelesen werden. Bitte von Hand eintragen oder nochmal fotografieren.';
+      } finally { if (alive()) lock(false); }
+    };
+    $('etInCam').addEventListener('change', onFile); $('etInGal').addEventListener('change', onFile);
+    const save = (v, okText, btn) => run('setEtk', { tr, id: it.id, code: it.code, e: v }, okText, btn);
+    $('etSave').addEventListener('click', e => {
+      const v = { a: $('etA').value.trim(), b: $('etB').value.trim(), l: $('etL').value.trim(), g: $('etG').value.trim() };
+      etTok++; save(v, (v.a || v.b || v.l || v.g) ? 'Etikett gespeichert' : 'Etikett-Daten entfernt', e.currentTarget);
+    });
+    $('etDel').addEventListener('click', e => { etTok++; save({ a: '', b: '', l: '', g: '' }, 'Etikett-Daten entfernt', e.currentTarget); });
+  }
+
   function photoSheet(it) {
     const tr = view.tr; let files = [];
     const box = sheet(`<h3>Foto – ${esc(it.code)}</h3><p>Traverse ${tr}</p>
@@ -1264,8 +1428,8 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
 
   /* ---------- „Wo ist …?“ – Auftrag in allen Traversen suchen ---------- */
   function findSheet(pref) {
-    sheet(`<h3>Wo ist …?</h3><p>Auftrag eingeben oder scannen – zeigt, auf welcher Traverse er hängt.</p>
-      <form id="ff" class="frow" autocomplete="off"><input id="fIn" placeholder="z. B. FA26/020296" autocapitalize="characters" enterkeyhint="search">
+    sheet(`<h3>Wo ist …?</h3><p>Auftrag (oder Artikel-Nr. / Bezeichnung) eingeben oder scannen – zeigt, auf welcher Traverse er hängt.</p>
+      <form id="ff" class="frow" autocomplete="off"><input id="fIn" placeholder="FA26/020296 oder Artikel-Nr." autocapitalize="characters" enterkeyhint="search">
       <button type="button" class="scan" id="fScan" aria-label="Scannen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg></button></form>
       <button type="button" class="big blue" id="fGo">Suchen</button>
       <div id="fRes"></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
@@ -1286,9 +1450,9 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       const act = r.act || [], arch = r.arch || [];
       const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
       let h = '';
-      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – Aufträge, die „${esc(r.q)}“ enthalten:</p>`;
+      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – gefunden zu „${esc(r.q)}“:</p>`;
       h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && (x.etk.a || x.etk.b) ? `<small>${esc([x.etk.a, x.etk.b].filter(Boolean).join(' · '))}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
