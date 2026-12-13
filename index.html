@@ -821,7 +821,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
       if (b.dataset.st) return run('clear', { tr, st: b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st }, `Traverse ${tr} geleert`, b);
-      if (b.id === 'shPurge') return confirmPurge(`Alle Aufträge dieser Schicht auf Traverse ${tr} werden mit Notizen und Bildern endgültig gelöscht und nicht archiviert.`, () => run('purgeTraverse', { tr }, `Traverse ${tr} endgültig gelöscht`));
+      if (b.id === 'shPurge') return confirmPurge(`Alle Aufträge auf Traverse ${tr} werden mit Notizen und Bildern endgültig gelöscht und nicht archiviert. (Zum Wiederherstellen: Einstellungen.)`, () => run('purgeTraverse', { tr }, `Traverse ${tr} endgültig gelöscht`));
     });
   }
   function confirmPurge(text, go) {
