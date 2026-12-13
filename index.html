@@ -1135,6 +1135,13 @@ header{padding-left:12px;padding-right:12px}
           const r = await ocrLaufzettel(cv, prog);
           if (!alive()) return;
           if (r.f) $('etF').value = r.f; if (r.k) $('etK').value = r.k;
+          if (r.k) {   // bekannte Kunden-Nr. → Firma aus früherem Auftrag (korrigiert Lesefehler)
+            try {
+              const kf = ((await call('firmaFor', { k: r.k })).data || {}).f;
+              if (!alive()) return;
+              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma zur Kunden-Nr. aus einem früheren Auftrag übernommen.'); }
+            } catch (e) {}
+          }
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
           if (!r.f) warn.push('Firma nicht erkannt – bitte eintragen.');
           if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
@@ -1155,6 +1162,10 @@ header{padding-left:12px;padding-right:12px}
         hint.textContent = (err && err.message === 'ocrlib') ? 'Die Texterkennung konnte nicht geladen werden (Internet?). Bitte von Hand eintragen.' : `Das ${word} konnte nicht gelesen werden. Bitte von Hand eintragen oder nochmal fotografieren.`;
       } finally { if (alive()) lock(false); }
     };
+    if (lz) $('etK').addEventListener('change', async () => {   // von Hand eingetippt: Firma ergänzen, wenn leer
+      if ($('etF').value.trim() || !$('etK').value.trim()) return;
+      try { const kf = ((await call('firmaFor', { k: $('etK').value })).data || {}).f; if (kf && alive() && !$('etF').value.trim()) $('etF').value = kf; } catch (e) {}
+    });
     $('etInCam').addEventListener('change', onFile); $('etInGal').addEventListener('change', onFile);
     const save = (v, okText, btn) => run('setEtk', { tr, id: it.id, code: it.code, e: v }, okText, btn);
     const vals = () => lz ? { f: $('etF').value.trim(), k: $('etK').value.trim() } : { a: $('etA').value.trim(), b: $('etB').value.trim(), l: $('etL').value.trim(), g: $('etG').value.trim() };
