@@ -228,6 +228,24 @@ html.dark #pcBar{background:#3a2a0c;color:#fcd34d;border-color:#5c4410}
 html.dark .card.hl{animation-name:hld}
 @keyframes hld{0%,30%{box-shadow:0 0 0 3px #f59e0b;background:#2a210c}100%{box-shadow:none}}
 html.dark .seg button.on{background:#24304a}
+/* Einheitlicher "Glas"-Stil: halbtransparente Fläche + farbiger Rand (wie Notiz / Licht / Abbrechen) */
+.big,#scanBtn,.frow .scan{border:1.5px solid transparent;transition:transform .08s}
+.big:active,#scanBtn:active,.frow .scan:active{transform:scale(.98)}
+.big:disabled{opacity:.45;cursor:default}
+.big.blue,#scanBtn,.frow .scan{background:rgba(29,91,214,.10);border-color:rgba(29,91,214,.55);color:#1d4fa8}
+.big.red{background:rgba(215,25,47,.09);border-color:rgba(215,25,47,.5);color:#c01a2d}
+.big.outline{background:rgba(215,25,47,.04);border-color:rgba(215,25,47,.35);color:#c01a2d}
+.big.plain{background:rgba(91,101,118,.07);border-color:rgba(91,101,118,.35);color:var(--mut)}
+.big.soft{background:rgba(29,79,168,.07);border-color:rgba(29,79,168,.28);color:var(--ink)}
+#cam #handBtn{background:rgba(59,130,246,.2);color:#bfdbfe;border-color:rgba(96,165,250,.75);box-shadow:none}
+html.dark .big.blue,html.dark #scanBtn,html.dark .frow .scan{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.6);color:#bfdbfe}
+html.dark .big.red{background:rgba(240,82,95,.14);border-color:rgba(240,82,95,.6);color:#fca5a5}
+html.dark .big.outline{background:rgba(240,82,95,.07);border-color:rgba(240,82,95,.4);color:#fca5a5}
+html.dark .big.plain{background:rgba(151,163,182,.1);border-color:rgba(151,163,182,.35);color:var(--mut)}
+html.dark .big.soft{background:rgba(59,130,246,.1);border-color:rgba(96,165,250,.3);color:var(--ink)}
+.top .ghost.red{background:rgba(215,25,47,.09);border-color:rgba(215,25,47,.5);color:#c01a2d}
+.top .ghost.red[hidden]{display:none}
+html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,82,95,.6);color:#fca5a5}
 </style>
 </head>
 <body>
@@ -247,7 +265,6 @@ html.dark .seg button.on{background:#24304a}
 <div id="app" hidden>
 <!-- Startseite: alle Traversen -->
 <div id="vHome">
-<div class="top"><span class="stamp grow" id="hStamp"></span><button type="button" class="ghost" id="hReload">Aktualisieren</button></div>
 <div id="hMsg"></div>
 <section id="sec1"><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
 <section id="sec2"><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
@@ -257,10 +274,9 @@ html.dark .seg button.on{background:#24304a}
 <!-- Eine Traverse -->
 <div id="vTr" hidden>
 <section>
-<div class="top"><button type="button" class="ghost" id="dBack">‹ Traversen</button><span class="grow"></span><button type="button" class="ghost" id="dReload">Aktualisieren</button></div>
+<div class="top"><button type="button" class="ghost" id="dBack">‹ Traversen</button><span class="grow"></span><button type="button" class="ghost red" id="dClear" hidden>Traverse leeren …</button></div>
 <p class="dtitle" id="dTitle"></p><p class="dsub" id="dSub"></p>
 <div id="dList"></div>
-<button type="button" class="big red" id="dClear" hidden>Traverse leeren …</button>
 </section>
 <div class="dock" id="dock">
 <button id="scanBtn" type="button">
@@ -545,7 +561,6 @@ html.dark .seg button.on{background:#24304a}
     };
     $('g1').innerHTML = Array.from({ length: 16 }, (_, i) => tile(i + 1)).join('');
     $('g2').innerHTML = Array.from({ length: 12 }, (_, i) => tile(i + 17)).join('');
-    $('hStamp').textContent = ov ? 'Stand ' + new Date(ov.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
   }
   async function loadHome(quiet) {
     if (!quiet) $('hMsg').innerHTML = ov ? '' : '<div class="msg">Lade vom PC …</div>';
@@ -570,7 +585,7 @@ html.dark .seg button.on{background:#24304a}
   });
   $('g1').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) openTr(+b.dataset.tr); });
   $('g2').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) openTr(+b.dataset.tr); });
-  $('hReload').addEventListener('click', () => loadHome());
+  $('pill').addEventListener('click', () => { if (!$('vHome').hidden) loadHome(); });   // Antippen von "PC online" lädt neu (Reserve – sonst aktualisiert sich alles selbst)
 
   function goHome() {
     stopCam(); view.tr = null; view.list = null;
@@ -646,7 +661,6 @@ html.dark .seg button.on{background:#24304a}
   $('dBack').addEventListener('click', () => history.back());
   window.addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!$('viewer').hidden) { closeViewer(); return; }
     if ($('cam').classList.contains('show') && $('sheet').hidden) { camPushed = false; stopCam(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
-  $('dReload').addEventListener('click', () => view.tr && loadTr(view.tr));
   $('dList').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
