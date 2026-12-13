@@ -40,10 +40,10 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #sec1[hidden],#sec2[hidden]{display:none}
 #vHome .grid{flex:1;grid-auto-rows:minmax(72px,1fr)}
 #pendSec{flex:none}
-#undoSec .row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #eef1f6}
-#undoSec .row:last-child{border-bottom:0}
-#undoSec .row .c{flex:1;min-width:0}#undoSec .row b{display:block;overflow-wrap:anywhere;font-weight:650}#undoSec .row small{color:var(--mut)}
-#undoSec .row button{height:40px;border:1.5px solid rgba(37,99,235,.45);background:rgba(37,99,235,.10);color:#1d4ed8;border-radius:10px;padding:0 12px;font-size:14px;font-weight:650;cursor:pointer}
+#undoList .row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #eef1f6}
+#undoList .row:last-child{border-bottom:0}
+#undoList .row .c{flex:1;min-width:0}#undoList .row b{display:block;overflow-wrap:anywhere;font-weight:650}#undoList .row small{color:var(--mut)}
+#undoList .row button{height:40px;border:1.5px solid rgba(37,99,235,.45);background:rgba(37,99,235,.10);color:#1d4ed8;border-radius:10px;padding:0 12px;font-size:14px;font-weight:650;cursor:pointer}
 #undoBar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:17;display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border-radius:14px;padding:10px 10px 10px 14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #undoBar[hidden]{display:none}
 #undoBar span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -216,8 +216,8 @@ html.dark section{box-shadow:none}
 html.dark .tile{background:#182237}
 html.dark .tile.full{background:var(--blue2);border-color:var(--blue2)}
 html.dark .tile .cnt{background:#e6ecf5;color:#0a1630}
-html.dark #undoSec .row button{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.5);color:#bfdbfe}
-html.dark #undoSec .row{border-bottom-color:#243049}
+html.dark #undoList .row button{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.5);color:#bfdbfe}
+html.dark #undoList .row{border-bottom-color:#243049}
 html.dark .ghost,html.dark #pendSec .row button{background:#1a2438;color:var(--ink)}
 html.dark .ghost.red{color:#fca5a5;border-color:#7f1d1d}
 html.dark .big.plain{background:#1a2438;color:var(--mut)}
@@ -292,7 +292,6 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
 <div id="hMsg"></div>
 <section id="sec1"><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
 <section id="sec2"><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
-<section id="undoSec" hidden><h2>Zuletzt gelöscht</h2><div id="undoList"></div></section>
 <section id="pendSec" hidden><h2>Noch nicht am PC eingetragen</h2><div id="pendList"></div></section>
 </div>
 
@@ -401,7 +400,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     limit_kurz: 'Zu viele Anfragen kurz hintereinander – bitte 1–2 Minuten warten.',
     regeln: 'Firebase verweigert den Zugriff – bitte die Regeln in Firebase prüfen (Anleitung).', antwort: 'Antwort vom PC war fehlerhaft.',
     dialog: 'Am PC ist gerade ein Fenster offen – bitte dort schließen und nochmal versuchen.',
-    abgelaufen: 'Die 10 Minuten zum Rückgängigmachen sind abgelaufen.', doppelt: 'Nicht möglich: Dieser Auftrag ist inzwischen wieder auf der Traverse eingetragen.',
+    abgelaufen: 'Diese Löschung gibt es nicht mehr.', doppelt: 'Nicht möglich: Dieser Auftrag ist inzwischen wieder auf der Traverse eingetragen.',
     farbe: 'Diese Farbe gibt es am PC nicht.', weg: 'Diesen Auftrag gibt es am PC nicht mehr.', leer_tr: 'Die Traverse ist bereits leer.',
     regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.'
   };
@@ -601,7 +600,6 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       lastLoad = Date.now();
       ov = { at: Date.now(), data: r.data }; ls.set(LS_OV, ov);
       $('hMsg').innerHTML = ''; renderHome();
-      if (!quiet) loadUndo(false);
     } catch (e) {
       if (!quiet || /^limit_/.test(e && e.message)) $('hMsg').innerHTML = `<section class="msg err">${esc(errText(e))}${/^limit_/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – die Aufträge werden eingetragen, sobald der PC online ist.</small>'}</section>`;
     }
@@ -760,39 +758,44 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
   }
   /* ---------- Löschung rückgängig machen (am PC 10 Minuten lang möglich) ---------- */
   let undoItems = [], undoBarUntil = 0, undoTimer = 0;
-  function undoMin(it) { return Math.max(0, Math.floor((Date.now() - it.t0) / 60000)); }
   function undoRender() {
-    const now = Date.now();
-    undoItems = undoItems.filter(x => x.exp > now);
-    $('undoSec').hidden = !undoItems.length;
-    $('undoList').innerHTML = undoItems.slice(0, 3).map(x => `<div class="row"><span class="c"><b>${esc(x.label)}</b><small>vor ${undoMin(x)} Min.</small></span><button type="button" data-id="${esc(x.id)}" data-tr="${x.tr}">Rückgängig</button></div>`).join('');
-    const bar = $('undoBar'), it = undoItems[0], camOpen = $('cam') && getComputedStyle($('cam')).display !== 'none';
-    const show = !!it && now < undoBarUntil && !camOpen;
+    const now = Date.now(), bar = $('undoBar'), it = undoItems[0];
+    const camOpen = $('cam') && getComputedStyle($('cam')).display !== 'none';
+    const show = !!it && now < undoBarUntil && !camOpen && !!view.tr;
     bar.hidden = !show;
     if (show) { $('undoTxt').textContent = it.label; $('undoBtn').dataset.id = it.id; $('undoBtn').dataset.tr = it.tr; }
     clearTimeout(undoTimer);
-    if (undoItems.length) undoTimer = setTimeout(undoRender, 15000);
+    if (now < undoBarUntil) undoTimer = setTimeout(undoRender, 1000);
   }
-  async function loadUndo(showBar) {
+  async function loadUndo(showBar, strict) {
     try {
       const r = await call('undoList', {}, 20000), t = Date.now();
-      undoItems = (r.data || []).map(x => ({ id: x.id, tr: x.tr, label: x.label, t0: t - (x.age || 0), exp: t + 600000 - (x.age || 0) }));
+      undoItems = (r.data || []).map(x => ({ id: x.id, tr: x.tr, label: x.label, t0: t - (x.age || 0) }));
       if (showBar) undoBarUntil = t + 20000;
-    } catch (e) { /* PC alt oder offline: kein Hinweis nötig */ }
+    } catch (e) { if (strict) throw e; }
     undoRender();
   }
   async function doUndo(id, tr) {
-    document.querySelectorAll('#undoBtn,#undoList button').forEach(b => b.disabled = true);
+    document.querySelectorAll('#undoBtn').forEach(b => b.disabled = true);
     let r = null, it = undoItems.find(x => x.id === id);
     try { r = await call('undo', { id, tr: Number(tr) }, 25000); toast('✓ Wiederhergestellt' + (it ? ': ' + it.label : '')); buzz(60); }
     catch (e) { toast(errText(e), true); buzz([120, 80, 120]); }
-    document.querySelectorAll('#undoBtn,#undoList button').forEach(b => b.disabled = false);
+    document.querySelectorAll('#undoBtn').forEach(b => b.disabled = false);
     undoItems = undoItems.filter(x => x.id !== id); undoBarUntil = 0; undoRender();
     if (view.tr && !(r && applyList(Number(tr), r.data))) loadTr(view.tr, true); else if (!view.tr) loadHome(true);
-    loadUndo(false);
+  }
+  function undoSheet() {
+    sheet(`<h3>Gelöschtes wiederherstellen</h3><p>Gelöschte Aufträge und Traversen – ohne Zeitlimit, solange sie am PC gespeichert sind.</p>
+      <div id="undoList"><div class="msg">Lade vom PC …</div></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    $('undoList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; const id = b.dataset.id, tr = b.dataset.tr; closeSheet(); doUndo(id, tr); });
+    loadUndo(false, true).then(() => {
+      if (!$('undoList')) return;
+      $('undoList').innerHTML = undoItems.length ? undoItems.slice(0, 60).map(x => `<div class="row"><span class="c"><b>${esc(x.label)}</b><small>${esc(new Date(x.t0).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }))}</small></span><button type="button" data-id="${esc(x.id)}" data-tr="${x.tr}">Wiederherstellen</button></div>`).join('') : '<div class="msg">Nichts zum Wiederherstellen.</div>';
+    }).catch(e => { if ($('undoList')) $('undoList').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; });
   }
   $('undoBtn').addEventListener('click', e => doUndo(e.currentTarget.dataset.id, e.currentTarget.dataset.tr));
-  $('undoList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) doUndo(b.dataset.id, b.dataset.tr); });
+
   function abButtons(tr) {
     return `<div class="lbl">Abgehängt an Hub &amp; Senkstation</div><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
       <button type="button" class="big soft" data-st="unbekannt">Nicht bekannt</button>`;
@@ -1210,7 +1213,10 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       <label class="sw"><span class="t"><b>Traversen 1–16</b><small>Hub &amp; Senkstation 5–8</small></span><input type="checkbox" id="a1"><span class="tr"></span></label>
       <label class="sw"><span class="t"><b>Traversen 17–28</b><small>Hub &amp; Senkstation 1–4</small></span><input type="checkbox" id="a2"><span class="tr"></span></label>
       <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
+      <div class="lbl">Gelöscht</div>
+      <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
     sync();
