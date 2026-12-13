@@ -30,7 +30,7 @@ h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu
 .tile .meta{position:absolute;left:8px;bottom:6px;font-size:clamp(12.5px,15cqh,17px);font-weight:600}
 .tile .cnt{position:absolute;right:7px;top:7px;min-width:clamp(22px,24cqh,30px);height:clamp(22px,24cqh,30px);border-radius:999px;background:#fff;color:var(--blue);font-size:clamp(13px,15cqh,17px);font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
 /* Bildschirm ausfüllen: Kacheln wachsen mit (ausgeblendeter Bereich -> größere Kacheln) */
-main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));min-height:calc(100dvh - var(--hh,64px))}
+main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));min-height:calc(100dvh - var(--hh,64px));min-height:calc(var(--ah,100dvh) - var(--hh,64px))}
 #app{flex:1;display:flex;flex-direction:column}
 #app[hidden]{display:none}
 #vHome{flex:1;display:flex;flex-direction:column}
@@ -246,6 +246,20 @@ html.dark .big.soft{background:rgba(59,130,246,.1);border-color:rgba(96,165,250,
 .top .ghost.red{background:rgba(215,25,47,.09);border-color:rgba(215,25,47,.5);color:#c01a2d}
 .top .ghost.red[hidden]{display:none}
 html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,82,95,.6);color:#fca5a5}
+/* Auftrags-Farbe: Balken auf der Kachel + Farbpunkt auf der Karte */
+.tile .cbar{position:absolute;left:10px;right:10px;bottom:5px;height:6px;border-radius:999px;box-shadow:0 0 0 1.5px rgba(255,255,255,.65)}
+.tile.hascol{padding-bottom:24px}
+.tile.hascol .meta{bottom:14px}
+.card{position:relative}
+.card .code{padding-right:46px}
+.card .cdot{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;border:2px solid rgba(13,22,38,.4);padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(13,22,38,.25)}
+.card .cdot.empty{background:transparent;border:2px dashed var(--mut);box-shadow:none;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:22px;font-weight:600;line-height:1}
+.card .cdot.empty::after{content:'+'}
+.cpal{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 6px}
+.cchip{width:44px;height:44px;border-radius:12px;border:2px solid rgba(13,22,38,.4);padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(13,22,38,.25)}
+.cchip.sel{outline:4px solid var(--ink);outline-offset:2px}
+html.dark .card .cdot{border-color:rgba(255,255,255,.55)}
+html.dark .cchip{border-color:rgba(255,255,255,.55)}
 </style>
 </head>
 <body>
@@ -375,7 +389,7 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     limit_kurz: 'Zu viele Anfragen kurz hintereinander – bitte 1–2 Minuten warten.',
     regeln: 'Firebase verweigert den Zugriff – bitte die Regeln in Firebase prüfen (Anleitung).', antwort: 'Antwort vom PC war fehlerhaft.',
     dialog: 'Am PC ist gerade ein Fenster offen – bitte dort schließen und nochmal versuchen.',
-    weg: 'Diesen Auftrag gibt es am PC nicht mehr.', leer_tr: 'Die Traverse ist bereits leer.',
+    farbe: 'Diese Farbe gibt es am PC nicht.', weg: 'Diesen Auftrag gibt es am PC nicht mehr.', leer_tr: 'Die Traverse ist bereits leer.',
     regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.'
   };
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
@@ -552,12 +566,17 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
   let ov = ls.get(LS_OV, null);
+  const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
+  const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
+  // Farbbalken wie auf der Traversen-Taste im PC-Programm: 1 Farbe voll, sonst gleich große Abschnitte
+  const barBg = cols => { const c = cols.map(h => okHex(h) || 'transparent'), n = c.length; return n === 1 ? c[0] : `linear-gradient(to right, ${c.map((h, i) => `${h} ${(i * 100 / n).toFixed(2)}% ${((i + 1) * 100 / n).toFixed(2)}%`).join(', ')})`; };
   function renderHome() {
     const by = {}; (ov && ov.data || []).forEach(x => { by[x.tr] = x; });
     const tile = tr => {
       const x = by[tr] || { tr, n: 0, st: null, note: false };
-      const cls = 'tile' + (x.n ? ' full' : '') + (x.note ? ' note' : '');
-      return `<button type="button" class="${cls}" data-tr="${tr}"><span class="num">${tr}</span>${x.n ? `<span class="cnt">${x.n}</span>` : ''}<span class="meta">${x.st ? 'St ' + esc(x.st) : (ov ? (x.n ? '' : 'leer') : '')}</span></button>`;
+      const cols = Array.isArray(x.cols) && x.cols.some(Boolean) ? x.cols.slice(0, 4) : null;
+      const cls = 'tile' + (x.n ? ' full' : '') + (x.note ? ' note' : '') + (cols ? ' hascol' : '');
+      return `<button type="button" class="${cls}" data-tr="${tr}"><span class="num">${tr}</span>${x.n ? `<span class="cnt">${x.n}</span>` : ''}<span class="meta">${x.st ? 'St ' + esc(x.st) : (ov ? (x.n ? '' : 'leer') : '')}</span>${cols ? `<span class="cbar" style="background:${barBg(cols)}"></span>` : ''}</button>`;
     };
     $('g1').innerHTML = Array.from({ length: 16 }, (_, i) => tile(i + 1)).join('');
     $('g2').innerHTML = Array.from({ length: 12 }, (_, i) => tile(i + 17)).join('');
@@ -613,7 +632,10 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
-      if (x) { x.n = list.length; x.st = list.length && list[0].st ? String(list[0].st) : null; x.note = list.some(e => (e.note && String(e.note).trim()) || (Array.isArray(e.cap) && e.cap.length)); ls.set(LS_OV, ov); }
+      if (x) { x.n = list.length; x.st = list.length && list[0].st ? String(list[0].st) : null; x.note = list.some(e => (e.note && String(e.note).trim()) || (Array.isArray(e.cap) && e.cap.length));
+        const seen = []; list.slice().reverse().forEach(e => { const h = okHex(e.col) || ''; if (seen.indexOf(h) < 0) seen.push(h); });   // Farbbalken (älteste zuerst, wie am PC)
+        if (seen.some(Boolean)) x.cols = seen.slice(0, 4); else delete x.cols;
+        ls.set(LS_OV, ov); }
     }
     if (view.tr !== tr) return true;
     view.list = list;
@@ -645,6 +667,7 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     if (!view.list) { if (pendHtml) $('dList').innerHTML = pendHtml; return; }
     $('dList').innerHTML = pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card" data-id="${esc(x.id)}">
+        <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></button>
         <div class="code">${esc(x.code)}</div>
         <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
         ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
@@ -665,6 +688,7 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     const b = e.target.closest('[data-act]'); if (!b) return;
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
+    else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
   $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
@@ -751,6 +775,15 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     sheet(`<h3>Endgültig löschen?</h3><div class="warn">${esc(text)}</div>
       <button type="button" class="big red" id="cfYes">Ja, endgültig löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
     $('cfYes').addEventListener('click', go); $('cfNo').addEventListener('click', closeSheet);
+  }
+  function colorSheet(it) {
+    const tr = view.tr, cur = (okHex(it.col) || '').toLowerCase();
+    sheet(`<h3>Farbe – ${esc(it.code)}</h3><p>Traverse ${tr}</p>
+      <div class="cpal">${PAL.map(([h, n]) => `<button type="button" class="cchip${cur === h ? ' sel' : ''}" data-hex="${h}" style="background:${h}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
+      <button type="button" class="big outline" id="shNoCol"${cur ? '' : ' hidden'}>Farbe entfernen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('sheetBox').querySelectorAll('.cchip').forEach(c => c.addEventListener('click', e => run('setColor', { tr, id: it.id, hex: c.dataset.hex, code: it.code }, 'Farbe gespeichert', null)));
+    $('shNoCol').addEventListener('click', e => run('setColor', { tr, id: it.id, hex: '', code: it.code }, 'Farbe entfernt', e.currentTarget));
+    $('shCancel').addEventListener('click', closeSheet);
   }
   function noteSheet(it) {
     const tr = view.tr;
@@ -1190,7 +1223,16 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
     $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
-    const fixHh = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); fixHh(); addEventListener('resize', fixHh);
+    // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
+    const fixHh = () => {
+      const r = document.documentElement.style, vv = window.visualViewport;
+      r.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+      const h = Math.round(Math.min(window.innerHeight || 0, vv && vv.height ? vv.height + (vv.offsetTop || 0) : Infinity, document.documentElement.clientHeight || Infinity));
+      if (h > 200) r.setProperty('--ah', h + 'px');
+    };
+    fixHh(); ['resize', 'orientationchange', 'pageshow', 'visibilitychange', 'load'].forEach(ev => addEventListener(ev, fixHh));
+    if (window.visualViewport) visualViewport.addEventListener('resize', fixHh);
+    [150, 500, 1200, 2500].forEach(t => setTimeout(fixHh, t));   // nach dem Start nochmal (Adressleiste / Statusleiste stellen sich erst spät ein)
     if (pm) toast('Mit dem PC gekoppelt');
   }
 }
