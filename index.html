@@ -285,6 +285,9 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
 .cchip.sel{outline:4px solid var(--ink);outline-offset:2px}
 html.dark .card .cdot{border-color:rgba(255,255,255,.55)}
 html.dark .cchip{border-color:rgba(255,255,255,.55)}
+.card .nt{background:#eef4ff;border-color:#c7d8f7;color:#1c3f86}.card .nt svg{color:var(--blue2)}
+html.dark .card .nt{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .nt svg{color:#93c5fd}
+.card .nt:focus-visible{outline-color:var(--blue2)}
 /* ---- größere Darstellung, weniger leerer Rand ---- */
 main{padding-left:6px;padding-right:6px}
 section{padding:12px 10px;border-radius:14px}
@@ -1091,7 +1094,7 @@ header{padding-left:12px;padding-right:12px}
     const lz = /^LV/i.test(it.code) || !!(cur.f || cur.k);   // LV-Auftrag = Laufzettel (Firma + Kunden-Nr.), sonst Palettenanhänger
     const has = lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g);
     const fields = lz
-      ? `<div class="lbl">Firma</div><input id="etF" maxlength="100" autocomplete="off">
+      ? `<div class="lbl">Firma</div><input id="etF" maxlength="100" autocomplete="off" list="etFl"><datalist id="etFl"></datalist>
          <div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric">`
       : `<div class="lbl">Artikel-Nr.</div><input id="etA" maxlength="30" autocomplete="off" inputmode="text">
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
@@ -1162,6 +1165,13 @@ header{padding-left:12px;padding-right:12px}
         hint.textContent = (err && err.message === 'ocrlib') ? 'Die Texterkennung konnte nicht geladen werden (Internet?). Bitte von Hand eintragen.' : `Das ${word} konnte nicht gelesen werden. Bitte von Hand eintragen oder nochmal fotografieren.`;
       } finally { if (alive()) lock(false); }
     };
+    let known = [];
+    if (lz) call('firmen', {}).then(r => { known = (r && r.data) || []; const dl = $('etFl'); if (dl) dl.innerHTML = known.map(x => `<option value="${esc(x.f)}"></option>`).join(''); }).catch(() => {});
+    if (lz) $('etF').addEventListener('change', () => {   // bekannte Firma gewählt → Kunden-Nr. ergänzen, wenn leer
+      if ($('etK').value.trim()) return;
+      const h = known.find(x => x.f.toLowerCase() === $('etF').value.trim().toLowerCase());
+      if (h && h.k) $('etK').value = h.k;
+    });
     if (lz) $('etK').addEventListener('change', async () => {   // von Hand eingetippt: Firma ergänzen, wenn leer
       if ($('etF').value.trim() || !$('etK').value.trim()) return;
       try { const kf = ((await call('firmaFor', { k: $('etK').value })).data || {}).f; if (kf && alive() && !$('etF').value.trim()) $('etF').value = kf; } catch (e) {}
