@@ -120,12 +120,12 @@ html.dark .card .nt{background:#33260c;border-color:#8a6416;color:#fde68a}html.d
 .card .nt:focus-visible,.card .pcap:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 html.dark .card .pcap{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .pcap svg{color:#93c5fd}
 .card .acts{gap:6px}
-.card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;height:46px;padding:0 4px;font-size:14.5px;min-width:0}
+.card .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;height:46px;padding:0 3px;font-size:13px;min-width:0}.card .acts button svg{width:16px;height:16px}
 .card .acts button svg{flex:none}
 .card .acts .act-etk{background:#eef2f8;border-color:#c4d0e4;color:#334a73}
 html.dark .card .acts .act-etk{background:#1b2740;border-color:#34507f;color:#c7d7f5}
 .card .etk{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 12px;border-radius:12px;background:#eef4ff;border:1px solid #c7d8f7;color:#1c3f86;font-size:14.5px;line-height:1.35;cursor:pointer}
-.card .etk b{font-weight:700}.card .etk small{display:block;color:#4a6396;font-size:13px;margin-top:2px}
+.card .etk b{font-weight:700;display:block}.card .etk .eb{display:block}.card .etk small{display:block;color:#4a6396;font-size:13px;margin-top:2px}
 html.dark .card .etk{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .etk small{color:#93aee0}
 #etImg{width:100%;max-height:200px;object-fit:contain;border-radius:12px;background:#0b1220;margin-top:12px}
 #etStat{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#eef4ff;color:#1c3f86;font-size:15px}
@@ -954,8 +954,8 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
 
   const etkHtml = k => {
     if (!k || !(k.a || k.b || k.l || k.g)) return '';
-    const l1 = [k.a, k.b].filter(Boolean).map(esc).join(' · '), l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
-    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${l1 ? '<b>' + l1 + '</b>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
+    const l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
+    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
   };
   /* ---------- Etikett (Palettenanhänger): Foto -> Texterkennung auf dem Handy -> prüfen -> am PC speichern ---------- */
   const TJS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -1452,7 +1452,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       let h = '';
       if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – gefunden zu „${esc(r.q)}“:</p>`;
       h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && (x.etk.a || x.etk.b) ? `<small>${esc([x.etk.a, x.etk.b].filter(Boolean).join(' · '))}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
