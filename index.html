@@ -900,7 +900,13 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
   }
   /* Vollbild-Ansicht mit Zoom (zwei Finger / Doppeltipp) und Wischen */
   const V = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
-  function vApply() { $('vImg').style.transform = `translate(calc(-50% + ${V.x}px), calc(-50% + ${V.y}px)) scale(${V.s})`; }
+  function vClamp() {
+    const st = $('vStage'), im = $('vImg'), W = st.clientWidth, H = st.clientHeight, iw = im.offsetWidth || W, ih = im.offsetHeight || H;
+    const mx = Math.max(0, (iw * V.s - W) / 2), my = Math.max(0, (ih * V.s - H) / 2);
+    V.x = Math.min(mx, Math.max(-mx, V.x)); V.y = Math.min(my, Math.max(-my, V.y));
+  }
+  function vMid(x, y) { const r = $('vStage').getBoundingClientRect(); return { x: x - (r.left + r.width / 2), y: y - (r.top + r.height / 2) }; }
+  function vApply() { vClamp(); $('vImg').style.transform = `translate(calc(-50% + ${V.x}px), calc(-50% + ${V.y}px)) scale(${V.s})`; }
   function vReset() { V.s = 1; V.x = 0; V.y = 0; vApply(); }
   function openViewer(i) {
     if (!gal) return;
@@ -982,8 +988,12 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     V.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const a = [...V.pts.values()], b = [...V.start.pts.values()];
     if (a.length >= 2 && b.length >= 2) {
+      /* Zoom um den Punkt zwischen den Fingern; zwei Finger verschieben das Bild auch */
       const d1 = Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y) || 1, d2 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
-      V.s = Math.min(6, Math.max(1, V.start.s * d2 / d1));
+      const m0 = vMid((b[0].x + b[1].x) / 2, (b[0].y + b[1].y) / 2), m = vMid((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2);
+      const s0 = V.start.s, s1 = Math.min(6, Math.max(1, s0 * d2 / d1));
+      const qx = (m0.x - V.start.x) / s0, qy = (m0.y - V.start.y) / s0;
+      V.s = s1; V.x = m.x - qx * s1; V.y = m.y - qy * s1;
     } else if (a.length === 1 && b.length === 1 && V.start.s > 1) {
       V.x = V.start.x + (a[0].x - b[0].x); V.y = V.start.y + (a[0].y - b[0].y);
     }
@@ -997,7 +1007,7 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
       const dx = e.clientX - p0.x, dy = e.clientY - p0.y;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { showPhoto(gal.idx + (dx < 0 ? 1 : -1)); V.start = null; return; }
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - st.t < 300) {
-        if (Date.now() - V.lastTap < 320) { if (V.s > 1) vReset(); else { V.s = 2.5; vApply(); } V.lastTap = 0; } else V.lastTap = Date.now();
+        if (Date.now() - V.lastTap < 320) { if (V.s > 1) vReset(); else { const m = vMid(e.clientX, e.clientY); V.s = 2.5; V.x = m.x - m.x * 2.5; V.y = m.y - m.y * 2.5; vApply(); } V.lastTap = 0; } else V.lastTap = Date.now();
       }
     }
     if (V.s <= 1.02) vReset();
