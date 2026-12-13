@@ -141,6 +141,7 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #sheet .box{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:92vh;overflow:auto}
 #sheet h3{margin:0 0 4px;font-size:20px}
 #sheet p{margin:4px 0 12px;color:var(--mut)}
+#pvList .big{height:46px;margin-top:6px;font-size:16px}
 #sheet .lbl{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:14px 0 8px}
 #sheet textarea,#sheet input{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
 #sheet textarea{min-height:140px;resize:vertical}
@@ -796,9 +797,41 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
   }
   $('undoBtn').addEventListener('click', e => doUndo(e.currentTarget.dataset.id, e.currentTarget.dataset.tr));
 
+  /* „Vorherige Schicht“: Abhängen der vorherigen Schicht zuordnen (wie im Programm) */
+  let prevOn = false;
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymdOf = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  function prevShifts(n) {
+    const now = new Date(); let d = new Date(now.getFullYear(), now.getMonth(), now.getDate()), s = now.getHours() < 14 ? 'sun' : 'moon';
+    const step = () => { if (s === 'sun') { d = new Date(d); d.setDate(d.getDate() - 1); s = 'moon'; } else s = 'sun'; };
+    const out = [], wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    step();
+    for (let i = 0; i < n; i++) { out.push({ d: ymdOf(d), s, txt: (s === 'sun' ? '☀ Früh' : '🌙 Spät') + ' – ' + wd[d.getDay()] + ' ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.' + d.getFullYear() }); step(); }
+    return out;
+  }
   function abButtons(tr) {
-    return `<div class="lbl">Abgehängt an Hub &amp; Senkstation</div><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
+    prevOn = false;
+    return `<button type="button" class="big soft" id="abPrev" aria-pressed="false">Vorherige Schicht</button>
+      <div class="lbl">Abgehängt an Hub &amp; Senkstation</div><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
       <button type="button" class="big soft" data-st="unbekannt">Nicht bekannt</button>`;
+  }
+  function abToggle(b) {
+    prevOn = !prevOn; b.setAttribute('aria-pressed', prevOn ? 'true' : 'false');
+    b.textContent = prevOn ? 'Vorherige Schicht (aktiv)' : 'Vorherige Schicht';
+    b.classList.toggle('blue', prevOn); b.classList.toggle('soft', !prevOn);
+  }
+  /* Station gewählt: ohne „Vorherige Schicht“ sofort ausführen, sonst erst die Schicht wählen */
+  function abPick(reopen, go) {
+    if (!prevOn) return go(null);
+    const list = prevShifts(20);
+    const box = sheet(`<h3>Vorherige Schicht wählen</h3><p>In welcher Schicht hätte abgehängt werden sollen?</p>
+      <div id="pvList">${list.map((x, i) => `<button type="button" class="big soft" data-i="${i}">${esc(x.txt)}</button>`).join('')}</div>
+      <button type="button" class="big plain" id="shCancel">Zurück</button>`);
+    box.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.id === 'shCancel') return reopen();
+      if (b.dataset.i != null) { const x = list[+b.dataset.i]; go({ d: x.d, s: x.s, txt: x.txt }); }
+    });
   }
   function delSheet(it) {
     const tr = view.tr;
@@ -808,7 +841,8 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
-      if (b.dataset.st) return run('del', { tr, id: it.id, st: b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st, code: it.code }, `${it.code} gelöscht (abgehängt${b.dataset.st === 'unbekannt' ? '' : ' an Station ' + b.dataset.st})`, b);
+      if (b.id === 'abPrev') return abToggle(b);
+      if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => delSheet(it), pv => run('del', { tr, id: it.id, st, code: it.code, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `${it.code} gelöscht (abgehängt${st === 'unbekannt' ? '' : ' an Station ' + st}${pv ? ', ' + pv.txt.replace(/^\S+\s/, '') : ''})`, pv ? null : b)); }
       if (b.id === 'shPurge') return confirmPurge(`Auftrag ${it.code}, Notiz und Bilder werden endgültig gelöscht und nicht archiviert.`, () => run('purge', { tr, id: it.id, code: it.code }, `${it.code} endgültig gelöscht`));
     });
   }
@@ -820,7 +854,8 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
-      if (b.dataset.st) return run('clear', { tr, st: b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st }, `Traverse ${tr} geleert`, b);
+      if (b.id === 'abPrev') return abToggle(b);
+      if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => clearSheet(tr), pv => run('clear', { tr, st, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `Traverse ${tr} geleert${pv ? ' (' + pv.txt.replace(/^\S+\s/, '') + ')' : ''}`, pv ? null : b)); }
       if (b.id === 'shPurge') return confirmPurge(`Alle Aufträge auf Traverse ${tr} werden mit Notizen und Bildern endgültig gelöscht und nicht archiviert. (Zum Wiederherstellen: Einstellungen.)`, () => run('purgeTraverse', { tr }, `Traverse ${tr} endgültig gelöscht`));
     });
   }
