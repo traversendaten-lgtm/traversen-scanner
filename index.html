@@ -919,12 +919,15 @@ header{padding-left:12px;padding-right:12px}
   function hback() { backPending = true; skipPop++; history.back(); setTimeout(() => { if (backPending && skipPop) { skipPop = 0; backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } }, 1500); }
   window.addEventListener('popstate', () => {
     if (skipPop > 0) { skipPop--; if (!skipPop) { backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } return; }
+    if (!$('viewer').hidden) {   // Vollbild-Foto zuerst schließen – die Foto-Übersicht darunter bleibt offen
+      if (!$('sheet').hidden && $('sheet').style.zIndex) { $('sheet').style.zIndex = ''; galShow(); }   // Bildtext/Löschen über dem Foto -> zurück zur Übersicht
+      closeViewer(); return;
+    }
     if (!$('sheet').hidden) {   // Fenster (unten) offen: schließen – in einer Einstellungs-Unterseite zurück zur Liste
       sheetPushed = false;
       if ($('sheetBox').querySelector('#setBack')) { settingsMain(); return; }
       closeSheet(); return;
     }
-    if (!$('viewer').hidden) { closeViewer(); return; }
     if ($('cam').classList.contains('show')) { camPushed = false; stopCam(); return; }
     if (view.tr) goHome();
   });
@@ -1754,7 +1757,7 @@ header{padding-left:12px;padding-right:12px}
       <button type="button" class="big blue" id="vtSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     $('sheet').style.zIndex = 50;
     const ta = $('vtx'); ta.value = p.cap || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
-    const done = () => { closeSheet(); $('sheet').style.zIndex = ''; };
+    const done = () => { $('sheet').style.zIndex = ''; if (sheetPushed && gal) galShow(); else closeSheet(); };   // zurück zur Foto-Übersicht (gleicher Verlaufseintrag)
     $('shCancel').addEventListener('click', done);
     $('vtSave').addEventListener('click', async e => {
       e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wird gespeichert …';
@@ -1772,7 +1775,7 @@ header{padding-left:12px;padding-right:12px}
       <div style="height:170px;border-radius:12px;overflow:hidden;background:#0b1220;margin:8px 0 4px"><img alt="" src="${safeImg(p.th)}" style="width:100%;height:100%;object-fit:contain;display:block"></div>
       <button type="button" class="big red" id="vdOk">Foto löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     $('sheet').style.zIndex = 50;
-    const done = () => { closeSheet(); $('sheet').style.zIndex = ''; };
+    const done = () => { $('sheet').style.zIndex = ''; if (sheetPushed && gal) galShow(); else closeSheet(); };   // zurück zur Foto-Übersicht (gleicher Verlaufseintrag)
     $('shCancel').addEventListener('click', done);
     $('vdOk').addEventListener('click', async e => {
       e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wird gelöscht …';
@@ -1961,7 +1964,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-14 z4';
+  const APP_VER = 'Version 2026-12-14 z5';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
