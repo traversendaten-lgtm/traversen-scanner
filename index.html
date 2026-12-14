@@ -8,7 +8,7 @@
 <title>Traversen-Scanner</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>/* Darstellung früh setzen (kein Aufblitzen) */try{var m=localStorage.getItem('tds_theme_v1')||'auto';if(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<script>/* Darstellung früh setzen (kein Aufblitzen) */try{var z=localStorage.getItem('tds_fs_v1');if(z==='1'||z==='2')document.documentElement.classList.add('fs'+z)}catch(e){}try{var m=localStorage.getItem('tds_theme_v1')||'auto';if(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2a5c'/%3E%3Crect x='14' y='14' width='14' height='14' fill='%23fff'/%3E%3Crect x='36' y='14' width='14' height='14' fill='%23fff'/%3E%3Crect x='14' y='36' width='14' height='14' fill='%23fff'/%3E%3Crect x='38' y='38' width='5' height='5' fill='%23e4002b'/%3E%3Crect x='45' y='45' width='5' height='5' fill='%23e4002b'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#eef2f8;--card:#fff;--ink:#0d1626;--mut:#5b6576;--blue:#0f2a5c;--blue2:#1d4fa8;--sel:#1d5bd6;--red:#d7192f;--green:#15803d;--line:#d5dce8}
@@ -102,6 +102,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #flash{position:absolute;inset:0;background:rgba(21,128,61,.55);opacity:0;pointer-events:none;transition:opacity .25s}
 #flash.go{opacity:1;transition:none}
 #last{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:650}
+#last .lastEtk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:12px;border:1.5px solid rgba(29,91,214,.55);background:rgba(29,91,214,.10);color:#1d4fa8;font-size:17px;font-weight:700;cursor:pointer}
+html.dark #last .lastEtk{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.6);color:#bfdbfe}
 #last.show{display:block}#last.ok{background:#ecfdf3;color:var(--green)}#last.no{background:#fef2f2;color:var(--red)}#last.wait{background:#fffbeb;color:#92400e}
 .card{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
 .card.pend{border-style:dashed;background:#fffbeb}
@@ -194,7 +196,8 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #setBtn[hidden]{display:none}
 .sw{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;margin-top:10px;cursor:pointer}
 .sw .t{flex:1}.sw .t b{display:block;font-size:17px}.sw .t small{color:var(--mut);font-size:13.5px}
-.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{position:relative}
+.sw input{position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none}
 .sw .tr{width:50px;height:30px;border-radius:15px;background:#cbd5e1;position:relative;flex:none;transition:background .15s}
 .sw .tr::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
 .sw input:checked+.tr{background:var(--sel)}.sw input:checked+.tr::after{transform:translateX(20px)}
@@ -295,6 +298,12 @@ html.dark .card .nt{background:#16233d;border-color:#26406e;color:#dbe7ff}html.d
 .fsug button small{display:block;font-size:13px;opacity:.7;margin-top:2px}
 .fsug button:active{background:#eef4ff}
 html.dark .fsug{background:#16233d;border-color:#26406e}html.dark .fsug button{color:#dbe7ff;border-color:#22375c}html.dark .fsug button:active{background:#1e3154}
+/* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
+html.fs1{--z:1.12}html.fs2{--z:1.25}
+html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
+html.fs1 #sheet .box,html.fs2 #sheet .box{max-height:calc(92vh / var(--z))}
+html.fs1 .card .acts button svg,html.fs2 .card .acts button svg{display:none}   /* nur Text, damit er in die Knöpfe passt */
+html.fs2 .card .acts button{font-size:13px}
 /* ---- größere Darstellung, weniger leerer Rand ---- */
 main{padding-left:6px;padding-right:6px}
 section{padding:12px 10px;border-radius:14px}
@@ -612,9 +621,23 @@ header{padding-left:12px;padding-right:12px}
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
+      if (a.ok && /^(LV|FA)/i.test(it.code)) lastEtkBtn(it.code, it.tr);
       if (Date.now() - it.at < 120000) buzz(a.ok ? 60 : [120, 80, 120]);
       if (!applyList(it.tr, a.l) && a.ok) loadTr(it.tr, true);
     } else { applyList(it.tr, a.l); if (!$('vHome').hidden) renderHome(); }
+  }
+  // Nach dem Scan: gleich Laufzettel / Etikett fotografieren (ohne die Karte zu suchen)
+  function lastEtkBtn(code, tr) {
+    const el = $('last'); if (!el || !el.classList.contains('ok')) return;
+    const lv = /^LV/i.test(code);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lastEtk';
+    b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${lv ? 'Laufzettel' : 'Etikett'} fotografieren</span>`;
+    b.addEventListener('click', () => {
+      const cand = (view.list || []).filter(x => normCode(x.code).toUpperCase() === normCode(code).toUpperCase()).sort((x, y) => new Date(y.d) - new Date(x.d));
+      if (view.tr !== tr || !cand.length) { toast('Auftrag noch nicht geladen – bitte kurz warten.', true); loadTr(view.tr, true); return; }
+      etkSheet(cand[0]);
+    });
+    el.appendChild(b);
   }
   window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); });
 
@@ -1115,6 +1138,26 @@ header{padding-left:12px;padding-right:12px}
       cx.putImageData(im, 20, 20);
     } catch (e) {}
     return c;
+  }
+  // Texterkennung vorab laden (im WLAN automatisch): Programm + deutsche Sprachdaten landen im Speicher des Browsers
+  const LS_OCR = 'tds_ocr_v1';
+  const ocrReady = () => { try { return Date.now() - (+localStorage.getItem(LS_OCR) || 0) < 7 * 864e5; } catch (e) { return false; } };
+  async function ocrPreload(force) {
+    if (ocrWorker) { try { localStorage.setItem(LS_OCR, String(Date.now())); } catch (e) {} return true; }
+    if (!force && ocrReady()) return true;
+    try {
+      await loadTjs();
+      const w = await window.Tesseract.createWorker('deu', 1);
+      try { await w.terminate(); } catch (e) {}   // nur zum Herunterladen – Speicher am Handy gleich wieder frei
+      try { localStorage.setItem(LS_OCR, String(Date.now())); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function ocrAuto() {
+    const c = navigator.connection;
+    if (ocrReady() || !c || c.saveData || c.type !== 'wifi') return;   // nur im WLAN (Android meldet das), nicht mit Datensparen
+    const go = () => ocrPreload(false);
+    if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(go, 2000), { timeout: 15000 }); else setTimeout(go, 8000);
   }
   const wordsOf = d => (d && d.words) || ((d && d.lines) || []).flatMap(l => l.words || []);
   async function ocrLaufzettel(canvas, prog, known) {
@@ -1649,10 +1692,15 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   $('setBtn').addEventListener('click', () => {
-    const th = localStorage.getItem(LS_THEME) || 'auto';
+    const th = localStorage.getItem(LS_THEME) || 'auto', fs = localStorage.getItem('tds_fs_v1') || '0';
     const box = sheet(`<h3>Einstellungen</h3>
       <div class="lbl">Darstellung</div>
       <div class="seg" id="thSeg"><button type="button" data-th="auto"${th === 'auto' ? ' class="on"' : ''}>Automatisch</button><button type="button" data-th="light"${th === 'light' ? ' class="on"' : ''}>Hell</button><button type="button" data-th="dark"${th === 'dark' ? ' class="on"' : ''}>Dunkel</button></div>
+      <div class="lbl">Schriftgröße</div>
+      <div class="seg" id="fsSeg"><button type="button" data-fs="0"${fs === '0' ? ' class="on"' : ''}>Normal</button><button type="button" data-fs="1"${fs === '1' ? ' class="on"' : ''}>Groß</button><button type="button" data-fs="2"${fs === '2' ? ' class="on"' : ''}>Sehr groß</button></div>
+      <div class="lbl">Texterkennung (Etikett / Laufzettel)</div>
+      <button type="button" class="big soft" id="ocrPre" style="margin-top:0">${ocrReady() ? '✓ Geladen – erneut laden' : 'Jetzt herunterladen (ca. 10 MB)'}</button>
+      <p style="margin:6px 0 0;font-size:13.5px">Wird im WLAN automatisch geladen, damit das erste Foto schneller geht.</p>
       <div class="lbl">App</div>
       ${standalone() ? '<p style="margin:0">✓ Läuft als App vom Startbildschirm.</p>' : instEv ? '<button type="button" class="big blue" id="instBtn" style="margin-top:0">App installieren (Symbol auf dem Startbildschirm)</button>' : '<p style="margin:0">Als App mit eigenem Symbol: Chrome-Menü <b>⋮</b> → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>'}
       <div class="lbl">Traversen-Bereiche anzeigen</div>
@@ -1662,8 +1710,14 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 e</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 f</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
+    $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
+    $('ocrPre').addEventListener('click', async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Wird geladen …';
+      const ok = await ocrPreload(true);
+      if (b.isConnected) { b.disabled = false; b.textContent = ok ? '✓ Geladen – erneut laden' : '✗ Fehler (Internet?) – nochmal'; }
+    });
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
     sync();
@@ -1747,6 +1801,7 @@ header{padding-left:12px;padding-right:12px}
     if (window.visualViewport) visualViewport.addEventListener('resize', fixHh);
     [150, 500, 1200, 2500].forEach(t => setTimeout(fixHh, t));   // nach dem Start nochmal (Adressleiste / Statusleiste stellen sich erst spät ein)
     if (pm) toast('Mit dem PC gekoppelt');
+    setTimeout(ocrAuto, 6000);
   }
 }
 </script>
