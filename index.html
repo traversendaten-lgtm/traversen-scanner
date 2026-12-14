@@ -350,6 +350,15 @@ html.dark .tile .cnt{background:rgba(255,255,255,.22);color:#fff}
 .card .csh.sun{color:#d79b00}.card .csh.moon{color:#4a63a8}
 .card .csh.old{color:var(--mut)}
 html.dark .card .csh.sun{color:#ffd84d}html.dark .card .csh.moon{color:#c9d6ff}html.dark .card .csh.old{color:var(--mut)}
+/* ===== Kachel-Design G: Nummer im Farbring ===== */
+.tile,.tile.full,.tile.hascol{padding:0}
+.tile .num{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(22px,30cqh,44px);font-weight:800;line-height:1}
+.tile.full .num{top:44%;font-size:clamp(19px,24cqh,36px)}
+.tile.full .num.two{font-size:min(clamp(17px,24cqh,34px),34cqw);letter-spacing:-.02em}   /* zweistellig: passt in den Ring */
+.tile .ring{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(64cqh,84cqw);height:min(64cqh,84cqw)}
+.tile .mk{position:absolute;right:6px;top:5px;display:flex;align-items:center;gap:3px;font-size:clamp(11px,12cqh,14px);font-weight:700;color:#ffd84d}
+.tile .mk svg{width:clamp(12px,14cqh,16px);height:clamp(12px,14cqh,16px)}
+.tile .meta{left:0;right:0;bottom:clamp(5px,7cqh,10px);display:flex;justify-content:center;align-items:center;gap:3px;white-space:nowrap}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -719,12 +728,19 @@ header{padding-left:12px;padding-right:12px}
   const shiftSvg = (sh, cls) => `<svg class="${cls}${sh.today ? '' : ' old'}${sh.sun ? ' sun' : ' moon'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="${sh.sun ? 'Frühschicht' : 'Spätschicht'}${sh.today ? '' : ' (früherer Tag)'}">${sh.sun ? SUN : MOON}</svg>`;
   function renderHome() {
     const by = {}; (ov && ov.data || []).forEach(x => { by[x.tr] = x; });
+    // Kachel (Variante G): Nummer im Farbring (Farben der Aufträge), unten Schicht + Station, oben rechts ×Anzahl und Notiz
+    const ringSvg = cols => {
+      const C = 2 * Math.PI * 24, n = cols.length, gap = n > 1 ? 3.2 : 0;
+      if (!n) return '<svg class="ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5"/></svg>';
+      return '<svg class="ring" viewBox="0 0 58 58" aria-hidden="true">' + cols.map((h, k) => `<circle cx="29" cy="29" r="24" fill="none" stroke="${okHex(h) || 'rgba(255,255,255,.28)'}" stroke-width="5" stroke-dasharray="${(C / n - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-k * C / n).toFixed(2)}" transform="rotate(-90 29 29)"/>`).join('') + '</svg>';
+    };
     const tile = tr => {
       const x = by[tr] || { tr, n: 0, st: null, note: false };
-      const cols = Array.isArray(x.cols) && x.cols.some(Boolean) ? x.cols.slice(0, 4) : null;
-      const cls = 'tile' + (x.n ? ' full' : '') + (x.note ? ' note' : '') + (cols ? ' hascol' : '') + (x.n && x.note ? ' hasnote' : '');
-      // Darstellung: Anzahl erst ab 2 (kleine Blase), Notiz/Bildtext als kleines Symbol statt rotem Rahmen
-      return `<button type="button" class="${cls}" data-tr="${tr}"><span class="num">${tr}</span>${x.n > 1 ? `<span class="cnt">${x.n}</span>` : ''}<span class="meta">${x.n && x.d && shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'tsh') + '<span class="wd">' + shiftOf(x.d).wd + (x.st ? ' · ' : '') + '</span>' : ''}${x.st ? 'St ' + esc(x.st) : (ov ? (x.n ? '' : 'leer') : '')}</span>${x.note ? `<svg class="tnote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg>` : ''}${cols ? `<span class="cbar" style="background:${barBg(cols)}"></span>` : ''}</button>`;
+      const cols = Array.isArray(x.cols) ? x.cols.slice(0, 4) : [];
+      const sh = x.n && x.d ? shiftOf(x.d) : null;
+      const mk = (x.n > 1 ? `<span>×${x.n}</span>` : '') + (x.n && x.note ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg>` : '');
+      if (!x.n) return `<button type="button" class="tile" data-tr="${tr}" aria-label="Traverse ${tr} leer"><span class="num">${tr}</span></button>`;
+      return `<button type="button" class="tile full" data-tr="${tr}">${ringSvg(cols.some(Boolean) ? cols : [])}<span class="num${tr > 9 ? ' two' : ''}">${tr}</span>${mk ? `<span class="mk">${mk}</span>` : ''}<span class="meta">${sh ? shiftSvg(sh, 'tsh') : ''}${x.st ? '<span>St ' + esc(x.st) + '</span>' : ''}</span></button>`;
     };
     $('g1').innerHTML = Array.from({ length: 16 }, (_, i) => tile(i + 1)).join('');
     $('g2').innerHTML = Array.from({ length: 12 }, (_, i) => tile(i + 17)).join('');
@@ -1846,7 +1862,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 r</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 s</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
