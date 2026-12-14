@@ -329,6 +329,12 @@ html.dark .card .ccopy{background:rgba(148,178,230,.08);border-color:rgba(148,17
 #sheet .cpgrid button{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:20px}
 #sheet .cpgrid button small{font-size:11.5px;font-weight:600;color:var(--mut)}
 #sheet .cpgrid button:disabled{opacity:.35}
+/* Kacheln: Notiz als Symbol (kein roter Rahmen), Anzahl erst ab 2 und dezenter */
+.tile.note{box-shadow:none}
+.tile .tnote{position:absolute;right:8px;bottom:6px;width:clamp(16px,20cqh,22px);height:clamp(16px,20cqh,22px);color:#ffe08a}
+.tile.hascol .tnote{bottom:14px}
+.tile .cnt{min-width:clamp(18px,20cqh,24px);height:clamp(18px,20cqh,24px);background:rgba(255,255,255,.22);color:#fff;font-size:clamp(11.5px,13cqh,14px);padding:0 5px}
+html.dark .tile .cnt{background:rgba(255,255,255,.22);color:#fff}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -696,7 +702,8 @@ header{padding-left:12px;padding-right:12px}
       const x = by[tr] || { tr, n: 0, st: null, note: false };
       const cols = Array.isArray(x.cols) && x.cols.some(Boolean) ? x.cols.slice(0, 4) : null;
       const cls = 'tile' + (x.n ? ' full' : '') + (x.note ? ' note' : '') + (cols ? ' hascol' : '');
-      return `<button type="button" class="${cls}" data-tr="${tr}"><span class="num">${tr}</span>${x.n ? `<span class="cnt">${x.n}</span>` : ''}<span class="meta">${x.st ? 'St ' + esc(x.st) : (ov ? (x.n ? '' : 'leer') : '')}</span>${cols ? `<span class="cbar" style="background:${barBg(cols)}"></span>` : ''}</button>`;
+      // Darstellung: Anzahl erst ab 2 (kleine Blase), Notiz/Bildtext als kleines Symbol statt rotem Rahmen
+      return `<button type="button" class="${cls}" data-tr="${tr}"><span class="num">${tr}</span>${x.n > 1 ? `<span class="cnt">${x.n}</span>` : ''}<span class="meta">${x.st ? 'St ' + esc(x.st) : (ov ? (x.n ? '' : 'leer') : '')}</span>${x.note ? `<svg class="tnote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg>` : ''}${cols ? `<span class="cbar" style="background:${barBg(cols)}"></span>` : ''}</button>`;
     };
     $('g1').innerHTML = Array.from({ length: 16 }, (_, i) => tile(i + 1)).join('');
     $('g2').innerHTML = Array.from({ length: 12 }, (_, i) => tile(i + 17)).join('');
@@ -1818,7 +1825,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 p</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 q</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
