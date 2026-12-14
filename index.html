@@ -1863,7 +1863,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 t</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 u</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
@@ -1884,7 +1884,7 @@ header{padding-left:12px;padding-right:12px}
   /* ---------- „Wo ist …?“ – Auftrag in allen Traversen suchen ---------- */
   function findSheet(pref) {
     sheet(`<h3>Wo ist …?</h3><p>Auftrag (oder Artikel-Nr. / Bezeichnung / Firma) eingeben oder scannen – zeigt, auf welcher Traverse er hängt.</p>
-      <form id="ff" class="frow" autocomplete="off"><input id="fIn" placeholder="FA26/020296 oder Artikel-Nr." autocapitalize="characters" enterkeyhint="search">
+      <form id="ff" class="frow" autocomplete="off"><input id="fIn" placeholder="z. B. 0202, LV26 oder Firmenname" autocapitalize="characters" enterkeyhint="search">
       <button type="button" class="scan" id="fScan" aria-label="Scannen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg></button></form>
       <button type="button" class="big blue" id="fGo">Suchen</button>
       <div id="fRes"></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
@@ -1893,19 +1893,23 @@ header{padding-left:12px;padding-right:12px}
     $('fGo').addEventListener('click', () => doFind($('fIn').value));
     $('fScan').addEventListener('click', () => { closeSheet(); startCam('find'); });
     $('fRes').addEventListener('click', e => { const b = e.target.closest('[data-ftr]'); if (b) { closeSheet(); openTr(+b.dataset.ftr, b.dataset.fid); } });
+    let fT = 0;   // Suche schon beim Tippen (kurz warten, damit nicht jeder Buchstabe eine Anfrage ist)
+    $('fIn').addEventListener('input', () => { clearTimeout(fT); const v = $('fIn').value.trim(); if (!v) { $('fRes').innerHTML = ''; return; } fT = setTimeout(() => doFind(v, true), 600); });
     if (pref) { $('fIn').value = pref; doFind(pref); } else setTimeout(() => { const i = $('fIn'); if (i) i.focus(); }, 60);
   }
-  async function doFind(q) {
+  let findSeq = 0;
+  async function doFind(q, live) {
     q = normCode(q).toUpperCase(); if (!q || !$('fRes')) return;
-    $('fIn').value = q; $('fIn').blur();
-    $('fRes').innerHTML = '<div class="msg">Suche am PC …</div>';
+    const seq = ++findSeq;
+    if (!live) { $('fIn').value = q; $('fIn').blur(); }
+    if (!live || !$('fRes').innerHTML) $('fRes').innerHTML = '<div class="msg">Suche am PC …</div>';
     try {
       const r = (await call('find', { q })).data || {};
-      if (!$('fRes')) return;
+      if (!$('fRes') || seq !== findSeq) return;   // inzwischen weitergetippt
       const act = r.act || [], arch = r.arch || [];
       const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
       let h = '';
-      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – gefunden zu „${esc(r.q)}“:</p>`;
+      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${act.length + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
       h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}${x.etk.k ? ' · ' + esc(x.etk.k) : ''}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
@@ -1914,7 +1918,7 @@ header{padding-left:12px;padding-right:12px}
       else if (!act.length) h = `<div class="msg" style="padding-bottom:0">Hängt zurzeit auf keiner Traverse.</div>` + h;
       $('fRes').innerHTML = h;
       if (act.length === 1 && !r.partial) buzz(40);
-    } catch (e) { if ($('fRes')) $('fRes').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+    } catch (e) { if ($('fRes') && seq === findSeq) $('fRes').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
   }
   $('findBtn').addEventListener('click', () => findSheet());
 
