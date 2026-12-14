@@ -838,7 +838,7 @@ header{padding-left:12px;padding-right:12px}
     $('vHome').hidden = true; $('vTr').hidden = false; $('hTitle').textContent = 'Traverse ' + tr;
     $('dTitle').textContent = 'Traverse ' + tr; showLast(null);
     $('dSub').textContent = ''; $('dList').innerHTML = '<div class="msg">Lade vom PC …</div>'; $('dClear').hidden = true;
-    history.pushState({ tr }, '', '#t' + tr);   // Zurück-Taste des Handys führt zur Übersicht
+    hpush({ tr }, '#t' + tr);   // Zurück-Taste des Handys führt zur Übersicht
     scrollTo(0, 0);
     loadTr(tr);
   }
@@ -906,8 +906,22 @@ header{padding-left:12px;padding-right:12px}
     if (view.hlKeep && Date.now() < view.hlKeep.until) { const c = cardOf(view.hlKeep.id); if (c) c.classList.add('hl'); }   // bleibt auch, wenn die Liste kurz danach neu gezeichnet wird
   }
   $('dBack').addEventListener('click', () => history.back());
-  window.addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!$('viewer').hidden) { closeViewer(); return; }
-    if ($('cam').classList.contains('show') && $('sheet').hidden) { camPushed = false; stopCam(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
+  /* Zurück-Taste / Wisch-Geste des Handys: jedes offene Fenster hat einen eigenen Eintrag im Verlauf.
+     hpush/hback warten aufeinander, damit sich „zurück“ und ein neues Fenster nicht in die Quere kommen. */
+  let backPending = false, pushQ = [];
+  function hpush(st, url) { if (backPending) pushQ.push([st, url]); else history.pushState(st, '', url); }
+  function hback() { backPending = true; skipPop++; history.back(); setTimeout(() => { if (backPending && skipPop) { skipPop = 0; backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } }, 1500); }
+  window.addEventListener('popstate', () => {
+    if (skipPop > 0) { skipPop--; if (!skipPop) { backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } return; }
+    if (!$('sheet').hidden) {   // Fenster (unten) offen: schließen – in einer Einstellungs-Unterseite zurück zur Liste
+      sheetPushed = false;
+      if ($('sheetBox').querySelector('#setBack')) { settingsMain(); return; }
+      closeSheet(); return;
+    }
+    if (!$('viewer').hidden) { closeViewer(); return; }
+    if ($('cam').classList.contains('show')) { camPushed = false; stopCam(); return; }
+    if (view.tr) goHome();
+  });
   // Lange drücken auf die Notiz-, Bildtext- oder Foto-Leiste: löschen
   let cpT = 0, cpFired = false, cpStart = null, cpEl = null;
   const cpCancel = () => { clearTimeout(cpT); cpT = 0; if (cpEl) cpEl.classList.remove('press'); cpEl = null; };
@@ -1009,8 +1023,13 @@ header{padding-left:12px;padding-right:12px}
   });
 
   /* ---------- Dialoge (von unten) ---------- */
-  function sheet(html) { const old = $('sheetBox'), nb = old.cloneNode(false); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false; return nb; }
-  function closeSheet() { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; }
+  let sheetPushed = false;
+  function sheet(html) {
+    const old = $('sheetBox'), nb = old.cloneNode(false); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
+    if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
+    return nb;
+  }
+  function closeSheet() { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; if (sheetPushed) { sheetPushed = false; hback(); } }
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
   function stationSheet(tr, text, done) {
     const box = sheet(`<h3>Hub &amp; Senkstation</h3><p>${esc(text)}</p><div class="grid g4">${stationsFor(tr).map(s => `<button type="button" data-st="${s}">${s}</button>`).join('')}</div>
@@ -1163,7 +1182,7 @@ header{padding-left:12px;padding-right:12px}
       const to = +b.dataset.to, x = by[to] || {}, note = hasNote && !!($('cpNote') && $('cpNote').checked), ph = !!(it.ph && $('cpPh') && $('cpPh').checked);
       const go = async st => {
         const bx = $('sheetBox'); bx.querySelectorAll('button').forEach(z => z.disabled = true);
-        try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); history.replaceState({ tr }, '', '#t' + tr); openTr(to, null, it.code); }   // gleich zur Ziel-Traverse, kopierten Auftrag hervorheben
+        try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); openTr(to, null, it.code); }   // gleich zur Ziel-Traverse, kopierten Auftrag hervorheben
         catch (e) { closeSheet(); const rs = e && (e.reason || e.message); toast(rs === 'doppelt' ? `${it.code} hängt schon auf Traverse ${to}.` : rs === 'regel' ? `Station passt nicht zu Traverse ${to}.` : errText(e), true); buzz([120, 80, 120]); }
       };
       const own = +(it.st || view.st || 0);
@@ -1696,7 +1715,7 @@ header{padding-left:12px;padding-right:12px}
   function vReset() { V.s = 1; V.x = 0; V.y = 0; vApply(); }
   function openViewer(i) {
     if (!gal) return;
-    $('viewer').hidden = false; history.pushState({ v: 1 }, '', location.hash || '#v');
+    $('viewer').hidden = false; hpush({ v: 1 }, location.hash || '#v');
     showPhoto(i);
   }
   function closeViewer() { $('viewer').hidden = true; vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
@@ -1845,7 +1864,7 @@ header{padding-left:12px;padding-right:12px}
     camHintReset();
     showLast(null);
     $('cam').classList.add('show'); $('scanBtn').hidden = true;
-    if (!camPushed) { camPushed = true; history.pushState({ cam: 1, tr: view.tr }, '', location.hash || '#cam'); }   // Zurück-Taste schließt den Scanner
+    if (!camPushed) { camPushed = true; hpush({ cam: 1, tr: view.tr }, location.hash || '#cam'); }   // Zurück-Taste schließt den Scanner
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camErr('Kamera nicht verfügbar – „Von Hand“ eingeben.'); return; }
     try {
       detector = detector || await getDetector();
@@ -1866,7 +1885,7 @@ header{padding-left:12px;padding-right:12px}
     cancelAnimationFrame(raf); raf = 0;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     vid.srcObject = null; $('cam').classList.remove('show'); $('scanBtn').hidden = false; torch = false; $('torchBtn').classList.remove('on'); $('torchBtn').querySelector('span').textContent = 'Licht';
-    if (camPushed) { camPushed = false; if (history.state && history.state.cam) { skipPop = true; history.back(); } }
+    if (camPushed) { camPushed = false; hback(); }
     try { wake && wake.release(); } catch (e) {} wake = null;
   }
   // Sichtbarer Ausschnitt und weißer Rahmen in Pixeln des Kamerabildes (Vorschau ist „cover“ zugeschnitten)
@@ -1908,7 +1927,7 @@ header{padding-left:12px;padding-right:12px}
     }).catch(() => { busyDet = false; });
   }
   let cand = null, hintT = 0;
-  let camPushed = false, skipPop = false;
+  let camPushed = false, skipPop = 0;
   function camHintReset() { const h = $('camHint'); h.textContent = 'Auftrag in den Rahmen halten'; h.className = 'hint'; }
   function camHint(t) {
     const h = $('camHint'); h.textContent = t; h.className = 'hint warn';
@@ -1936,7 +1955,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-14 y';
+  const APP_VER = 'Version 2026-12-14 z';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
