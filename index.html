@@ -288,6 +288,13 @@ html.dark .cchip{border-color:rgba(255,255,255,.55)}
 .card .nt{background:#eef4ff;border-color:#c7d8f7;color:#1c3f86}.card .nt svg{color:var(--blue2)}
 html.dark .card .nt{background:#16233d;border-color:#26406e;color:#dbe7ff}html.dark .card .nt svg{color:#93c5fd}
 .card .nt:focus-visible{outline-color:var(--blue2)}
+.fsug-wrap{position:relative}
+.fsug{position:absolute;left:0;right:0;top:100%;z-index:50;margin-top:2px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid #c7d8f7;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.fsug button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid #e3ebf8;background:transparent;color:#1c3f86;font-size:16px;line-height:1.25}
+.fsug button:last-child{border-bottom:0}
+.fsug button small{display:block;font-size:13px;opacity:.7;margin-top:2px}
+.fsug button:active{background:#eef4ff}
+html.dark .fsug{background:#16233d;border-color:#26406e}html.dark .fsug button{color:#dbe7ff;border-color:#22375c}html.dark .fsug button:active{background:#1e3154}
 /* ---- größere Darstellung, weniger leerer Rand ---- */
 main{padding-left:6px;padding-right:6px}
 section{padding:12px 10px;border-radius:14px}
@@ -1094,7 +1101,7 @@ header{padding-left:12px;padding-right:12px}
     const lz = /^LV/i.test(it.code) || !!(cur.f || cur.k);   // LV-Auftrag = Laufzettel (Firma + Kunden-Nr.), sonst Palettenanhänger
     const has = lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g);
     const fields = lz
-      ? `<div class="lbl">Firma</div><input id="etF" maxlength="100" autocomplete="off" list="etFl"><datalist id="etFl"></datalist>
+      ? `<div class="lbl">Firma</div><div class="fsug-wrap"><input id="etF" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false"><div id="etFs" class="fsug" hidden></div></div>
          <div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric">`
       : `<div class="lbl">Artikel-Nr.</div><input id="etA" maxlength="30" autocomplete="off" inputmode="text">
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
@@ -1165,13 +1172,36 @@ header{padding-left:12px;padding-right:12px}
         hint.textContent = (err && err.message === 'ocrlib') ? 'Die Texterkennung konnte nicht geladen werden (Internet?). Bitte von Hand eintragen.' : `Das ${word} konnte nicht gelesen werden. Bitte von Hand eintragen oder nochmal fotografieren.`;
       } finally { if (alive()) lock(false); }
     };
+    // Firmen-Vorschläge: eigene Liste unter dem Feld (die Browser-Liste erscheint am Handy oft nicht)
     let known = [];
-    if (lz) call('firmen', {}).then(r => { known = (r && r.data) || []; const dl = $('etFl'); if (dl) dl.innerHTML = known.map(x => `<option value="${esc(x.f)}"></option>`).join(''); }).catch(() => {});
-    if (lz) $('etF').addEventListener('change', () => {   // bekannte Firma gewählt → Kunden-Nr. ergänzen, wenn leer
-      if ($('etK').value.trim()) return;
+    try { known = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; } catch (e) { known = []; }
+    if (lz) call('firmen', {}).then(r => { const l = r && r.data; if (Array.isArray(l)) { known = l; try { localStorage.setItem('td_firmen', JSON.stringify(l)); } catch (e) {} if (document.activeElement === $('etF')) sugShow(); } }).catch(() => {});
+    const fillK = () => {   // bekannte Firma gewählt → Kunden-Nr. ergänzen, wenn leer
+      if (!$('etK') || $('etK').value.trim()) return;
       const h = known.find(x => x.f.toLowerCase() === $('etF').value.trim().toLowerCase());
       if (h && h.k) $('etK').value = h.k;
-    });
+    };
+    const sugHide = () => { const b = $('etFs'); if (b) { b.hidden = true; b.innerHTML = ''; } };
+    function sugShow() {
+      const b = $('etFs'), inp = $('etF'); if (!b || !inp) return;
+      const q = inp.value.trim().toLowerCase();
+      if (!q) { sugHide(); return; }
+      const hits = known.filter(x => x.f.toLowerCase().includes(q) && x.f.toLowerCase() !== q)
+        .sort((x, y) => (y.f.toLowerCase().startsWith(q) ? 1 : 0) - (x.f.toLowerCase().startsWith(q) ? 1 : 0)).slice(0, 6);
+      if (!hits.length) { sugHide(); return; }
+      b.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.f)}</b>${x.k ? `<small>Kunden-Nr. ${esc(x.k)}</small>` : ''}</button>`).join('');
+      b.hidden = false;
+      b.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('pointerdown', ev => ev.preventDefault());   // Fokus bleibt im Feld
+        btn.addEventListener('click', () => { const h = hits[+btn.dataset.i]; inp.value = h.f; if ($('etK') && !$('etK').value.trim() && h.k) $('etK').value = h.k; sugHide(); });
+      });
+    }
+    if (lz) {
+      $('etF').addEventListener('input', sugShow);
+      $('etF').addEventListener('focus', sugShow);
+      $('etF').addEventListener('blur', () => setTimeout(sugHide, 150));
+      $('etF').addEventListener('change', fillK);
+    }
     if (lz) $('etK').addEventListener('change', async () => {   // von Hand eingetippt: Firma ergänzen, wenn leer
       if ($('etF').value.trim() || !$('etK').value.trim()) return;
       try { const kf = ((await call('firmaFor', { k: $('etK').value })).data || {}).f; if (kf && alive() && !$('etF').value.trim()) $('etF').value = kf; } catch (e) {}
