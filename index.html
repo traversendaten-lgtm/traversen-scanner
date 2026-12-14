@@ -298,6 +298,18 @@ html.dark .card .nt{background:#16233d;border-color:#26406e;color:#dbe7ff}html.d
 .fsug button small{display:block;font-size:13px;opacity:.7;margin-top:2px}
 .fsug button:active{background:#eef4ff}
 html.dark .fsug{background:#16233d;border-color:#26406e}html.dark .fsug button{color:#dbe7ff;border-color:#22375c}html.dark .fsug button:active{background:#1e3154}
+.card .acts .act-etk{position:relative}
+.card .acts .act-etk.miss::after{content:'';position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--card)}
+/* Traverse-Vorschau (lange drücken) */
+.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tile.press{transform:scale(.96);transition:transform .12s}
+#pvTr .row{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid #eef1f6}
+#pvTr .row:last-child{border-bottom:0}
+#pvTr .dot{flex:none;width:14px;height:14px;border-radius:4px;margin-top:5px;border:1.5px solid rgba(13,22,38,.35)}
+#pvTr .dot.none{border-style:dashed;background:transparent}
+#pvTr .c{flex:1;min-width:0}#pvTr .c b{display:block;font-size:17px;overflow-wrap:anywhere}#pvTr .c small{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+#pvTr .c .f{color:var(--ink);font-size:15px}
+html.dark #pvTr .row{border-bottom-color:#243049}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -636,6 +648,7 @@ header{padding-left:12px;padding-right:12px}
       const cand = (view.list || []).filter(x => normCode(x.code).toUpperCase() === normCode(code).toUpperCase()).sort((x, y) => new Date(y.d) - new Date(x.d));
       if (view.tr !== tr || !cand.length) { toast('Auftrag noch nicht geladen – bitte kurz warten.', true); loadTr(view.tr, true); return; }
       etkSheet(cand[0]);
+      const ic = $('etInCam'); if (ic) ic.click();   // Kamera gleich öffnen (noch im selben Antippen, sonst blockt der Browser)
     });
     el.appendChild(b);
   }
@@ -680,8 +693,38 @@ header{padding-left:12px;padding-right:12px}
     if (re) { const it = log.find(x => x.id === re.dataset.re); if (it) { it.s = 'wait'; renderPend(); post(it); } }
     if (rm) { log = log.filter(x => x.id !== rm.dataset.rm); saveLog(); renderPend(); }
   });
-  $('g1').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) openTr(+b.dataset.tr); });
-  $('g2').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) openTr(+b.dataset.tr); });
+  // Kurz tippen = Traverse öffnen, lange drücken (0,5 s) = Inhalt kurz ansehen
+  let lpT = 0, lpFired = false, lpStart = null, lpEl = null;
+  const lpCancel = () => { clearTimeout(lpT); lpT = 0; if (lpEl) lpEl.classList.remove('press'); lpEl = null; };
+  ['g1', 'g2'].forEach(g => {
+    const el = $(g);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (!b) return; if (lpFired) { lpFired = false; e.preventDefault(); return; } openTr(+b.dataset.tr); });
+    el.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-tr]'); if (!b) return;
+      lpFired = false; lpStart = { x: e.clientX, y: e.clientY }; lpEl = b; b.classList.add('press');
+      clearTimeout(lpT); lpT = setTimeout(() => { lpT = 0; lpFired = true; if (lpEl) lpEl.classList.remove('press'); buzz(30); trPreview(+b.dataset.tr); }, 500);
+    });
+    el.addEventListener('pointermove', e => { if (lpT && lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 12) lpCancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => { if (lpT) lpCancel(); else if (lpEl) { lpEl.classList.remove('press'); lpEl = null; } }));
+    el.addEventListener('contextmenu', e => { if (e.target.closest('[data-tr]')) e.preventDefault(); });
+  });
+  function trPreview(tr) {
+    const box = sheet(`<h3>Traverse ${tr}</h3><p id="pvSub">Lade vom PC …</p><div id="pvTr"></div>
+      <button type="button" class="big blue" id="pvOpen">Traverse öffnen</button><button type="button" class="big plain" id="shCancel">Schließen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    $('pvOpen').addEventListener('click', () => { closeSheet(); openTr(tr); });
+    box.addEventListener('click', e => { const r = e.target.closest('[data-pid]'); if (r) { closeSheet(); openTr(tr, r.dataset.pid); } });
+    call('list', { tr }).then(r => {
+      const l = (r && r.data) || []; applyList(tr, l);
+      if (!$('pvTr')) return;
+      $('pvSub').textContent = l.length ? `${l.length} ${l.length > 1 ? 'Aufträge' : 'Auftrag'}${l[0].st ? ' · Hub & Senkstation ' + l[0].st : ''}` : 'Leer';
+      $('pvTr').innerHTML = l.map(x => {
+        const k = x.etk || {}, extra = [k.f, k.a, k.b].filter(Boolean).map(esc).join(' · ');
+        return `<div class="row" data-pid="${esc(x.id)}" role="button" tabindex="0"><span class="dot${okHex(x.col) ? '' : ' none'}"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></span><span class="c"><b>${esc(x.code)}</b>${extra ? `<small class="f">${extra}</small>` : ''}<small>${esc(fmt(x.d))}${x.note && x.note.trim() ? ' · Notiz' : ''}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}${etkMissing(x) ? ' · ' + (isLz(x) ? 'Laufzettel' : 'Etikett') + ' fehlt' : ''}</small></span></div>`;
+      }).join('') || '<div class="msg">Keine Aufträge.</div>';
+      if (!$('vHome').hidden) renderHome();
+    }).catch(e => { if ($('pvSub')) $('pvSub').textContent = errText(e); });
+  }
   $('pill').addEventListener('click', () => { if (!$('vHome').hidden) loadHome(); });   // Antippen von "PC online" lädt neu (Reserve – sonst aktualisiert sich alles selbst)
 
   function goHome() {
@@ -733,6 +776,9 @@ header{padding-left:12px;padding-right:12px}
       else toast(errText(e), true);
     }
   }
+  const isLz = x => /^LV/i.test(x.code) || !!(x.etk && (x.etk.f || x.etk.k));
+  const hasEtk = x => !!(x.etk && (x.etk.a || x.etk.b || x.etk.l || x.etk.g || x.etk.f || x.etk.k));
+  const etkMissing = x => /^(LV|FA)/i.test(x.code) && !hasEtk(x);   // Punkt am Knopf: Laufzettel/Etikett noch nicht fotografiert
   function renderList() {
     const tr = view.tr; if (!tr) return;
     const pend = log.filter(x => x.tr === tr && x.s === 'wait');
@@ -752,7 +798,7 @@ header{padding-left:12px;padding-right:12px}
         ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
         ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
-        <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost act-etk" data-act="etk"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><span>Etikett</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
+        <div class="acts"><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost act-etk${etkMissing(x) ? ' miss' : ''}" data-act="etk" data-cam="${etkMissing(x) ? 1 : ''}"${etkMissing(x) ? ' title="Noch keine Daten – antippen zum Fotografieren"' : ''}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><span>${isLz(x) ? 'Laufzettel' : 'Etikett'}</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
       </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
     if (view.hl) {   // aus der Suche geöffnet: Auftrag hervorheben
       const c = [...$('dList').querySelectorAll('.card')].find(x => x.dataset.id === String(view.hl));
@@ -768,7 +814,7 @@ header{padding-left:12px;padding-right:12px}
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
-    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') etkSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
+    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') { etkSheet(it); if (b.dataset.cam) { const ic = $('etInCam'); if (ic) ic.click(); } } else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
   $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   $('dClear').addEventListener('click', () => clearSheet(view.tr));
@@ -1710,7 +1756,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 f</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 h</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
