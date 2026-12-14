@@ -1533,7 +1533,7 @@ header{padding-left:12px;padding-right:12px}
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
-      const accept = () => { cand = null; hit(); const fr = (camMode === 'scan' && isQR && /^LV/i.test(code)) ? grabFrame() : null; stopCam(); if (camMode === 'find') findSheet(code); else { const tr0 = view.tr; const pr = sendScan(code, tr0, scanSt); if (fr) tagAfterScan(fr, code, tr0, pr); } };   // wie im Programm: ein Auftrag je Scan
+      const accept = () => { cand = null; hit(); const fr = (camMode === 'scan' && isQR && /^LV/i.test(code)) ? grabFrame(r.box) : null; stopCam(); if (camMode === 'find') findSheet(code); else { const tr0 = view.tr; const pr = sendScan(code, tr0, scanSt); if (fr) tagAfterScan(fr, code, tr0, pr); } };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
@@ -1553,26 +1553,45 @@ header{padding-left:12px;padding-right:12px}
     }).catch(() => { busyDet = false; });
   }
   /* ---------- Kunden-Anhänger beim Scannen: Kundenname aus demselben Kamerabild lesen ---------- */
-  function grabFrame() {
+  function grabFrame(box) {
     try {
       const w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return null;
-      const sc = Math.min(2, 2000 / Math.max(w, h)), c = document.createElement('canvas');
-      c.width = Math.round(w * sc); c.height = Math.round(h * sc);
-      c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
-      return c;
+      const sc = Math.min(2, 2000 / Math.max(w, h)), full = document.createElement('canvas');
+      full.width = Math.round(w * sc); full.height = Math.round(h * sc);
+      full.getContext('2d').drawImage(vid, 0, 0, full.width, full.height);
+      const out = { full, crops: [] };
+      if (box && box.width > 10) {
+        // Text „Kunde: …“ steht rechts neben dem QR-Code (falls gedreht: auch die anderen Seiten probieren)
+        const bw = box.width, bh = box.height, cx = box.x, cy = box.y;
+        const areas = [[cx + 0.85 * bw, cy - 0.25 * bh, 2.6 * bw, 1.3 * bh, 0], [cx - 0.3 * bw, cy - 2.6 * bh, 1.6 * bw, 2.4 * bh, 90], [cx - 2.75 * bw, cy - 0.05 * bh, 2.6 * bw, 1.3 * bh, 180], [cx - 0.3 * bw, cy + 1.2 * bh, 1.6 * bw, 2.4 * bh, -90]];
+        for (const [x, y, ww, hh, rot] of areas) {
+          const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(w, x + ww), y1 = Math.min(h, y + hh);
+          if (x1 - x0 < bw * 0.8 || y1 - y0 < bh * 0.5) continue;
+          const cw = x1 - x0, ch = y1 - y0, up = Math.min(4, 1400 / Math.max(cw, ch)), c = document.createElement('canvas');
+          const sw = rot % 180 ? ch : cw, sh = rot % 180 ? cw : ch;
+          c.width = Math.round(sw * up) + 40; c.height = Math.round(sh * up) + 40;
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.translate(c.width / 2, c.height / 2); g.rotate(-rot * Math.PI / 180);
+          g.imageSmoothingQuality = 'high'; g.drawImage(vid, x0, y0, cw, ch, -cw * up / 2, -ch * up / 2, cw * up, ch * up);
+          out.crops.push(c);
+        }
+      }
+      return out;
     } catch (e) { return null; }
   }
-  async function tagAfterScan(frame, code, tr, itemP) {
+  async function tagAfterScan(fr, code, tr, itemP) {
     let name = '';
+    toast('Kundenname wird gelesen …');
     try {
       const wk = await getOcr();
-      for (const psm of ['3', '11']) {
+      const tries = fr.crops.slice(0, 1).map(c => [c, '6']).concat([[fr.full, '3']], fr.crops.slice(1).map(c => [c, '6']), [[fr.full, '11']]);
+      for (const [img, psm] of tries) {
         await wk.setParameters({ tessedit_pageseg_mode: psm });
-        name = parseTag(((await wk.recognize(frame)).data || {}).text || '');
+        name = parseTag(((await wk.recognize(img)).data || {}).text || '');
         if (name) break;
       }
-    } catch (e) { return; }   // Texterkennung nicht geladen (Internet?) – Scan bleibt trotzdem
-    if (!name) return;
+    } catch (e) { toast('Kundenname: Texterkennung nicht verfügbar (Internet?)', true); return; }
+    if (!name) { toast('Kundenname nicht erkannt – bei Bedarf „Etikett“ → Foto', true); return; }
     // warten, bis der PC den Scan bestätigt hat (max. 2 Minuten)
     const item = await itemP; if (!item) return;
     for (let i = 0; i < 120; i++) {
@@ -1584,13 +1603,14 @@ header{padding-left:12px;padding-right:12px}
     try {
       const l = (await call('list', { tr })).data || [];
       const e = l.filter(x => normCode(x.code) === normCode(code)).pop();
-      if (!e || (e.etk && (e.etk.f || e.etk.k))) return;   // schon Kundendaten da (z. B. von anderer Traverse übernommen)
+      if (!e) return;
+      if (e.etk && (e.etk.f || e.etk.k)) { toast('Kunde schon vorhanden: ' + (e.etk.f || e.etk.k)); return; }
       let k = '';
       try { const kn = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; const h = kn.find(x => x.f.toLowerCase() === name.toLowerCase()); if (h && h.k) k = h.k; } catch (_) {}
       const r = await call('setEtk', { tr, id: e.id, code: e.code, e: { f: name, k, a: '', b: '', l: '', g: '' } });
       toast('Kunde erkannt: ' + name);
       if (r && Array.isArray(r.data)) applyList(tr, r.data); else if (view.tr === tr) loadTr(tr, true);
-    } catch (e) {}
+    } catch (e) { toast('Kundenname konnte nicht gespeichert werden', true); }
   }
   let cand = null, hintT = 0;
   let camPushed = false, skipPop = false;
@@ -1633,7 +1653,8 @@ header{padding-left:12px;padding-right:12px}
       <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
-      <button type="button" class="big plain" id="shCancel">Schließen</button>`);
+      <button type="button" class="big plain" id="shCancel">Schließen</button>
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 c</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
