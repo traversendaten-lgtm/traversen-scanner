@@ -360,6 +360,9 @@ html.dark .card .csh.sun{color:#ffd84d}html.dark .card .csh.moon{color:#c9d6ff}h
 .tile .mnote{position:absolute;left:6px;top:5px;display:flex;color:#ffd84d}
 .tile .mnote svg{width:clamp(13px,15cqh,17px);height:clamp(13px,15cqh,17px)}   /* Notiz / Bildtext: oben links */
 .tile .meta{left:0;right:0;bottom:clamp(5px,7cqh,10px);display:flex;justify-content:center;align-items:center;gap:3px;white-space:nowrap}
+/* lange drücken auf Notiz / Bildtext / Fotos */
+.card .nt,.card .pcap,.card .gal{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card .nt.press,.card .pcap.press,.card .gal.press{transform:scale(.98);transition:transform .15s;filter:brightness(.93)}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -894,8 +897,78 @@ header{padding-left:12px;padding-right:12px}
   $('dBack').addEventListener('click', () => history.back());
   window.addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!$('viewer').hidden) { closeViewer(); return; }
     if ($('cam').classList.contains('show') && $('sheet').hidden) { camPushed = false; stopCam(); return; } if (!$('sheet').hidden) { closeSheet(); if (view.tr) history.pushState({ tr: view.tr }, '', '#t' + view.tr); return; } if (view.tr) goHome(); });
+  // Lange drücken auf die Notiz-, Bildtext- oder Foto-Leiste: löschen
+  let cpT = 0, cpFired = false, cpStart = null, cpEl = null;
+  const cpCancel = () => { clearTimeout(cpT); cpT = 0; if (cpEl) cpEl.classList.remove('press'); cpEl = null; };
+  $('dList').addEventListener('pointerdown', e => {
+    const b = e.target.closest('.nt[data-act="note"], .pcap[data-act="cap"], .gal[data-act="gal"]'); if (!b) return;
+    cpFired = false; cpStart = { x: e.clientX, y: e.clientY }; cpEl = b; b.classList.add('press');
+    clearTimeout(cpT);
+    cpT = setTimeout(() => {
+      cpT = 0; cpFired = true; if (cpEl) cpEl.classList.remove('press'); buzz(30);
+      const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
+      if (b.dataset.act === 'note') delNoteSheet(it); else if (b.dataset.act === 'cap') delCapSheet(it, +b.dataset.k); else delPhotosSheet(it);
+    }, 550);
+  });
+  $('dList').addEventListener('pointermove', e => { if (cpT && cpStart && Math.hypot(e.clientX - cpStart.x, e.clientY - cpStart.y) > 12) cpCancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('dList').addEventListener(t, () => { if (cpT) cpCancel(); else if (cpEl) { cpEl.classList.remove('press'); cpEl = null; } }));
+  $('dList').addEventListener('contextmenu', e => { if (e.target.closest('.nt, .pcap, .gal')) e.preventDefault(); });
+  function delNoteSheet(it) {
+    const tr = view.tr;
+    sheet(`<h3>Notiz löschen?</h3><p>${esc(it.code)} · Traverse ${tr}</p><div class="warn">${esc((it.note || '').trim().slice(0, 300))}</div>
+      <button type="button" class="big red" id="dlYes">Notiz löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('dlYes').addEventListener('click', e => run('setNote', { tr, id: it.id, text: '', code: it.code }, 'Notiz gelöscht', e.currentTarget));
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  function delCapSheet(it, k) {
+    const tr = view.tr, pid = Array.isArray(it.cpid) ? it.cpid[k] : null;
+    if (pid == null) { toast('Bitte das Programm am PC aktualisieren.', true); return; }
+    sheet(`<h3>Bildtext löschen?</h3><p>${esc(it.code)} · Traverse ${tr} – das Foto selbst bleibt.</p><div class="warn">${esc(String((it.cap || [])[k] || '').slice(0, 300))}</div>
+      <button type="button" class="big red" id="dlYes">Bildtext löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('dlYes').addEventListener('click', e => run('setCaption', { tr, pid, text: '', code: it.code }, 'Bildtext gelöscht', e.currentTarget));
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  async function delPhotosSheet(it) {
+    if (!isFb()) { toast(ERR.nur_fb, true); return; }
+    const tr = view.tr;
+    const box = sheet(`<h3>Fotos löschen – ${esc(it.code)}</h3><p>Traverse ${tr} · ✕ löscht ein einzelnes Foto.</p><div id="dpBody"><div class="msg">Lade Fotos vom PC …</div></div>
+      <button type="button" class="big red" id="dpAll" hidden>Alle Fotos löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    let list = [];
+    const draw = () => {
+      if (!$('dpBody')) return;
+      $('dpBody').innerHTML = list.length ? '<div class="prev">' + list.map((p, i) => `<div><img alt="" src="${safeImg(p.th)}">${p.cap ? `<b>${esc(p.cap)}</b>` : ''}<button type="button" data-dp="${i}" aria-label="Foto löschen">✕</button></div>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
+      $('dpAll').hidden = list.length < 1; $('dpAll').textContent = list.length > 1 ? `Alle ${list.length} Fotos löschen` : 'Foto löschen';
+    };
+    const delOne = async p => {
+      const r = await call('delPhoto', { tr, id: it.id, pid: p.pid, code: it.code }, 25000);
+      list = list.filter(x => x !== p); if (r && r.data) applyList(tr, r.data); return r;
+    };
+    try {
+      const r = await call('photos', { tr, id: it.id }, 30000);
+      const v = await fetchImg(r.ref), d = await dec(v.m);
+      list = (d && d.list) || []; draw();
+    } catch (e) { if ($('dpBody')) $('dpBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
+    box.addEventListener('click', async ev => {
+      const b = ev.target.closest('[data-dp]'); if (!b) return;
+      const p = list[+b.dataset.dp]; if (!p) return;
+      box.querySelectorAll('button').forEach(x => x.disabled = true);
+      try { await delOne(p); toast('✓ Foto gelöscht'); buzz(60); } catch (e) { toast(errText(e), true); }
+      box.querySelectorAll('button').forEach(x => x.disabled = false);
+      if (!list.length) closeSheet(); else draw();
+    });
+    $('dpAll').addEventListener('click', async e => {
+      const btn = e.currentTarget, n = list.length;
+      if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = n > 1 ? `Wirklich alle ${n} Fotos löschen?` : 'Wirklich löschen?'; return; }
+      box.querySelectorAll('button').forEach(x => x.disabled = true); btn.textContent = 'Wird gelöscht …';
+      let fail = 0; for (const p of list.slice()) { try { await delOne(p); } catch (x) { fail++; } }
+      closeSheet(); if (fail) toast(`${fail} Foto(s) konnten nicht gelöscht werden.`, true); else { toast(`✓ ${n} Foto${n > 1 ? 's' : ''} gelöscht`); buzz(60); }
+      if (view.tr === tr) loadTr(tr, true);
+    });
+  }
   $('dList').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
+    if (cpFired && b.closest('.nt, .pcap, .gal')) { cpFired = false; e.preventDefault(); return; }   // lange gedrückt: kein normaler Klick
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
@@ -1870,7 +1943,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 w</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 x</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
