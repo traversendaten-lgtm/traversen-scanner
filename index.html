@@ -363,6 +363,17 @@ html.dark .card .csh.sun{color:#ffd84d}html.dark .card .csh.moon{color:#c9d6ff}h
 /* lange drücken auf Notiz / Bildtext / Fotos */
 .card .nt,.card .pcap,.card .gal{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .card .nt.press,.card .pcap.press,.card .gal.press{transform:scale(.98);transition:transform .15s;filter:brightness(.93)}
+/* Einstellungen: Liste mit Unterseiten */
+.setlist{margin:6px 0 4px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.setrow:last-child{border-bottom:0}
+.setrow:active{background:rgba(29,79,168,.07)}
+.setrow svg{flex:none;color:var(--blue2)}
+html.dark .setrow svg{color:#93c5fd}
+.setrow .t{flex:1;min-width:0}.setrow .t b{display:block;font-size:17px;font-weight:650}.setrow .t small{display:block;color:var(--mut);font-size:13.5px;margin-top:1px}
+.setrow .ch{flex:none;color:var(--mut);font-size:22px;line-height:1}
+.setback{border:0;background:none;color:var(--blue2);font:inherit;font-size:16px;font-weight:650;padding:4px 0;margin:0 0 6px;cursor:pointer}
+html.dark .setback{color:#93c5fd}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -1924,42 +1935,91 @@ header{padding-left:12px;padding-right:12px}
   if (!area || (!area.g1 && !area.g2)) area = { g1: true, g2: true };
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
-  $('setBtn').addEventListener('click', () => {
+  /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
+  const APP_VER = 'Version 2026-12-14 y';
+  const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICO = {
+    look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
+    grid: setIco('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'),
+    scan: setIco('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>'),
+    undo: setIco('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    app: setIco('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>')
+  };
+  const setSummary = () => {
     const th = localStorage.getItem(LS_THEME) || 'auto', fs = localStorage.getItem('tds_fs_v1') || '0';
+    return {
+      look: ({ auto: 'Automatisch', light: 'Hell', dark: 'Dunkel' }[th] || 'Automatisch') + ' · Schrift ' + ({ '0': 'normal', '1': 'groß', '2': 'sehr groß' }[fs] || 'normal'),
+      grid: area.g1 && area.g2 ? '1–16 und 17–28' : area.g1 ? 'nur 1–16' : 'nur 17–28',
+      scan: ocrReady() ? '✓ geladen' : 'noch nicht geladen',
+      app: standalone() ? '✓ auf dem Startbildschirm' : 'Startbildschirm, Version'
+    };
+  };
+  function settingsMain() {
+    const sm = setSummary();
+    const row = (k, title, sub) => `<button type="button" class="setrow" data-set="${k}">${ICO[k]}<span class="t"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="ch">›</span></button>`;
     const box = sheet(`<h3>Einstellungen</h3>
-      <div class="lbl">Darstellung</div>
+      <div class="setlist">${row('look', 'Darstellung', sm.look)}${row('grid', 'Traversen-Bereiche', sm.grid)}${row('scan', 'Texterkennung', sm.scan)}${row('undo', 'Gelöschtes wiederherstellen', '')}${row('app', 'App', sm.app)}</div>
+      <button type="button" class="big plain" id="shCancel">Schließen</button>
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">${APP_VER}</p>`);
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-set]'); if (!b) return;
+      const k = b.dataset.set;
+      if (k === 'look') setLook(); else if (k === 'grid') setGrid(); else if (k === 'scan') setScan(); else if (k === 'app') setApp(); else { closeSheet(); undoSheet(); }
+    });
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  const subHead = title => `<button type="button" class="setback" id="setBack">‹ Zurück</button><h3>${title}</h3>`;
+  const subWire = () => { $('setBack').addEventListener('click', settingsMain); };
+  function setLook() {
+    const th = localStorage.getItem(LS_THEME) || 'auto', fs = localStorage.getItem('tds_fs_v1') || '0';
+    sheet(`${subHead('Darstellung')}
+      <div class="lbl">Farbe</div>
       <div class="seg" id="thSeg"><button type="button" data-th="auto"${th === 'auto' ? ' class="on"' : ''}>Automatisch</button><button type="button" data-th="light"${th === 'light' ? ' class="on"' : ''}>Hell</button><button type="button" data-th="dark"${th === 'dark' ? ' class="on"' : ''}>Dunkel</button></div>
       <div class="lbl">Schriftgröße</div>
       <div class="seg" id="fsSeg"><button type="button" data-fs="0"${fs === '0' ? ' class="on"' : ''}>Normal</button><button type="button" data-fs="1"${fs === '1' ? ' class="on"' : ''}>Groß</button><button type="button" data-fs="2"${fs === '2' ? ' class="on"' : ''}>Sehr groß</button></div>
-      <div class="lbl">Texterkennung (Etikett / Laufzettel)</div>
-      <button type="button" class="big soft" id="ocrPre" style="margin-top:0">${ocrReady() ? '✓ Geladen – erneut laden' : 'Jetzt herunterladen (ca. 10 MB)'}</button>
-      <p style="margin:6px 0 0;font-size:13.5px">Wird im WLAN automatisch geladen, damit das erste Foto schneller geht.</p>
-      <div class="lbl">App</div>
-      ${standalone() ? '<p style="margin:0">✓ Läuft als App vom Startbildschirm.</p>' : instEv ? '<button type="button" class="big blue" id="instBtn" style="margin-top:0">App installieren (Symbol auf dem Startbildschirm)</button>' : '<p style="margin:0">Als App mit eigenem Symbol: Chrome-Menü <b>⋮</b> → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>'}
-      <div class="lbl">Traversen-Bereiche anzeigen</div>
+      <button type="button" class="big plain" id="shCancel">Fertig</button>`);
+    subWire();
+    $('thSeg').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; localStorage.setItem(LS_THEME, b.dataset.th); applyTheme(); [...$('thSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
+    $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  function setGrid() {
+    sheet(`${subHead('Traversen-Bereiche')}
       <label class="sw"><span class="t"><b>Traversen 1–16</b><small>Hub &amp; Senkstation 5–8</small></span><input type="checkbox" id="a1"><span class="tr"></span></label>
       <label class="sw"><span class="t"><b>Traversen 17–28</b><small>Hub &amp; Senkstation 1–4</small></span><input type="checkbox" id="a2"><span class="tr"></span></label>
       <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
-      <div class="lbl">Gelöscht</div>
-      <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
-      <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 x</p>`);
-    $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
-    $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
-    $('ocrPre').addEventListener('click', async e => {
-      const b = e.currentTarget; b.disabled = true; b.textContent = 'Wird geladen …';
-      const ok = await ocrPreload(true);
-      if (b.isConnected) { b.disabled = false; b.textContent = ok ? '✓ Geladen – erneut laden' : '✗ Fehler (Internet?) – nochmal'; }
-    });
+      <button type="button" class="big plain" id="shCancel">Fertig</button>`);
+    subWire();
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
     sync();
     const ch = () => { area = { g1: c1.checked, g2: c2.checked }; if (!area.g1 && !area.g2) area = { g1: true, g2: true }; ls.set(LS_AREA, area); applyArea(); sync(); };
     c1.addEventListener('change', ch); c2.addEventListener('change', ch);
-    $('thSeg').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; localStorage.setItem(LS_THEME, b.dataset.th); applyTheme(); [...$('thSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  function setScan() {
+    sheet(`${subHead('Texterkennung')}
+      <p>Liest Etikett und Laufzettel vom Foto. Wird im WLAN automatisch geladen (ca. 10 MB), damit das erste Foto schneller geht.</p>
+      <button type="button" class="big soft" id="ocrPre" style="margin-top:0">${ocrReady() ? '✓ Geladen – erneut laden' : 'Jetzt herunterladen (ca. 10 MB)'}</button>
+      <button type="button" class="big plain" id="shCancel">Fertig</button>`);
+    subWire();
+    $('ocrPre').addEventListener('click', async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Wird geladen …';
+      const ok = await ocrPreload(true);
+      if (b.isConnected) { b.disabled = false; b.textContent = ok ? '✓ Geladen – erneut laden' : '✗ Fehler (Internet?) – nochmal'; }
+    });
+    $('shCancel').addEventListener('click', closeSheet);
+  }
+  function setApp() {
+    sheet(`${subHead('App')}
+      ${standalone() ? '<p style="margin:0">✓ Läuft als App vom Startbildschirm.</p>' : instEv ? '<button type="button" class="big blue" id="instBtn" style="margin-top:0">App installieren (Symbol auf dem Startbildschirm)</button>' : '<p style="margin:0">Als App mit eigenem Symbol: Chrome-Menü <b>⋮</b> → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>'}
+      <p style="margin-top:14px">${APP_VER}</p>
+      <button type="button" class="big plain" id="shCancel">Fertig</button>`);
+    subWire();
     if ($('instBtn')) $('instBtn').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; closeSheet(); });
     $('shCancel').addEventListener('click', closeSheet);
-  });
+  }
+  $('setBtn').addEventListener('click', settingsMain);
 
   /* ---------- „Wo ist …?“ – Auftrag in allen Traversen suchen ---------- */
   function findSheet(pref) {
