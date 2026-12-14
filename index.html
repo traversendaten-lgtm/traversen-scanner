@@ -589,7 +589,6 @@ header{padding-left:12px;padding-right:12px}
     showLast('wait', `${code} wird gesendet …`);
     renderPend(); if (view.tr === tr) renderList();
     await post(item);
-    return item;
   }
   async function post(item) {
     try {
@@ -1043,7 +1042,7 @@ header{padding-left:12px;padding-right:12px}
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, M = Math.max(w, h), sc = (max && max > 2000) ? Math.min(4, max / M) : Math.min(1, (max || 2000) / M);   // Laufzettel/Anhänger: kleine Fotos vergrößern (kleine Schrift)
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, M = Math.max(w, h), sc = (max && max > 2000 && M < 1400) ? Math.min(3, 2000 / M) : Math.min(1, (max || 2000) / M);   // sehr kleine Fotos (Anhänger) vergrößern
     const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     try { src.close && src.close(); } catch (_) {}
@@ -1071,55 +1070,8 @@ header{padding-left:12px;padding-right:12px}
     return parseEtk(d1.text || '', qtxt);
   }
 
-  const LZ_SKIP = /LEHMANN|NEUTRAUBLING|BERLINER|LAUFZETTEL|Kunden|Beleg|Bestell|Versand|Stichtag|Sachbearbeiter|Datum|BAUARTIKEL|FEUER|Teilenummer|Bezeichnung|\bPos\b|Menge|Ihre/i;
-  const LZ_LEGAL = /\b(GmbH|mbH|AG|KG|OHG|GbR|UG|SE|e\.?\s?K\.?|Co\.?)\b/, LZ_STREET = /(\bStr\b\.?|stra(ß|ss)e|\bweg\b|allee|platz|gasse|\bring\b|damm)/i;
-  const lzClean = fl => String(fl || '').replace(/[|_~^*"“”‚'`´]/g, '').replace(/^[^A-Za-zÄÖÜäöü0-9]+|[^A-Za-zÄÖÜäöü0-9.)&]+$/g, '').replace(/\s+[G56C][mn][A-Za-z0-9ıl|]{1,3}$/, ' GmbH').replace(/\s+/g, ' ').trim();
-  // Ähnlichkeit 0..1 (Levenshtein, ohne Groß/Klein, Leer- und Satzzeichen)
-  function simil(a, b) {
-    a = String(a || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, ''); b = String(b || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
-    if (!a || !b) return 0; if (a === b) return 1;
-    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
-    return 1 - prev[b.length] / Math.max(a.length, b.length);
-  }
-  // bekannte Firma, die dem gelesenen Namen sehr ähnlich ist (Lesefehler ausgleichen)
-  function knownMatch(f, known) {
-    let best = null, bs = 0;
-    const nf = String(f || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
-    (known || []).forEach(x => {
-      let v = simil(f, x.f);
-      const nk = String(x.f || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
-      if (nf.length >= 8 && nf.length < nk.length) v = Math.max(v, simil(nf, nk.slice(0, nf.length)) - 0.05);   // abgeschnittener Name
-      if (v > bs) { bs = v; best = x; }
-    });
-    return bs >= 0.78 ? best : null;
-  }
-  function bestFirma(cands, known) {
-    let best = '', bs = -1;
-    cands.map(lzClean).filter(c => c && /[A-Za-zÄÖÜäöü]{3,}/.test(c) && !LZ_SKIP.test(c)).forEach(c => {
-      const letters = (c.match(/[A-Za-zÄÖÜäöüß]/g) || []).length, junk = c.length - letters - (c.match(/[\s.&\-0-9]/g) || []).length;
-      const sc = (knownMatch(c, known) ? 6 : 0) + (LZ_LEGAL.test(c) ? 3 : 0) + Math.min(letters, 40) / 20 - junk * 0.5;
-      if (sc > bs) { bs = sc; best = c; }
-    });
-    return best;
-  }
-  // Ausschnitt vergrößern, in Graustufen und mit gestrecktem Kontrast (hilft bei kleiner Schrift / schlechtem Licht)
-  function cropUp(src, x0, y0, x1, y1, sc) {
-    const w = Math.round((x1 - x0) * sc), h = Math.round((y1 - y0) * sc), c = document.createElement('canvas'); c.width = w + 40; c.height = h + 40;
-    const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.imageSmoothingQuality = 'high'; cx.drawImage(src, x0, y0, x1 - x0, y1 - y0, 20, 20, w, h);
-    try {
-      const im = cx.getImageData(20, 20, w, h), d = im.data, n = w * h, g = new Uint8Array(n), hist = new Uint32Array(256);
-      for (let i = 0; i < n; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; g[i] = v; hist[v]++; }
-      let lo = 0, hi = 255, acc = 0; for (; lo < 255; lo++) { acc += hist[lo]; if (acc > n * 0.01) break; } acc = 0; for (; hi > 0; hi--) { acc += hist[hi]; if (acc > n * 0.08) break; }
-      const span = Math.max(30, hi - lo);
-      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (g[i] - lo) * 255 / span)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; }
-      cx.putImageData(im, 20, 20);
-    } catch (e) {}
-    return c;
-  }
   const wordsOf = d => (d && d.words) || ((d && d.lines) || []).flatMap(l => l.words || []);
-  async function ocrLaufzettel(canvas, prog, known) {
-    known = known || [];
+  async function ocrLaufzettel(canvas, prog) {
     ocrProg = prog;
     const wk = await getOcr();
     await wk.setParameters({ tessedit_pageseg_mode: '3' });
@@ -1134,44 +1086,23 @@ header{padding-left:12px;padding-right:12px}
         if (!r.f) r.f = r2.f; if (!r.k) r.k = r2.k; if (!r.fa) r.fa = r2.fa; words = words.concat(wordsOf(d2));
       } catch (e) {}
     }
-    // Firma: Adressblock gezielt ausschneiden, vergrößern, kontrastreicher machen und nochmal lesen.
-    // Anker: (1) PLZ + Ort, (2) Kunden-Nr. (Adresse steht links daneben/darunter). Der beste Kandidat gewinnt.
-    const cands = [r.f];
-    const blockFirma = txt => {
-      const bl = String(txt || '').split(/\r?\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => /[A-Za-zÄÖÜäöü]{3,}/.test(t) && !LZ_SKIP.test(t));
-      const si = bl.findIndex((t, i) => i > 0 && LZ_STREET.test(t));
-      let fl = si > 0 ? bl[si - 1] : (bl.find(t => LZ_LEGAL.test(t)) || '');   // nur sichere Treffer (vor der Straße oder mit Rechtsform)
-      return lzClean(fl);
-    };
-    const readBlock = async (x0, y0, x1, y1) => {
-      x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0)); x1 = Math.min(canvas.width, Math.round(x1)); y1 = Math.min(canvas.height, Math.round(y1));
-      if (x1 - x0 < 30 || y1 - y0 < 15) return '';
-      const c = cropUp(canvas, x0, y0, x1, y1, Math.min(4, Math.max(2, 2400 / (x1 - x0))));
-      await wk.setParameters({ tessedit_pageseg_mode: '6' });
-      return blockFirma((((await wk.recognize(c)).data) || {}).text || '');
-    };
-    const wt = w => String((w && w.text) || '').trim();
+    // Firma: Adressblock (Firma / Straße / PLZ Ort) über der PLZ ausschneiden, vergrößern und als Block nochmal lesen
     try {
-      const pw = words.findIndex((w, j) => { const n = words[j + 1], b = w.bbox; if (!b || !/^\d{5}$/.test(wt(w))) return false; if (!n || !n.bbox) return false; const h = b.y1 - b.y0; return /^[A-ZÄÖÜ][A-Za-zäöüß.\-]{3,}$/.test(wt(n)) && !/neutraubling/i.test(wt(n)) && n.bbox.x0 > b.x1 - 5 && n.bbox.x0 - b.x1 < 4 * h && Math.abs(n.bbox.y0 - b.y0) < 0.8 * h; });
-      if (pw >= 0) { const b = words[pw].bbox, h = Math.max(6, b.y1 - b.y0), pt = 1.7 * h; cands.push(await readBlock(b.x0 - 40, b.y0 - 2.8 * pt, b.x0 + 36 * h, b.y1 + 0.3 * pt)); }
-    } catch (e) {}
-    try {
-      const kw = words.find(w => /^\d{7}$/.test(wt(w)) && w.bbox) || words.find(w => /^Kunden/i.test(wt(w)) && w.bbox);
-      if (kw) { const b = kw.bbox, h = Math.max(6, b.y1 - b.y0); cands.push(await readBlock(b.x0 - 62 * h, b.y0 - 1.5 * h, b.x0 - 2 * h, b.y1 + 9 * h)); }
-    } catch (e) {}
-    if (!bestFirma(cands, known)) {   // nichts gefunden (Foto von weiter weg): obere linke Ecke des Blatts vergrößert lesen
-      for (const [a, b, c, d] of [[0.12, 0.27, 0.03, 0.58], [0.08, 0.32, 0.03, 0.62]]) {
-        try {
-          const W = canvas.width, H = canvas.height, x0 = W * c, x1 = W * d, cr = cropUp(canvas, Math.round(x0), Math.round(H * a), Math.round(x1), Math.round(H * b), Math.min(3, Math.max(1.5, 2600 / (x1 - x0))));
-          await wk.setParameters({ tessedit_pageseg_mode: '3' });
-          const t = String((((await wk.recognize(cr)).data) || {}).text || '');
-          cands.push(blockFirma(t));
-          if (!r.k) { const m = /\b(\d{7})\s?(\d{3})\b/.exec(t); if (m) r.k = m[1] + ' ' + m[2]; }
-          if (bestFirma(cands, known)) break;
-        } catch (e) {}
+      const pw = words.findIndex((w, j) => { const t = String(w.text || '').trim(), n = words[j + 1], b = w.bbox; if (!b || !n || !n.bbox || !/^\d{5}$/.test(t)) return false; const h = b.y1 - b.y0; return /^[A-ZÄÖÜ][A-Za-zäöüß.\-]{3,}$/.test(String(n.text || '').trim()) && !/neutraubling/i.test(n.text) && n.bbox.x0 > b.x1 - 5 && n.bbox.x0 - b.x1 < 4 * h && Math.abs(n.bbox.y0 - b.y0) < 0.8 * h; });
+      if (pw >= 0) {
+        const b = words[pw].bbox, h = Math.max(6, b.y1 - b.y0), pt = 1.7 * h;
+        const x0 = Math.max(0, Math.round(b.x0 - 40)), x1 = Math.min(canvas.width, Math.round(b.x0 + 36 * h)), y0 = Math.max(0, Math.round(b.y0 - 2.6 * pt)), y1 = Math.min(canvas.height, Math.round(b.y1 + 0.3 * pt));
+        const sc = 2, c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * sc) + 40; c.height = Math.round((y1 - y0) * sc) + 40;
+        const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(canvas, x0, y0, x1 - x0, y1 - y0, 20, 20, Math.round((x1 - x0) * sc), Math.round((y1 - y0) * sc));
+        await wk.setParameters({ tessedit_pageseg_mode: '6' });
+        const bl = String((((await wk.recognize(c)).data) || {}).text || '').split(/\r?\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => /[A-Za-zÄÖÜäöü]{3,}/.test(t));
+        const si = bl.findIndex((t, i) => i > 0 && /(\bStr\b\.?|stra(ß|ss)e|\bweg\b|allee|platz|gasse|\bring\b|damm)/i.test(t));
+        let fl = si > 0 ? bl[si - 1] : (bl.length > 2 ? bl[0] : '');
+        fl = fl.replace(/[|_~^*"“”‚'`´]/g, '').replace(/^[^A-Za-zÄÖÜäöü0-9]+|[^A-Za-zÄÖÜäöü0-9.)&]+$/g, '').trim();
+        fl = fl.replace(/\s+[G56C][mn][A-Za-z0-9ıl|]{1,3}$/, ' GmbH');   // häufigste Fehllesung der Rechtsform (GmbH)
+        if (fl && !/LEHMANN|NEUTRAUBLING|BERLINER|LAUFZETTEL/i.test(fl) && (!r.f || fl.length >= r.f.length)) r.f = fl;
       }
-    }
-    r.f = bestFirma(cands, known);
+    } catch (e) {}
     // Kunden-Nr. nochmal nur als Ziffern lesen (Verwechslungen wie 6/8 vermeiden)
     try {
       const i = words.findIndex((w, j) => /^\d{7}$/.test(String(w.text || '').trim()) && words[j + 1] && /^\d{3}$/.test(String(words[j + 1].text || '').trim()) && w.bbox && words[j + 1].bbox);
@@ -1199,7 +1130,7 @@ header{padding-left:12px;padding-right:12px}
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
          <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>`;
     const word = lz ? 'Laufzettel' : 'Etikett';
-    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel (Adresse + Kunden-Nr.) aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
+    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel (ganze Seite) oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.</p>
       <div class="two"><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
       <div id="etStat" hidden></div>
@@ -1234,8 +1165,7 @@ header{padding-left:12px;padding-right:12px}
         stat('Texterkennung wird geladen … (beim ersten Mal ca. 10 MB, dauert etwas)');
         const warn = [];
         if (lz) {
-          const r = await ocrLaufzettel(cv, prog, known);
-          { const km = r.f && knownMatch(r.f, known); if (km && km.f !== r.f) { r.f = km.f; if (!r.k && km.k) r.k = km.k; warn.push('Name an bekannte Firma angeglichen.'); } }
+          const r = await ocrLaufzettel(cv, prog);
           if (!alive()) return;
           if (r.f) $('etF').value = r.f; if (r.k) $('etK').value = r.k;
           if (r.k) {   // bekannte Kunden-Nr. → Firma aus früherem Auftrag (korrigiert Lesefehler)
@@ -1595,22 +1525,14 @@ header{padding-left:12px;padding-right:12px}
   }
   function loop(t) {
     raf = requestAnimationFrame(loop);
-    if (!stream || busyDet || holding || (t && t - lastTick < 140) || vid.readyState < 2) return;
+    if (!stream || busyDet || (t && t - lastTick < 140) || vid.readyState < 2) return;
     lastTick = t || 0; busyDet = true;
     detector(vid).then(r => {
       busyDet = false;
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
-      const accept = () => {
-        cand = null; hit();
-        if (camMode === 'scan' && isQR && /^LV/i.test(code)) {   // Kunden-Anhänger: kurz ruhig halten, schärfstes Bild nehmen
-          const tr0 = view.tr, st0 = scanSt;
-          holdAndGrab(code, r.box).then(fr => { stopCam(); const pr = sendScan(code, tr0, st0); if (fr) tagAfterScan(fr, code, tr0, pr); });
-          return;
-        }
-        stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt);
-      };   // wie im Programm: ein Auftrag je Scan
+      const accept = () => { cand = null; hit(); stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
@@ -1628,105 +1550,6 @@ header{padding-left:12px;padding-right:12px}
       cand.t = now;
       if (cand.n >= 2) accept();   // auch QR: zweimal gleich gelesen (ca. 0,15 s), damit nichts „im Vorbeigehen“ übernommen wird
     }).catch(() => { busyDet = false; });
-  }
-  /* ---------- Kunden-Anhänger beim Scannen: Kundenname aus demselben Kamerabild lesen ---------- */
-  let holding = false;
-  // Schärfe eines Bildausschnitts (Summe der Helligkeitssprünge) – höher = schärfer
-  function sharpness(box) {
-    try {
-      const w = vid.videoWidth, h = vid.videoHeight;
-      let x = 0, y = 0, ww = w, hh = h;
-      if (box && box.width > 10) { x = Math.max(0, box.x - 0.2 * box.width); y = Math.max(0, box.y - 0.3 * box.height); ww = Math.min(w - x, 3.8 * box.width); hh = Math.min(h - y, 1.6 * box.height); }
-      const S = 320, sc = Math.min(1, S / Math.max(ww, hh)), cw = Math.max(8, Math.round(ww * sc)), ch = Math.max(8, Math.round(hh * sc));
-      const c = sharpness.c || (sharpness.c = document.createElement('canvas')); c.width = cw; c.height = ch;
-      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(vid, x, y, ww, hh, 0, 0, cw, ch);
-      const d = g.getImageData(0, 0, cw, ch).data; let sum = 0;
-      for (let yy = 0; yy < ch - 1; yy++) for (let xx = 0; xx < cw - 1; xx++) {
-        const i = (yy * cw + xx) * 4, v = d[i] + d[i + 1] + d[i + 2], r = d[i + 4] + d[i + 5] + d[i + 6], b = d[i + cw * 4] + d[i + cw * 4 + 1] + d[i + cw * 4 + 2];
-        sum += (v - r) * (v - r) + (v - b) * (v - b);
-      }
-      return sum / (cw * ch);
-    } catch (e) { return 0; }
-  }
-  async function holdAndGrab(code, box) {
-    holding = true;
-    const hEl = $('camHint'); clearTimeout(hintT); hEl.textContent = 'Ruhig halten – Kunde wird fotografiert …'; hEl.className = 'hint';
-    let best = null, bestS = -1, lastBox = box;
-    try {
-      // Fokus neu auslösen, wenn das Handy es erlaubt
-      try { const tk = stream && stream.getVideoTracks()[0], cp = tk && tk.getCapabilities ? tk.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('single-shot')) await tk.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).catch(() => {}); } catch (e) {}
-      const t0 = Date.now();
-      while (Date.now() - t0 < 1600 && stream) {
-        await new Promise(r => setTimeout(r, 160));
-        if (!stream) break;
-        try { const d = await detector(vid); if (d && d.box && normCode(d.raw) === code) lastBox = d.box; } catch (e) {}
-        if (Date.now() - t0 < 350) continue;   // erst nach kurzer Zeit (Fokus) bewerten
-        const sh = sharpness(lastBox);
-        if (sh > bestS) { const fr = grabFrame(lastBox); if (fr) { best = fr; bestS = sh; } }
-      }
-      if (!best && stream) best = grabFrame(lastBox);
-    } catch (e) {}
-    holding = false; camHintReset();
-    return best;
-  }
-  function grabFrame(box) {
-    try {
-      const w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return null;
-      const sc = Math.min(2, 2000 / Math.max(w, h)), full = document.createElement('canvas');
-      full.width = Math.round(w * sc); full.height = Math.round(h * sc);
-      full.getContext('2d').drawImage(vid, 0, 0, full.width, full.height);
-      const out = { full, crops: [] };
-      if (box && box.width > 10) {
-        // Text „Kunde: …“ steht rechts neben dem QR-Code (falls gedreht: auch die anderen Seiten probieren)
-        const bw = box.width, bh = box.height, cx = box.x, cy = box.y;
-        const areas = [[cx + 0.85 * bw, cy - 0.25 * bh, 2.6 * bw, 1.3 * bh, 0], [cx - 0.3 * bw, cy - 2.6 * bh, 1.6 * bw, 2.4 * bh, 90], [cx - 2.75 * bw, cy - 0.05 * bh, 2.6 * bw, 1.3 * bh, 180], [cx - 0.3 * bw, cy + 1.2 * bh, 1.6 * bw, 2.4 * bh, -90]];
-        for (const [x, y, ww, hh, rot] of areas) {
-          const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(w, x + ww), y1 = Math.min(h, y + hh);
-          if (x1 - x0 < bw * 0.8 || y1 - y0 < bh * 0.5) continue;
-          const cw = x1 - x0, ch = y1 - y0, up = Math.min(4, 1400 / Math.max(cw, ch)), c = document.createElement('canvas');
-          const sw = rot % 180 ? ch : cw, sh = rot % 180 ? cw : ch;
-          c.width = Math.round(sw * up) + 40; c.height = Math.round(sh * up) + 40;
-          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-          g.translate(c.width / 2, c.height / 2); g.rotate(-rot * Math.PI / 180);
-          g.imageSmoothingQuality = 'high'; g.drawImage(vid, x0, y0, cw, ch, -cw * up / 2, -ch * up / 2, cw * up, ch * up);
-          out.crops.push(c);
-        }
-      }
-      return out;
-    } catch (e) { return null; }
-  }
-  async function tagAfterScan(fr, code, tr, itemP) {
-    let name = '';
-    toast('Kundenname wird gelesen …');
-    try {
-      const wk = await getOcr();
-      const tries = fr.crops.slice(0, 1).map(c => [c, '6']).concat([[fr.full, '3']], fr.crops.slice(1).map(c => [c, '6']), [[fr.full, '11']]);
-      for (const [img, psm] of tries) {
-        await wk.setParameters({ tessedit_pageseg_mode: psm });
-        name = parseTag(((await wk.recognize(img)).data || {}).text || '');
-        if (name) break;
-      }
-    } catch (e) { toast('Kundenname: Texterkennung nicht verfügbar (Internet?)', true); return; }
-    if (!name) { toast('Kundenname nicht erkannt – bei Bedarf „Etikett“ → Foto', true); return; }
-    // warten, bis der PC den Scan bestätigt hat (max. 2 Minuten)
-    const item = await itemP; if (!item) return;
-    for (let i = 0; i < 120; i++) {
-      const it = log.find(x => x.id === item.id);
-      if (!it || it.s === 'no') return;
-      if (it.s === 'ok') break;
-      await new Promise(r => setTimeout(r, 1000));
-    }
-    try {
-      const l = (await call('list', { tr })).data || [];
-      const e = l.filter(x => normCode(x.code) === normCode(code)).pop();
-      if (!e) return;
-      if (e.etk && (e.etk.f || e.etk.k)) { toast('Kunde schon vorhanden: ' + (e.etk.f || e.etk.k)); return; }
-      let k = '';
-      try { const kn = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; const h = kn.find(x => x.f.toLowerCase() === name.toLowerCase()); if (h && h.k) k = h.k; } catch (_) {}
-      const r = await call('setEtk', { tr, id: e.id, code: e.code, e: { f: name, k, a: '', b: '', l: '', g: '' } });
-      toast('Kunde erkannt: ' + name);
-      if (r && Array.isArray(r.data)) applyList(tr, r.data); else if (view.tr === tr) loadTr(tr, true);
-    } catch (e) { toast('Kundenname konnte nicht gespeichert werden', true); }
   }
   let cand = null, hintT = 0;
   let camPushed = false, skipPop = false;
@@ -1769,8 +1592,7 @@ header{padding-left:12px;padding-right:12px}
       <p style="margin-top:10px">Gilt nur für dieses Handy. Ein Bereich bleibt immer sichtbar.</p>
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
-      <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 d</p>`);
+      <button type="button" class="big plain" id="shCancel">Schließen</button>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
