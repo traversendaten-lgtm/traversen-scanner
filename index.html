@@ -310,6 +310,16 @@ html.dark .fsug{background:#16233d;border-color:#26406e}html.dark .fsug button{c
 #pvTr .c{flex:1;min-width:0}#pvTr .c b{display:block;font-size:17px;overflow-wrap:anywhere}#pvTr .c small{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 #pvTr .c .f{color:var(--ink);font-size:15px}
 html.dark #pvTr .row{border-bottom-color:#243049}
+/* Traverse-Ansicht aufgeräumt: Titel steht schon oben im Kopf */
+#dTitle{display:none}
+.dsub{margin:0 0 2px;font-size:15px;font-weight:600}
+.card .firm{font-size:18px;font-weight:700;color:var(--ink);margin-top:2px;overflow-wrap:anywhere;cursor:pointer;padding-right:52px}
+/* Knöpfe auf der Karte: einheitlich und ruhig, nur Löschen rot */
+.card .acts .act-note,.card .acts .act-photo,.card .acts .act-etk,.card .acts .act-del{background:rgba(29,79,168,.06);border:1.5px solid rgba(29,79,168,.22);color:#1d3f7a}
+.card .acts .act-del{color:#c01a2d;border-color:rgba(215,25,47,.28);background:rgba(215,25,47,.04)}
+html.dark .card .acts .act-note,html.dark .card .acts .act-photo,html.dark .card .acts .act-etk{background:rgba(148,178,230,.08);border-color:rgba(148,178,230,.28);color:#cfdcf3}
+html.dark .card .acts .act-del{background:rgba(240,82,95,.07);border-color:rgba(240,82,95,.35);color:#fca5a5}
+.card .acts button{font-size:14px;gap:4px}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -328,7 +338,7 @@ header{padding-left:12px;padding-right:12px}
 .card .etk small{font-size:14.5px}
 .card .acts button{font-size:13.5px;height:50px;gap:2px;padding:0 2px}
 .card .acts button svg{width:17px;height:17px}
-@media (max-width:380px){.card .acts button{font-size:12.5px}.card .acts button svg{width:14px;height:14px}}
+@media (max-width:380px){.card .acts button{font-size:13px}.card .acts button svg{display:none}}
 .card .cdot{width:38px;height:38px}
 .card .code{padding-right:52px}
 .top .ghost{font-size:16px;height:46px}
@@ -793,8 +803,9 @@ header{padding-left:12px;padding-right:12px}
       <div class="card" data-id="${esc(x.id)}">
         <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></button>
         <div class="code">${esc(x.code)}</div>
-        <div class="info">${x.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
-        ${etkHtml(x.etk)}
+        ${x.etk && x.etk.f ? `<div class="firm" data-act="etk" role="button" tabindex="0" title="Laufzettel ändern">${esc(x.etk.f)}</div>` : ''}
+        <div class="info">${x.st && +x.st !== +view.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
+        ${etkHtml(x.etk, true)}
         ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
         ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
@@ -1086,8 +1097,9 @@ header{padding-left:12px;padding-right:12px}
     }
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
-  const etkHtml = k => {
-    if (!k || !(k.a || k.b || k.l || k.g || k.f || k.k)) return '';
+  const etkHtml = (k, noF) => {
+    if (!k || !(k.a || k.b || k.l || k.g || k.k || (!noF && k.f))) return '';
+    if (noF) k = Object.assign({}, k, { f: '' });   // Firma steht dann schon unter der Auftragsnummer
     const l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
     return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.k ? '<span class="eb">Kunden-Nr. ' + esc(k.k) + '</span>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
   };
@@ -1756,7 +1768,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 h</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 i</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
