@@ -353,9 +353,10 @@ html.dark .card .csh.sun{color:#ffd84d}html.dark .card .csh.moon{color:#c9d6ff}h
 /* ===== Kachel-Design G: Nummer im Farbring ===== */
 .tile,.tile.full,.tile.hascol{padding:0}
 .tile .num{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(22px,30cqh,44px);font-weight:800;line-height:1}
-.tile.full .num{top:44%;font-size:clamp(19px,24cqh,36px)}
+.tile.full .num{top:41%;font-size:clamp(19px,24cqh,36px)}
 .tile .ring + .num.two{font-size:min(clamp(17px,24cqh,34px),34cqw);letter-spacing:-.02em}   /* zweistellig: passt in den Ring */
-.tile .ring{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(64cqh,84cqw);height:min(64cqh,84cqw)}
+.tile .ring{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);width:min(54cqh,80cqw);height:min(54cqh,80cqw)}   /* kleiner, damit er Notiz-Symbol und „St x“ nicht berührt */
+html,body{overflow-x:hidden}
 .tile .mk{position:absolute;right:6px;top:5px;display:flex;align-items:center;gap:3px;font-size:clamp(11px,12cqh,14px);font-weight:700;color:#ffd84d}
 .tile .mnote{position:absolute;left:6px;top:5px;display:flex;color:#ffd84d}
 .tile .mnote svg{width:clamp(13px,15cqh,17px);height:clamp(13px,15cqh,17px)}   /* Notiz / Bildtext: oben links */
@@ -1955,7 +1956,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-14 z';
+  const APP_VER = 'Version 2026-12-14 z2';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
