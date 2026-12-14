@@ -320,6 +320,12 @@ html.dark #pvTr .row{border-bottom-color:#243049}
 html.dark .card .acts .act-note,html.dark .card .acts .act-photo,html.dark .card .acts .act-etk{background:rgba(148,178,230,.08);border-color:rgba(148,178,230,.28);color:#cfdcf3}
 html.dark .card .acts .act-del{background:rgba(240,82,95,.07);border-color:rgba(240,82,95,.35);color:#fca5a5}
 .card .acts button{font-size:14px;gap:4px}
+.card .ccopy{position:absolute;right:58px;top:12px;width:38px;height:38px;border-radius:10px;border:1.5px solid rgba(29,79,168,.28);background:rgba(29,79,168,.06);color:#1d3f7a;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+html.dark .card .ccopy{background:rgba(148,178,230,.08);border-color:rgba(148,178,230,.3);color:#cfdcf3}
+.card .code,.card .firm{padding-right:100px}
+#sheet .cpgrid button{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:20px}
+#sheet .cpgrid button small{font-size:11.5px;font-weight:600;color:var(--mut)}
+#sheet .cpgrid button:disabled{opacity:.35}
 /* Schriftgröße (Einstellungen): Liste, Kopf der Traverse und Dialoge vergrößern */
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
@@ -340,7 +346,7 @@ header{padding-left:12px;padding-right:12px}
 .card .acts button svg{width:17px;height:17px}
 @media (max-width:380px){.card .acts button{font-size:13px}.card .acts button svg{display:none}}
 .card .cdot{width:38px;height:38px}
-.card .code{padding-right:52px}
+.card .code{padding-right:100px}
 .top .ghost{font-size:16px;height:46px}
 .big{font-size:18px}
 .dock{padding-left:10px;padding-right:10px}
@@ -801,10 +807,11 @@ header{padding-left:12px;padding-right:12px}
     if (!view.list) { if (pendHtml) $('dList').innerHTML = pendHtml; return; }
     $('dList').innerHTML = pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card" data-id="${esc(x.id)}">
+        <button type="button" class="ccopy" data-act="copy" aria-label="Auf andere Traverse kopieren" title="Auf andere Traverse kopieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
         <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></button>
         <div class="code">${esc(x.code)}</div>
         ${x.etk && x.etk.f ? `<div class="firm" data-act="etk" role="button" tabindex="0" title="Laufzettel ändern">${esc(x.etk.f)}</div>` : ''}
-        <div class="info">${x.st && +x.st !== +view.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</div>
+        <div class="info">${x.st && +x.st !== +view.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}</div>
         ${etkHtml(x.etk, true)}
         ${x.note && x.note.trim() ? `<div class="nt" data-act="note" role="button" tabindex="0" title="Notiz ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>${esc(x.note)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>` : ''}
         ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
@@ -825,6 +832,7 @@ header{padding-left:12px;padding-right:12px}
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
+    else if (b.dataset.act === 'copy') copySheet(it);
     else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') { etkSheet(it); if (b.dataset.cam) { const ic = $('etInCam'); if (ic) ic.click(); } } else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
   });
   $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
@@ -985,6 +993,33 @@ header{padding-left:12px;padding-right:12px}
     sheet(`<h3>Endgültig löschen?</h3><div class="warn">${esc(text)}</div>
       <button type="button" class="big red" id="cfYes">Ja, endgültig löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
     $('cfYes').addEventListener('click', go); $('cfNo').addEventListener('click', closeSheet);
+  }
+  // Auftrag zusätzlich auf eine andere Traverse legen (Farbe und Laufzettel/Etikett kommen automatisch mit)
+  function copySheet(it) {
+    const tr = view.tr, by = {}; (ov && ov.data || []).forEach(x => { by[x.tr] = x; });
+    const hasNote = !!(it.note && it.note.trim());
+    const btn = t => { const x = by[t] || {}, st = x.n && x.st ? +x.st : null;
+      return `<button type="button" data-to="${t}"${t === tr ? ' disabled' : ''}><span class="n">${t}</span><small>${t === tr ? 'hier' : (x.n ? 'St ' + esc(st) : 'leer')}</small></button>`; };
+    const box = sheet(`<h3>Kopieren – ${esc(it.code)}</h3><p>Auf welche Traverse soll der Auftrag <b>zusätzlich</b>? Farbe und Laufzettel/Etikett kommen automatisch mit.</p>
+      ${hasNote ? '<label class="sw" style="margin-top:0"><span class="t"><b>Notiz mitkopieren</b><small>' + esc(it.note.trim().slice(0, 60)) + (it.note.trim().length > 60 ? ' …' : '') + '</small></span><input type="checkbox" id="cpNote" checked><span class="tr"></span></label>' : ''}
+      ${it.ph ? `<label class="sw"${hasNote ? '' : ' style="margin-top:0"'}><span class="t"><b>Fotos mitkopieren</b><small>${it.ph} Foto${it.ph > 1 ? 's' : ''} mit Bildtext</small></span><input type="checkbox" id="cpPh" checked><span class="tr"></span></label>` : ''}
+      <div class="lbl">Traversen 1–16</div><div class="grid g4 cpgrid">${Array.from({ length: 16 }, (_, i) => btn(i + 1)).join('')}</div>
+      <div class="lbl">Traversen 17–28</div><div class="grid g4 cpgrid">${Array.from({ length: 12 }, (_, i) => btn(i + 17)).join('')}</div>
+      <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('shCancel').addEventListener('click', closeSheet);
+    box.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-to]'); if (!b || b.disabled) return;
+      const to = +b.dataset.to, x = by[to] || {}, note = hasNote && !!($('cpNote') && $('cpNote').checked), ph = !!(it.ph && $('cpPh') && $('cpPh').checked);
+      const go = async st => {
+        const bx = $('sheetBox'); bx.querySelectorAll('button').forEach(z => z.disabled = true);
+        try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); }
+        catch (e) { closeSheet(); const rs = e && (e.reason || e.message); toast(rs === 'doppelt' ? `${it.code} hängt schon auf Traverse ${to}.` : rs === 'regel' ? `Station passt nicht zu Traverse ${to}.` : errText(e), true); buzz([120, 80, 120]); }
+      };
+      const own = +(it.st || view.st || 0);
+      if (x.n && x.st && allowed(+x.st, to)) return go(+x.st);       // Traverse belegt: deren Station
+      if (own && allowed(own, to)) return go(own);                    // leer: gleiche Station, wenn erlaubt
+      stationSheet(to, `Traverse ${to} – an welcher Hub & Senkstation?`, st => go(st));
+    });
   }
   function colorSheet(it) {
     const tr = view.tr, cur = (okHex(it.col) || '').toLowerCase();
@@ -1768,7 +1803,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 i</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 l</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
