@@ -1526,14 +1526,22 @@ header{padding-left:12px;padding-right:12px}
   }
   function loop(t) {
     raf = requestAnimationFrame(loop);
-    if (!stream || busyDet || (t && t - lastTick < 140) || vid.readyState < 2) return;
+    if (!stream || busyDet || holding || (t && t - lastTick < 140) || vid.readyState < 2) return;
     lastTick = t || 0; busyDet = true;
     detector(vid).then(r => {
       busyDet = false;
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
-      const accept = () => { cand = null; hit(); const fr = (camMode === 'scan' && isQR && /^LV/i.test(code)) ? grabFrame(r.box) : null; stopCam(); if (camMode === 'find') findSheet(code); else { const tr0 = view.tr; const pr = sendScan(code, tr0, scanSt); if (fr) tagAfterScan(fr, code, tr0, pr); } };   // wie im Programm: ein Auftrag je Scan
+      const accept = () => {
+        cand = null; hit();
+        if (camMode === 'scan' && isQR && /^LV/i.test(code)) {   // Kunden-Anhänger: kurz ruhig halten, schärfstes Bild nehmen
+          const tr0 = view.tr, st0 = scanSt;
+          holdAndGrab(code, r.box).then(fr => { stopCam(); const pr = sendScan(code, tr0, st0); if (fr) tagAfterScan(fr, code, tr0, pr); });
+          return;
+        }
+        stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt);
+      };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
@@ -1553,6 +1561,45 @@ header{padding-left:12px;padding-right:12px}
     }).catch(() => { busyDet = false; });
   }
   /* ---------- Kunden-Anhänger beim Scannen: Kundenname aus demselben Kamerabild lesen ---------- */
+  let holding = false;
+  // Schärfe eines Bildausschnitts (Summe der Helligkeitssprünge) – höher = schärfer
+  function sharpness(box) {
+    try {
+      const w = vid.videoWidth, h = vid.videoHeight;
+      let x = 0, y = 0, ww = w, hh = h;
+      if (box && box.width > 10) { x = Math.max(0, box.x - 0.2 * box.width); y = Math.max(0, box.y - 0.3 * box.height); ww = Math.min(w - x, 3.8 * box.width); hh = Math.min(h - y, 1.6 * box.height); }
+      const S = 320, sc = Math.min(1, S / Math.max(ww, hh)), cw = Math.max(8, Math.round(ww * sc)), ch = Math.max(8, Math.round(hh * sc));
+      const c = sharpness.c || (sharpness.c = document.createElement('canvas')); c.width = cw; c.height = ch;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(vid, x, y, ww, hh, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data; let sum = 0;
+      for (let yy = 0; yy < ch - 1; yy++) for (let xx = 0; xx < cw - 1; xx++) {
+        const i = (yy * cw + xx) * 4, v = d[i] + d[i + 1] + d[i + 2], r = d[i + 4] + d[i + 5] + d[i + 6], b = d[i + cw * 4] + d[i + cw * 4 + 1] + d[i + cw * 4 + 2];
+        sum += (v - r) * (v - r) + (v - b) * (v - b);
+      }
+      return sum / (cw * ch);
+    } catch (e) { return 0; }
+  }
+  async function holdAndGrab(code, box) {
+    holding = true;
+    const hEl = $('camHint'); clearTimeout(hintT); hEl.textContent = 'Ruhig halten – Kunde wird fotografiert …'; hEl.className = 'hint';
+    let best = null, bestS = -1, lastBox = box;
+    try {
+      // Fokus neu auslösen, wenn das Handy es erlaubt
+      try { const tk = stream && stream.getVideoTracks()[0], cp = tk && tk.getCapabilities ? tk.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('single-shot')) await tk.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).catch(() => {}); } catch (e) {}
+      const t0 = Date.now();
+      while (Date.now() - t0 < 1600 && stream) {
+        await new Promise(r => setTimeout(r, 160));
+        if (!stream) break;
+        try { const d = await detector(vid); if (d && d.box && normCode(d.raw) === code) lastBox = d.box; } catch (e) {}
+        if (Date.now() - t0 < 350) continue;   // erst nach kurzer Zeit (Fokus) bewerten
+        const sh = sharpness(lastBox);
+        if (sh > bestS) { const fr = grabFrame(lastBox); if (fr) { best = fr; bestS = sh; } }
+      }
+      if (!best && stream) best = grabFrame(lastBox);
+    } catch (e) {}
+    holding = false; camHintReset();
+    return best;
+  }
   function grabFrame(box) {
     try {
       const w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return null;
@@ -1654,7 +1701,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 c</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 d</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     const c1 = $('a1'), c2 = $('a2');
     const sync = () => { c1.checked = area.g1; c2.checked = area.g2; c1.disabled = area.g1 && !area.g2; c2.disabled = area.g2 && !area.g1; };
