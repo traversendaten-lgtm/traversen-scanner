@@ -996,6 +996,27 @@ header{padding-left:12px;padding-right:12px}
     m = /\b(FA|NA|LV)\s*(\d{2})\s*[\/1Il|]?\s*(\d{6})\b/.exec(text); if (m) out.fa = m[1] + m[2] + '/' + m[3];
     return out;
   }
+  // Lehmann-Anhänger (QR + „Kunde: …“ + „Notizen:“): Kundenname = Zeilen zwischen „Kunde:“ und „Notizen“
+  function parseTag(raw) {
+    const lines = String(raw || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const isK = l => /\bKunde\b/i.test(l) && !/Kunden-?\s*Nr/i.test(l), isN = l => /\bNoti?[zi]?|Notizen/i.test(l) && /^\W{0,3}\d?\s*Not/i.test(l.replace(/^[^A-Za-z]*/, m => m));
+    const nIdx = lines.findIndex(l => /(^|\s)Noti/i.test(l)), kIdx = lines.findIndex(isK);
+    if (kIdx < 0 && nIdx < 0) return '';
+    if (kIdx < 0 && !/LEHMANN|BAUARTIKEL|FEUER/i.test(lines.join(' '))) return '';   // „Noti…“ allein reicht nur bei einem Lehmann-Anhänger
+    const bad = /LEHMANN|BAUARTIKEL|FEUER|VERZINK|Kunde|Noti/i;
+    const tidy = l => l.replace(/^.*?\bKunde\s*[:;.]?\s*/i, '').split(' ').filter((w, i, a) => !(w.length <= 2 && !/^(AG|KG|SE|UG|&)$/i.test(w) && (i === 0 || i === a.length - 1))).join(' ')
+      .replace(/[|_~^*"“”‚'`´]/g, '').replace(/^[^A-Za-zÄÖÜäöü0-9]+|[^A-Za-zÄÖÜäöü0-9.)&]+$/g, '').trim();
+    const ok = l => /[A-Za-zÄÖÜäöü]{3,}/.test(l) && !/\b(LV|FA|NA)\s*\d{2}\s*\//i.test(l) && !/\d{2}\.\d{2}\.\d{4}/.test(l);
+    let parts = [];
+    if (kIdx >= 0) {
+      const after = tidy(lines[kIdx]); if (after.length > 2 && ok(after)) parts.push(after);
+      for (let j = kIdx + 1; j < lines.length && parts.length < 3 && j !== nIdx; j++) { if (/(^|\s)Noti/i.test(lines[j])) break; const t = tidy(lines[j]); if (t && ok(t) && !bad.test(t)) parts.push(t); }
+    }
+    if (!parts.length && nIdx > 0) {
+      for (let j = nIdx - 1; j >= 0 && parts.length < 2; j--) { const t = tidy(lines[j]); if (!t || !ok(t)) continue; if (bad.test(lines[j])) break; parts.unshift(t); }
+    }
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
   const etkHtml = k => {
     if (!k || !(k.a || k.b || k.l || k.g || k.f || k.k)) return '';
     const l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
@@ -1021,7 +1042,7 @@ header{padding-left:12px;padding-right:12px}
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, sc = Math.min(1, (max || 2000) / Math.max(w, h));
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, M = Math.max(w, h), sc = (max && max > 2000 && M < 1400) ? Math.min(3, 2000 / M) : Math.min(1, (max || 2000) / M);   // sehr kleine Fotos (Anhänger) vergrößern
     const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     try { src.close && src.close(); } catch (_) {}
@@ -1055,11 +1076,13 @@ header{padding-left:12px;padding-right:12px}
     const wk = await getOcr();
     await wk.setParameters({ tessedit_pageseg_mode: '3' });
     const d1 = (await wk.recognize(canvas)).data || {};
+    { const tg = parseTag(d1.text || ''); if (tg) return { f: tg, k: '', fa: '', tag: true }; }
     let r = parseLz(d1.text || ''), words = wordsOf(d1);
     if (!r.f || !r.k) {   // 2. Durchgang: Text einzeln suchen (Schrägaufnahmen)
       try {
         await wk.setParameters({ tessedit_pageseg_mode: '11' });
         const d2 = (await wk.recognize(canvas)).data || {}, r2 = parseLz(d2.text || '');
+        { const tg = parseTag(d2.text || ''); if (tg) return { f: tg, k: '', fa: '', tag: true }; }
         if (!r.f) r.f = r2.f; if (!r.k) r.k = r2.k; if (!r.fa) r.fa = r2.fa; words = words.concat(wordsOf(d2));
       } catch (e) {}
     }
@@ -1107,7 +1130,7 @@ header{padding-left:12px;padding-right:12px}
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
          <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>`;
     const word = lz ? 'Laufzettel' : 'Etikett';
-    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel (ganze Seite mit Firma und Kunden-Nr. oben)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.</p>
+    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel (ganze Seite) oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.</p>
       <div class="two"><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
       <div id="etStat" hidden></div>
@@ -1154,7 +1177,10 @@ header{padding-left:12px;padding-right:12px}
           }
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
           if (!r.f) warn.push('Firma nicht erkannt – bitte eintragen.');
-          if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
+          if (r.tag && !r.k) {   // Anhänger hat keine Kunden-Nr.: bekannte Firma → Kunden-Nr. übernehmen
+            const h = known.find(x => x.f.toLowerCase() === String(r.f || '').toLowerCase());
+            if (h && h.k) $('etK').value = h.k;
+          } else if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
         } else {
           const r = await ocrEtikett(cv, prog);
           if (!alive()) return;
