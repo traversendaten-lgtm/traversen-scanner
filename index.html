@@ -733,7 +733,14 @@ header{padding-left:12px;padding-right:12px}
     const ringSvg = cols => {
       const C = 2 * Math.PI * 24, n = cols.length, gap = n > 1 ? 3.2 : 0;
       if (!n) return '';   // keine Farbe -> kein Ring
-      return '<svg class="ring" viewBox="0 0 58 58" aria-hidden="true">' + cols.map((h, k) => !okHex(h) ? '' : `<circle cx="29" cy="29" r="24" fill="none" stroke="${okHex(h) || 'rgba(255,255,255,.28)'}" stroke-width="5" stroke-dasharray="${(C / n - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-k * C / n).toFixed(2)}" transform="rotate(-90 29 29)"/>`).join('') + '</svg>';
+      const arc = (k, style, w) => `<circle cx="29" cy="29" r="24" fill="none" style="${style}" stroke-width="${w}" stroke-dasharray="${(C / n - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-k * C / n).toFixed(2)}" transform="rotate(-90 29 29)"/>`;
+      // Auftrag ohne Farbe: geschlossener Umriss des Bogens (Ringstück), innen die Farbe der Kachel
+      const sector = k => {
+        const g = gap / 24, a0 = k * 2 * Math.PI / n + g / 2, a1 = (k + 1) * 2 * Math.PI / n - g / 2, R = 26.3, r = 21.7;
+        const P = (rad, a) => (29 + rad * Math.sin(a)).toFixed(2) + ' ' + (29 - rad * Math.cos(a)).toFixed(2), big = a1 - a0 > Math.PI ? 1 : 0;
+        return `<path d="M${P(R, a0)} A${R} ${R} 0 ${big} 1 ${P(R, a1)} L${P(r, a1)} A${r} ${r} 0 ${big} 0 ${P(r, a0)} Z" style="fill:var(--blue2);stroke:rgba(255,255,255,.8)" stroke-width="1.1" stroke-linejoin="round"/>`;
+      };
+      return '<svg class="ring" viewBox="0 0 58 58" aria-hidden="true">' + cols.map((h, k) => okHex(h) ? arc(k, 'stroke:' + okHex(h), 5) : sector(k)).join('') + '</svg>';
     };
     const tile = tr => {
       const x = by[tr] || { tr, n: 0, st: null, note: false };
@@ -1863,7 +1870,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 u</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 v</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
