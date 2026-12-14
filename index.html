@@ -589,6 +589,7 @@ header{padding-left:12px;padding-right:12px}
     showLast('wait', `${code} wird gesendet …`);
     renderPend(); if (view.tr === tr) renderList();
     await post(item);
+    return item;
   }
   async function post(item) {
     try {
@@ -1532,7 +1533,7 @@ header{padding-left:12px;padding-right:12px}
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
-      const accept = () => { cand = null; hit(); stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
+      const accept = () => { cand = null; hit(); const fr = (camMode === 'scan' && isQR && /^LV/i.test(code)) ? grabFrame() : null; stopCam(); if (camMode === 'find') findSheet(code); else { const tr0 = view.tr; const pr = sendScan(code, tr0, scanSt); if (fr) tagAfterScan(fr, code, tr0, pr); } };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
       const g = r.box && r.w && r.h ? viewGeom(r.w, r.h) : null;
@@ -1550,6 +1551,46 @@ header{padding-left:12px;padding-right:12px}
       cand.t = now;
       if (cand.n >= 2) accept();   // auch QR: zweimal gleich gelesen (ca. 0,15 s), damit nichts „im Vorbeigehen“ übernommen wird
     }).catch(() => { busyDet = false; });
+  }
+  /* ---------- Kunden-Anhänger beim Scannen: Kundenname aus demselben Kamerabild lesen ---------- */
+  function grabFrame() {
+    try {
+      const w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return null;
+      const sc = Math.min(2, 2000 / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+      c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+      return c;
+    } catch (e) { return null; }
+  }
+  async function tagAfterScan(frame, code, tr, itemP) {
+    let name = '';
+    try {
+      const wk = await getOcr();
+      for (const psm of ['3', '11']) {
+        await wk.setParameters({ tessedit_pageseg_mode: psm });
+        name = parseTag(((await wk.recognize(frame)).data || {}).text || '');
+        if (name) break;
+      }
+    } catch (e) { return; }   // Texterkennung nicht geladen (Internet?) – Scan bleibt trotzdem
+    if (!name) return;
+    // warten, bis der PC den Scan bestätigt hat (max. 2 Minuten)
+    const item = await itemP; if (!item) return;
+    for (let i = 0; i < 120; i++) {
+      const it = log.find(x => x.id === item.id);
+      if (!it || it.s === 'no') return;
+      if (it.s === 'ok') break;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    try {
+      const l = (await call('list', { tr })).data || [];
+      const e = l.filter(x => normCode(x.code) === normCode(code)).pop();
+      if (!e || (e.etk && (e.etk.f || e.etk.k))) return;   // schon Kundendaten da (z. B. von anderer Traverse übernommen)
+      let k = '';
+      try { const kn = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; const h = kn.find(x => x.f.toLowerCase() === name.toLowerCase()); if (h && h.k) k = h.k; } catch (_) {}
+      const r = await call('setEtk', { tr, id: e.id, code: e.code, e: { f: name, k, a: '', b: '', l: '', g: '' } });
+      toast('Kunde erkannt: ' + name);
+      if (r && Array.isArray(r.data)) applyList(tr, r.data); else if (view.tr === tr) loadTr(tr, true);
+    } catch (e) {}
   }
   let cand = null, hintT = 0;
   let camPushed = false, skipPop = false;
