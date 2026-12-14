@@ -1146,10 +1146,10 @@ header{padding-left:12px;padding-right:12px}
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
   const etkHtml = (k, noF) => {
-    if (!k || !(k.a || k.b || k.l || k.g || (!noF && k.f))) return '';
-    if (noF) k = Object.assign({}, k, { f: '', k: '' });   // Karte: Firma steht unter der Auftragsnummer, Kunden-Nr. nur im Laufzettel-Fenster
+    if (!k || !(k.a || k.b || k.l || k.g || (!noF && (k.f || k.k)))) return '';
+    if (noF) k = Object.assign({}, k, { f: '', k: '' });   // Traverse-Karte: nur der Kundenname (unter der Nummer), Kunden-Nr. im Laufzettel-Fenster
     const l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
-    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
+    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.k ? '<span class="eb">Kunden-Nr. ' + esc(k.k) + '</span>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
   };
   /* ---------- Etikett (Palettenanhänger): Foto -> Texterkennung auf dem Handy -> prüfen -> am PC speichern ---------- */
   const TJS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -1342,12 +1342,12 @@ header{padding-left:12px;padding-right:12px}
     const has = lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g);
     const fields = lz
       ? `<div class="lbl">Firma</div><div class="fsug-wrap"><input id="etF" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false"><div id="etFs" class="fsug" hidden></div></div>
-         <div hidden><div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric"></div>`
+         <div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric">`
       : `<div class="lbl">Artikel-Nr.</div><input id="etA" maxlength="30" autocomplete="off" inputmode="text">
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
          <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>`;
     const word = lz ? 'Laufzettel' : 'Etikett';
-    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel mit dem Firmennamen aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
+    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel (Adresse + Kunden-Nr.) aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
       <div class="two"><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
       <div id="etStat" hidden></div>
@@ -1390,7 +1390,7 @@ header{padding-left:12px;padding-right:12px}
             try {
               const kf = ((await call('firmaFor', { k: r.k })).data || {}).f;
               if (!alive()) return;
-              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma aus einem früheren Auftrag übernommen.'); }
+              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma zur Kunden-Nr. aus einem früheren Auftrag übernommen.'); }
             } catch (e) {}
           }
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
@@ -1398,7 +1398,7 @@ header{padding-left:12px;padding-right:12px}
           if (r.tag && !r.k) {   // Anhänger hat keine Kunden-Nr.: bekannte Firma → Kunden-Nr. übernehmen
             const h = known.find(x => x.f.toLowerCase() === String(r.f || '').toLowerCase());
             if (h && h.k) $('etK').value = h.k;
-          }
+          } else if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
         } else {
           const r = await ocrEtikett(cv, prog);
           if (!alive()) return;
@@ -1433,7 +1433,7 @@ header{padding-left:12px;padding-right:12px}
       const hits = known.filter(x => x.f.toLowerCase().includes(q) && x.f.toLowerCase() !== q)
         .sort((x, y) => (y.f.toLowerCase().startsWith(q) ? 1 : 0) - (x.f.toLowerCase().startsWith(q) ? 1 : 0)).slice(0, 6);
       if (!hits.length) { sugHide(); return; }
-      b.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.f)}</b></button>`).join('');
+      b.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.f)}</b>${x.k ? `<small>Kunden-Nr. ${esc(x.k)}</small>` : ''}</button>`).join('');
       b.hidden = false;
       b.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('pointerdown', ev => ev.preventDefault());   // Fokus bleibt im Feld
@@ -1860,7 +1860,7 @@ header{padding-left:12px;padding-right:12px}
       let h = '';
       if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – gefunden zu „${esc(r.q)}“:</p>`;
       h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}${x.etk.k ? ' · ' + esc(x.etk.k) : ''}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
