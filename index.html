@@ -213,6 +213,9 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 .pill.pcoff::before{background:#fbbf24}
 #pcBar{display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fffbeb;color:#92400e;font-size:14.5px;font-weight:600;border:1px solid #fde68a}
 #pcBar.show{display:block}
+#verBar{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:14.5px;font-weight:600;border:1px solid #fecaca}
+#verBar[hidden]{display:none}
+html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
 .fres{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;cursor:pointer;display:flex;gap:12px;align-items:center;background:var(--card);width:100%;text-align:left;font:inherit;color:inherit}
 .fres .trn{flex:none;width:66px;height:60px;border-radius:12px;background:var(--blue2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -355,7 +358,7 @@ header{padding-left:12px;padding-right:12px}
 <body>
 <header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
-<div id="pcBar" role="status"></div>
+<div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
 <p>Diese Seite muss einmal mit dem Programm am PC verbunden werden.</p>
@@ -605,8 +608,18 @@ header{padding-left:12px;padding-right:12px}
     clearTimeout(p.t); pending.delete(a.id);
     try { p.resolve(JSON.parse(p.parts.join(''))); } catch (e) { p.reject(new Error('antwort')); }
   }
+  // Mindestversion des PC-Programms, die diese Handy-Seite braucht (Kopieren, Firmen-Vorschläge, Schutz bei gleichzeitigen Änderungen)
+  const NEED_PC = '2026-12-14';
+  function checkPcVer(r) {
+    if (!r || typeof r !== 'object') return;
+    const pv = typeof r.pv === 'string' ? r.pv : '', old = !pv || pv < NEED_PC, b = $('verBar');
+    if (!b) return;
+    b.hidden = !old;
+    if (old) b.textContent = `Das Programm am PC ist veraltet${pv ? ' (Version ' + pv + ')' : ''} – bitte die neue Traversendaten.html am PC einsetzen. Manche Funktionen gehen sonst nicht.`;
+  }
   async function call(op, a, ms) {
     const r = await request(op, a, ms);
+    checkPcVer(r);
     if (!r || !r.ok) { const e = new Error((r && r.reason) || 'fehler'); e.reason = (r && r.reason) || 'fehler'; throw e; }
     return r;
   }
@@ -1133,10 +1146,10 @@ header{padding-left:12px;padding-right:12px}
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
   const etkHtml = (k, noF) => {
-    if (!k || !(k.a || k.b || k.l || k.g || k.k || (!noF && k.f))) return '';
-    if (noF) k = Object.assign({}, k, { f: '' });   // Firma steht dann schon unter der Auftragsnummer
+    if (!k || !(k.a || k.b || k.l || k.g || (!noF && k.f))) return '';
+    if (noF) k = Object.assign({}, k, { f: '', k: '' });   // Karte: Firma steht unter der Auftragsnummer, Kunden-Nr. nur im Laufzettel-Fenster
     const l2 = [k.l ? 'Einheit ' + esc(k.l) : '', k.g ? 'Gesamt ' + esc(k.g) : ''].filter(Boolean).join(' · ');
-    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.k ? '<span class="eb">Kunden-Nr. ' + esc(k.k) + '</span>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
+    return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
   };
   /* ---------- Etikett (Palettenanhänger): Foto -> Texterkennung auf dem Handy -> prüfen -> am PC speichern ---------- */
   const TJS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -1329,12 +1342,12 @@ header{padding-left:12px;padding-right:12px}
     const has = lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g);
     const fields = lz
       ? `<div class="lbl">Firma</div><div class="fsug-wrap"><input id="etF" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false"><div id="etFs" class="fsug" hidden></div></div>
-         <div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric">`
+         <div hidden><div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric"></div>`
       : `<div class="lbl">Artikel-Nr.</div><input id="etA" maxlength="30" autocomplete="off" inputmode="text">
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
          <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>`;
     const word = lz ? 'Laufzettel' : 'Etikett';
-    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel (Adresse + Kunden-Nr.) aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
+    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel mit dem Firmennamen aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
       <div class="two"><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
       <div id="etStat" hidden></div>
@@ -1377,7 +1390,7 @@ header{padding-left:12px;padding-right:12px}
             try {
               const kf = ((await call('firmaFor', { k: r.k })).data || {}).f;
               if (!alive()) return;
-              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma zur Kunden-Nr. aus einem früheren Auftrag übernommen.'); }
+              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma aus einem früheren Auftrag übernommen.'); }
             } catch (e) {}
           }
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
@@ -1385,7 +1398,7 @@ header{padding-left:12px;padding-right:12px}
           if (r.tag && !r.k) {   // Anhänger hat keine Kunden-Nr.: bekannte Firma → Kunden-Nr. übernehmen
             const h = known.find(x => x.f.toLowerCase() === String(r.f || '').toLowerCase());
             if (h && h.k) $('etK').value = h.k;
-          } else if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
+          }
         } else {
           const r = await ocrEtikett(cv, prog);
           if (!alive()) return;
@@ -1420,7 +1433,7 @@ header{padding-left:12px;padding-right:12px}
       const hits = known.filter(x => x.f.toLowerCase().includes(q) && x.f.toLowerCase() !== q)
         .sort((x, y) => (y.f.toLowerCase().startsWith(q) ? 1 : 0) - (x.f.toLowerCase().startsWith(q) ? 1 : 0)).slice(0, 6);
       if (!hits.length) { sugHide(); return; }
-      b.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.f)}</b>${x.k ? `<small>Kunden-Nr. ${esc(x.k)}</small>` : ''}</button>`).join('');
+      b.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.f)}</b></button>`).join('');
       b.hidden = false;
       b.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('pointerdown', ev => ev.preventDefault());   // Fokus bleibt im Feld
@@ -1803,7 +1816,7 @@ header{padding-left:12px;padding-right:12px}
       <div class="lbl">Gelöscht</div>
       <button type="button" class="big outline" id="undoOpen" style="margin-top:0">Gelöschtes wiederherstellen …</button>
       <button type="button" class="big plain" id="shCancel">Schließen</button>
-      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 m</p>`);
+      <p style="text-align:center;font-size:12px;opacity:.6;margin:8px 0 0">Version 2026-12-14 o</p>`);
     $('undoOpen').addEventListener('click', () => { closeSheet(); undoSheet(); });
     $('fsSeg').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; try { localStorage.setItem('tds_fs_v1', b.dataset.fs); } catch (x) {} document.documentElement.classList.remove('fs1', 'fs2'); if (b.dataset.fs !== '0') document.documentElement.classList.add('fs' + b.dataset.fs); [...$('fsSeg').children].forEach(x => x.classList.toggle('on', x === b)); });
     $('ocrPre').addEventListener('click', async e => {
@@ -1847,7 +1860,7 @@ header{padding-left:12px;padding-right:12px}
       let h = '';
       if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">Kein genauer Treffer – gefunden zu „${esc(r.q)}“:</p>`;
       h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}${x.etk.k ? ' · ' + esc(x.etk.k) : ''}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
