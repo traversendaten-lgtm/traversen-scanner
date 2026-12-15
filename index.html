@@ -577,7 +577,7 @@ header{padding-left:12px;padding-right:12px}
       $('lockScr').hidden = false; ls.set(LS_LOCK, st);
       try { stopCam(); } catch (e) {}
       try { if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
-      try { lists = {}; localStorage.removeItem('tds_lists_v1'); } catch (e) {}
+      try { lists = {}; localStorage.removeItem('tds_lists_v1'); outbox = []; localStorage.removeItem('tds_outbox_v1'); } catch (e) {}
       try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
     } else if (was === 'gesperrt' || was === 'freigabe') {
       $('lockScr').hidden = true; try { localStorage.removeItem(LS_LOCK); } catch (e) {}
@@ -720,7 +720,7 @@ header{padding-left:12px;padding-right:12px}
     });
   }
   function gotRes(a) {
-    const p = pending.get(a.id); if (!p) return;
+    const p = pending.get(a.id); if (!p) { gotOutRes(a); return; }
     p.parts[a.i] = a.s;
     if (p.parts.filter(x => x != null).length < a.n) return;
     clearTimeout(p.t); pending.delete(a.id);
@@ -810,7 +810,7 @@ header{padding-left:12px;padding-right:12px}
     });
     el.appendChild(b);
   }
-  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); });
+  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); outbox.filter(o => !o.sent).forEach(sendOut); });
 
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
@@ -833,6 +833,58 @@ header{padding-left:12px;padding-right:12px}
       saveLists();
       if (Array.isArray(d.ov)) { ov = { at: now, data: d.ov }; ls.set(LS_OV, ov); if (!$('vHome').hidden) renderHome(); }
     } catch (e) { allAt = 0; }
+  }
+  /* ---------- Offline-Änderungen: PC aus -> am Handy auf dem letzten Stand weiterarbeiten, der PC trägt alles nach ---------- */
+  const LS_OUTB = 'tds_outbox_v1';
+  let outbox = ls.get(LS_LOCK, '') ? [] : ls.get(LS_OUTB, []);
+  const outParts = {};
+  const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, copy: 1 };
+  const saveOut = () => ls.set(LS_OUTB, outbox);
+  const offlineNow = () => !!cfg && isFb() && (pcState() === 'off' || !navigator.onLine);
+  function localOp(o, tr, list) {   // eine Offline-Änderung auf die Liste einer Traverse anwenden
+    const a = o.a || {};
+    if ((o.op === 'del' || o.op === 'purge') && a.tr === tr) return list.filter(x => x.id !== a.id);
+    if ((o.op === 'clear' || o.op === 'purgeTraverse') && a.tr === tr) return list.filter(x => x.q && x.at > o.at);
+    if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === a.id ? Object.assign({}, x, { note: a.text }) : x);
+    if (o.op === 'setColor') return list.map(x => x.code === a.code ? Object.assign({}, x, { col: a.hex || undefined }) : x);
+    if (o.op === 'setEtk') return list.map(x => (x.id === a.id || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
+    if (o.op === 'copy' && a.to === tr && !list.some(x => x.id === 'q-' + o.id || (x.code === a.code && !x.q))) {
+      const src = ((lists[a.tr] && lists[a.tr].list) || []).find(x => x.id === a.id) || { code: a.code };
+      return [Object.assign({}, src, { id: 'q-' + o.id, st: String(a.st), d: new Date(o.at).toISOString(), note: a.note ? src.note || '' : '', ph: 0, cap: undefined, cpid: undefined, q: 1, at: o.at })].concat(list);
+    }
+    return list;
+  }
+  function applyLocal(o) {
+    for (let tr = 1; tr <= 28; tr++) {
+      const c = lists[tr]; if (!c || !Array.isArray(c.list)) { if (!(o.op === 'copy' && o.a.to === tr)) continue; }
+      const before = (c && c.list) || [], after = localOp(o, tr, before);
+      if (after !== before && JSON.stringify(after) !== JSON.stringify(before)) { lists[tr] = { at: (c && c.at) || Date.now(), list: after }; applyList(tr, after, true); }
+    }
+    saveLists(); if (!$('vHome').hidden) renderHome();
+  }
+  async function sendOut(o) {
+    try {
+      const body = await enc(Object.assign({ t: 'req', id: o.id, op: o.op, a: o.a, ts: o.at, q: 1 }, devInfo()));
+      const r = await sendRaw(body); if (!r.ok) throw new Error('senden');
+      o.sent = true;
+    } catch (e) { o.sent = false; }
+    saveOut(); renderPend();
+  }
+  function queueOffline(op, a, label) {
+    const at = Date.now(), o = { id: uid(), op, a: Object.assign({}, a, { at }), at, label, tr: a.tr };
+    outbox.push(o); saveOut(); applyLocal(o); sendOut(o); renderPend();
+    toast('⏳ Offline gespeichert – wird am PC eingetragen, sobald er wieder online ist'); buzz(60);
+  }
+  function gotOutRes(a) {   // Antwort des PCs auf eine Offline-Änderung (kann viel später kommen)
+    const o = outbox.find(x => x.id === a.id); if (!o) return false;
+    const parts = outParts[a.id] = outParts[a.id] || []; parts[a.i] = a.s;
+    if (parts.filter(x => x != null).length < a.n) return true;
+    delete outParts[a.id];
+    let r = null; try { r = JSON.parse(parts.join('')); } catch (e) {}
+    outbox = outbox.filter(x => x !== o); saveOut(); renderPend();
+    if (r && !r.ok) toast(`Offline-Änderung nicht übernommen: ${o.label} – ${ERR[r.reason] || REASON[r.reason] || r.reason || 'Fehler'}`, true);
+    if (r && r.data && o.tr) applyList(o.tr, r.data);
+    return true;
   }
   function showStale(tr, failed) {
     const el = $('dStale'); if (!el) return;
@@ -890,8 +942,8 @@ header{padding-left:12px;padding-right:12px}
   }
   function renderPend() {
     const p = log.filter(x => x.s !== 'ok');
-    $('pendSec').hidden = !p.length;
-    $('pendList').innerHTML = p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${it.st} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
+    $('pendSec').hidden = !p.length && !outbox.length;
+    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${o.sent ? 'offline gespeichert, wartet auf PC' : 'wird gesendet, sobald Internet da ist'}</small></span></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${it.st} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
   }
   $('pendList').addEventListener('click', e => {
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]');
@@ -955,10 +1007,13 @@ header{padding-left:12px;padding-right:12px}
     loadTr(tr);
   }
   let lastLoad = 0;
-  function applyList(tr, list) {
+  function applyList(tr, list, keep) {
     if (!Array.isArray(list)) return false;
-    if (devSt !== 'gesperrt' && devSt !== 'freigabe') { lists[tr] = { at: Date.now(), list }; saveLists(); }
-    if (view.tr === tr) { const el = $('dStale'); if (el) el.hidden = true; }
+    if (!keep && devSt !== 'gesperrt' && devSt !== 'freigabe') {
+      outbox.filter(o => !o.done).forEach(o => { list = localOp(o, tr, list); });   // noch nicht übertragene Offline-Änderungen darüberlegen
+      lists[tr] = { at: Date.now(), list }; saveLists();
+    }
+    if (!keep && view.tr === tr) { const el = $('dStale'); if (el) el.hidden = true; }
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
@@ -1115,6 +1170,7 @@ header{padding-left:12px;padding-right:12px}
     if (cpFired && b.closest('.nt, .pcap, .gal')) { cpFired = false; e.preventDefault(); return; }   // lange gedrückt: kein normaler Klick
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (devSt === 'ro' && b.dataset.act !== 'gal') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
+    if (String(it.id).startsWith('q-')) { toast('Wartet auf den PC – danach änderbar.'); return; }
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'copy') copySheet(it);
@@ -1169,6 +1225,7 @@ header{padding-left:12px;padding-right:12px}
     $('shCancel').addEventListener('click', closeSheet);
   }
   async function run(op, a, okText, btn) {
+    if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code ? ' – ' + a.code : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
     if (btn) btn.textContent = 'Wird ausgeführt …';
@@ -1301,6 +1358,7 @@ header{padding-left:12px;padding-right:12px}
       const b = ev.target.closest('[data-to]'); if (!b || b.disabled) return;
       const to = +b.dataset.to, x = by[to] || {}, note = hasNote && !!($('cpNote') && $('cpNote').checked), ph = !!(it.ph && $('cpPh') && $('cpPh').checked);
       const go = async st => {
+        if (offlineNow()) { closeSheet(); queueOffline('copy', { tr, id: it.id, code: it.code, to, st, note, ph: false }, `${it.code} auf Traverse ${to} kopiert`); openTr(to, null, it.code); return; }
         const bx = $('sheetBox'); bx.querySelectorAll('button').forEach(z => z.disabled = true);
         try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); openTr(to, null, it.code); }   // gleich zur Ziel-Traverse, kopierten Auftrag hervorheben
         catch (e) { closeSheet(); const rs = e && (e.reason || e.message); toast(rs === 'doppelt' ? `${it.code} hängt schon auf Traverse ${to}.` : rs === 'regel' ? `Station passt nicht zu Traverse ${to}.` : errText(e), true); buzz([120, 80, 120]); }
@@ -2086,7 +2144,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 m';
+  const APP_VER = 'Version 2026-12-15 n';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
