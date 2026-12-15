@@ -175,6 +175,18 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #sheet .prev img{width:100%;height:100%;object-fit:cover;display:block}
 #sheet .prev b{position:absolute;left:0;right:0;bottom:0;font-size:12px;padding:3px 6px;background:rgba(0,0,0,.6);color:#fff;font-weight:600}
 #sheet .prev button{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+#sheet .prev button.psplit{right:38px}
+#sheet .prev div.pick{cursor:pointer;outline:3px solid transparent;outline-offset:-3px}
+#sheet .prev div.pick.on{outline-color:#2563eb}
+#sheet .prev .pnum{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:13px;background:#2563eb;color:#fff;font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+#sheet .prev .pj{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:9px;background:rgba(37,99,235,.9);color:#fff;font-style:normal;font-weight:700;font-size:11.5px}
+#sheet .joinbox{margin-top:10px;padding:10px;border-radius:14px;background:rgba(37,99,235,.07);border:1px solid rgba(37,99,235,.25)}
+#sheet .joinbox p{margin:0 0 8px}
+#sheet .seg2{display:flex;gap:6px;margin-bottom:8px}
+#sheet .seg2 button{flex:1;height:42px;border-radius:11px;border:1.5px solid rgba(127,140,170,.45);background:transparent;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
+#sheet .seg2 button.on{border-color:#2563eb;background:rgba(37,99,235,.14);color:#2563eb}
+html.dark #sheet .seg2 button.on{color:#93c5fd}
+#sheet .joinprev img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:#fff}
 #sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #sheet .two .big{margin-top:0}
 .card .gal{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#f7f9fc;color:var(--blue2);font-size:15px;font-weight:650;cursor:pointer;text-align:left}
@@ -1465,12 +1477,40 @@ header{padding-left:12px;padding-right:12px}
   }
 
   /* ---------- Fotos zum Auftrag ---------- */
-  async function shrink(file) {
-    // auf max. 2000 px verkleinern (Hochformat/Querformat richtig gedreht), JPEG
+  /* Zwei Fotos zu einem Bild verbinden (z. B. Material + Verpackung) – nebeneinander oder untereinander, weißer Streifen dazwischen */
+  async function loadBmp(file) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  }
+  const bw = b => b.width || b.naturalWidth, bh = b => b.height || b.naturalHeight;
+  async function combineFiles(fa, fb, mode) {
+    const a = await loadBmp(fa), b = await loadBmp(fb), gap = 16, MAX = 3000;
+    let W, H, ra, rb;
+    if (mode === 'side') {   // gleiche Höhe
+      let h = Math.min(Math.max(bh(a), bh(b)), 2000);
+      let wa = bw(a) * h / bh(a), wb = bw(b) * h / bh(b);
+      const sc = Math.min(1, (MAX - gap) / (wa + wb)); h *= sc; wa *= sc; wb *= sc;
+      W = Math.round(wa + gap + wb); H = Math.round(h); ra = [0, 0, Math.round(wa), H]; rb = [Math.round(wa) + gap, 0, W - Math.round(wa) - gap, H];
+    } else {                 // gleiche Breite
+      let w = Math.min(Math.max(bw(a), bw(b)), 2000);
+      let ha = bh(a) * w / bw(a), hb = bh(b) * w / bw(b);
+      const sc = Math.min(1, (MAX - gap) / (ha + hb)); w *= sc; ha *= sc; hb *= sc;
+      W = Math.round(w); H = Math.round(ha + gap + hb); ra = [0, 0, W, Math.round(ha)]; rb = [0, Math.round(ha) + gap, W, H - Math.round(ha) - gap];
+    }
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.drawImage(a, ...ra); g.drawImage(b, ...rb);
+    try { a.close && a.close(); b.close && b.close(); } catch (e) {}
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+    return new File([blob], 'verbunden.jpg', { type: 'image/jpeg' });
+  }
+  const autoMode = async (fa, fb) => { try { const a = await loadBmp(fa), b = await loadBmp(fb); const port = bh(a) > bw(a) && bh(b) > bw(b); try { a.close && a.close(); b.close && b.close(); } catch (e) {} return port ? 'side' : 'stack'; } catch (e) { return 'side'; } };
+  async function shrink(file, max = 2000) {
+    // auf max. 2000 px verkleinern (verbundene Bilder: 3000 px), Hochformat/Querformat richtig gedreht, JPEG
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, sc = Math.min(1, 2000 / Math.max(w, h));
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, sc = Math.min(1, max / Math.max(w, h));
     const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     try { src.close && src.close(); } catch (e) {}
@@ -1878,20 +1918,76 @@ header{padding-left:12px;padding-right:12px}
       <div class="two"><button type="button" class="big blue" id="phCam">Foto aufnehmen</button><button type="button" class="big soft" id="phGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="inCam" hidden><input type="file" accept="image/*" multiple id="inGal" hidden>
       <div class="prev" id="phPrev"></div>
+      <button type="button" class="big soft" id="phJoin" hidden>🔗 Zwei Bilder zu einem verbinden</button>
+      <div id="phJoinBox" class="joinbox" hidden>
+        <p id="phJoinHint">Zwei Bilder antippen, die verbunden werden sollen.</p>
+        <div class="seg2"><button type="button" data-jm="side">Nebeneinander</button><button type="button" data-jm="stack">Untereinander</button></div>
+        <div class="joinprev" id="phJoinPrev"></div>
+        <div class="two"><button type="button" class="big blue" id="phJoinOk" disabled>Verbinden</button><button type="button" class="big plain" id="phJoinNo">Abbrechen</button></div>
+      </div>
       <div class="lbl">Bildtext (optional)</div><input id="phCap" maxlength="1000" placeholder="Text zum Foto …">
       <button type="button" class="big blue" id="phUp" disabled>Hochladen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    let join = null;   // { sel: [Index, Index], mode, file, url }
     const prev = () => {
-      $('phPrev').innerHTML = files.map((f, i) => `<div><img src="${f.url}" alt=""><b>${f.st ? esc(f.st) : ''}</b>${f.busy ? '' : `<button type="button" data-rm="${i}" aria-label="Entfernen">✕</button>`}</div>`).join('');
-      const up = $('phUp'); up.disabled = !files.length || files.some(f => f.busy); up.textContent = files.length ? `Hochladen (${files.length})` : 'Hochladen';
+      $('phPrev').innerHTML = files.map((f, i) => {
+        const n = join ? join.sel.indexOf(i) : -1;
+        return `<div class="${join ? 'pick' : ''}${n >= 0 ? ' on' : ''}" data-pi="${i}"><img src="${f.url}" alt="">${n >= 0 ? `<i class="pnum">${n + 1}</i>` : ''}${f.parts ? '<i class="pj">2 in 1</i>' : ''}<b>${f.st ? esc(f.st) : ''}</b>${f.busy || join ? '' : (f.parts ? `<button type="button" class="psplit" data-sp="${i}" aria-label="Wieder trennen">↔</button>` : '') + `<button type="button" data-rm="${i}" aria-label="Entfernen">✕</button>`}</div>`;
+      }).join('');
+      const up = $('phUp'); up.disabled = !files.length || files.some(f => f.busy) || !!join; up.textContent = files.length ? `Hochladen (${files.length})` : 'Hochladen';
+      $('phJoin').hidden = !!join || files.length < 2 || files.some(f => f.busy);
+      $('phJoinBox').hidden = !join;
     };
+    const joinPreview = async () => {
+      if (!join) return;
+      const ok = join.sel.length === 2;
+      $('phJoinHint').textContent = ok ? 'So wird das Bild aussehen:' : 'Zwei Bilder antippen, die verbunden werden sollen.';
+      $('phJoinBox').querySelectorAll('[data-jm]').forEach(b => b.classList.toggle('on', b.dataset.jm === join.mode));
+      $('phJoinOk').disabled = true;
+      if (!ok) { $('phJoinPrev').innerHTML = ''; return; }
+      const seq = join.seq = (join.seq || 0) + 1;
+      $('phJoinPrev').innerHTML = '<div class="msg">Wird zusammengesetzt …</div>';
+      try {
+        const f = await combineFiles(files[join.sel[0]].f, files[join.sel[1]].f, join.mode);
+        if (!join || join.seq !== seq) return;
+        if (join.url) try { URL.revokeObjectURL(join.url); } catch (_) {}
+        join.file = f; join.url = URL.createObjectURL(f);
+        $('phJoinPrev').innerHTML = `<img src="${join.url}" alt="Vorschau">`; $('phJoinOk').disabled = false;
+      } catch (e) { $('phJoinPrev').innerHTML = '<div class="msg err">Die Bilder konnten nicht verbunden werden.</div>'; }
+    };
+    $('phJoin').addEventListener('click', async () => {
+      join = { sel: files.length === 2 ? [0, 1] : [], mode: 'side' };
+      if (join.sel.length === 2) join.mode = await autoMode(files[0].f, files[1].f);
+      prev(); joinPreview();
+    });
+    $('phJoinBox').addEventListener('click', e => { const b = e.target.closest('[data-jm]'); if (!b || !join) return; join.mode = b.dataset.jm; joinPreview(); });
+    $('phJoinNo').addEventListener('click', () => { if (join && join.url) try { URL.revokeObjectURL(join.url); } catch (_) {} join = null; prev(); });
+    $('phJoinOk').addEventListener('click', () => {
+      if (!join || !join.file || join.sel.length !== 2) return;
+      const [i1, i2] = join.sel, a = files[i1], b = files[i2];
+      const merged = { f: join.file, url: join.url, big: true, parts: [a, b] };
+      const lo = Math.min(i1, i2);
+      files = files.filter((_, k) => k !== i1 && k !== i2); files.splice(lo, 0, merged);
+      join = null; prev(); toast('✓ Zu einem Bild verbunden');
+    });
     const add = list => { for (const f of list) if (f && f.type.startsWith('image/')) files.push({ f, url: URL.createObjectURL(f) }); prev(); };
     $('phCam').addEventListener('click', () => $('inCam').click());
     $('phGal').addEventListener('click', () => $('inGal').click());
     $('inCam').addEventListener('change', e => { add(e.target.files); e.target.value = ''; });
     $('inGal').addEventListener('change', e => { add(e.target.files); e.target.value = ''; });
-    $('phPrev').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const x = files.splice(+b.dataset.rm, 1)[0]; try { URL.revokeObjectURL(x.url); } catch (_) {} prev(); });
-    $('shCancel').addEventListener('click', () => { files.forEach(x => { try { URL.revokeObjectURL(x.url); } catch (_) {} }); closeSheet(); });
+    $('phPrev').addEventListener('click', async e => {
+      if (join) {   // Auswahl für „Verbinden“
+        const d = e.target.closest('[data-pi]'); if (!d) return;
+        const i = +d.dataset.pi, k = join.sel.indexOf(i);
+        if (k >= 0) join.sel.splice(k, 1); else { if (join.sel.length >= 2) join.sel.shift(); join.sel.push(i); }
+        if (join.sel.length === 2 && !join.touched) { join.touched = true; join.mode = await autoMode(files[join.sel[0]].f, files[join.sel[1]].f); }
+        prev(); joinPreview(); return;
+      }
+      const sp = e.target.closest('[data-sp]');
+      if (sp) { const i = +sp.dataset.sp, x = files[i]; if (x && x.parts) { files.splice(i, 1, ...x.parts); try { URL.revokeObjectURL(x.url); } catch (_) {} prev(); } return; }
+      const b = e.target.closest('[data-rm]'); if (!b) return; const x = files.splice(+b.dataset.rm, 1)[0]; try { URL.revokeObjectURL(x.url); } catch (_) {} prev();
+    });
+    $('shCancel').addEventListener('click', () => { files.forEach(x => { try { URL.revokeObjectURL(x.url); (x.parts || []).forEach(p => URL.revokeObjectURL(p.url)); } catch (_) {} }); closeSheet(); });
     $('phUp').addEventListener('click', async () => {
       const cap = $('phCap').value.trim();
       box.querySelectorAll('button').forEach(x => x.disabled = true);
@@ -1899,7 +1995,7 @@ header{padding-left:12px;padding-right:12px}
       for (const x of files) {
         x.busy = true; x.st = 'wird verkleinert …'; prev();
         try {
-          const small = await shrink(x.f);
+          const small = await shrink(x.f, x.big ? 3000 : 2000);
           x.st = 'wird gesendet …'; prev();
           const body = await encBytes(small);
           const r = await request('photo', { tr, id: it.id, code: it.code, cap, type: 'image/jpeg' }, 45000, body);
@@ -2223,7 +2319,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q';
+  const APP_VER = 'Version 2026-12-15 q2';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
