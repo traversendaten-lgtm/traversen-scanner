@@ -218,6 +218,12 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #pcBar.show{display:block}
 #verBar{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:14.5px;font-weight:600;border:1px solid #fecaca}
 #verBar[hidden]{display:none}
+#devBar{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:14.5px;font-weight:600;border:1px solid #fecaca}
+#devBar.wait{background:#fffbeb;color:#92400e;border-color:#fde68a}
+#devBar[hidden]{display:none}
+#devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
+html.ro .card .firm,html.ro .card .nt,html.ro .card .pcap,html.ro .card .cdot{cursor:default}
 html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
 .fres{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;cursor:pointer;display:flex;gap:12px;align-items:center;background:var(--card);width:100%;text-align:left;font:inherit;color:inherit}
@@ -412,7 +418,7 @@ header{padding-left:12px;padding-right:12px}
 <body>
 <header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
-<div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div>
+<div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
 <p>Diese Seite muss einmal mit dem Programm am PC verbunden werden.</p>
@@ -526,8 +532,9 @@ header{padding-left:12px;padding-right:12px}
   let toastT = 0;
   function toast(text, bad) { const t = $('toast'); t.textContent = text; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, bad ? 5000 : 2600); }
   function showLast(kind, text) { const el = $('last'); if (!kind) { el.className = ''; el.textContent = ''; return; } el.className = 'show ' + kind; el.textContent = (kind === 'ok' ? '✓ ' : kind === 'no' ? '✗ ' : '') + text; }
-  const REASON = { doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
+  const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
   const ERR = {
+    nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Handy-Scanner → Handys → Freigeben).',
     timeout: 'Keine Antwort vom PC – ist das Programm am PC geöffnet und online?',
     get timeout_foto() { return 'Foto hochgeladen, aber der PC hat noch nicht geantwortet. Es wird eingetragen, sobald das Programm am PC läuft' + (isFb() ? '.' : ' (innerhalb von ca. 3 Stunden).'); },
     anhang: 'Der PC konnte das Foto nicht herunterladen.', bild: 'Das Foto konnte nicht gelesen werden.',
@@ -542,6 +549,33 @@ header{padding-left:12px;padding-right:12px}
     regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.'
   };
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
+
+  /* ---------- Dieses Handy: Kennung, Name, Modell (der PC zeigt die Handys an und kann sie sperren/freigeben) ---------- */
+  const LS_DEV = 'tds_dev_v1';
+  const DEV = (() => { let d = ls.get(LS_DEV, null); if (!d || typeof d.id !== 'string' || d.id.length < 8) { d = { id: uid() + uid(), n: '' }; ls.set(LS_DEV, d); } return d; })();
+  let devModel = (() => { const ua = navigator.userAgent || ''; const m = ua.match(/Android [\d.]+; ([^;)]+)/); return m && m[1] && m[1] !== 'K' ? m[1].trim() : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'Browser'; })();
+  try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(v => { if (v && v.model) devModel = v.model; }).catch(() => {}); } catch (e) {}
+  const devInfo = () => ({ dv: DEV.id, dn: String(DEV.n || '').slice(0, 40), dm: String(devModel || '').slice(0, 40) });
+  let devSt = 'ok', devT = 0, helloOnce = false;
+  function setDev(st) {
+    const was = devSt; devSt = st; const b = $('devBar'); if (!b) return;
+    b.hidden = st === 'ok'; b.classList.toggle('wait', st === 'freigabe'); b.classList.toggle('ro', st === 'ro');
+    document.documentElement.classList.toggle('ro', st === 'ro');
+    if (st === 'ro') b.textContent = 'Nur ansehen – dieses Handy darf nichts scannen oder ändern.';
+    else if (st === 'freigabe') b.textContent = 'Dieses Handy wartet auf Freigabe am PC (Handy-Scanner → Handys → Freigeben).';
+    else if (st === 'gesperrt') b.textContent = 'Dieses Handy ist am PC gesperrt – Scannen und Ändern geht nicht.';
+    clearTimeout(devT);
+    if (st !== 'ok') devT = setTimeout(() => { if (!document.hidden) hello(); else setDev(devSt); }, 20000);   // regelmäßig nachfragen, ob freigegeben
+    if (st === 'ok' && was === 'freigabe') {   // freigegeben: abgelehnte Scans automatisch nochmal senden
+      log.filter(x => x.s === 'no' && x.rs === 'freigabe').forEach(x => { x.s = 'wait'; x.r = ''; x.rs = ''; x.fromPc = false; post(x); });
+      saveLog(); renderPend(); if (view.tr) loadTr(view.tr, true); else loadHome(true);
+    }
+  }
+  async function hello() {
+    if (!cfg || !isFb()) return;
+    try { const r = await request('hello', {}, 15000); if (r && r.ok) setDev(r.ro ? 'ro' : 'ok'); else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
+    catch (e) { if (devSt !== 'ok') setDev(devSt); }
+  }
 
   /* ---------- Verbindung: Bestätigungen und Antworten vom PC ---------- */
   let es = null, esChg = null, retryMs = 2000, conn = 'wait', lastEv = 0;
@@ -618,7 +652,7 @@ header{padding-left:12px;padding-right:12px}
     lastEv = Date.now(); ['put', 'patch', 'keep-alive', 'open'].forEach(k => es.addEventListener(k, () => { lastEv = Date.now(); }));
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
     listenChg(); listenAlive();
-    es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); };
+    es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); if (!helloOnce) { helloOnce = true; setTimeout(hello, 1500); } };
     es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
   }
   function listen() {
@@ -649,7 +683,7 @@ header{padding-left:12px;padding-right:12px}
       const t = setTimeout(() => { pending.delete(id); reject(new Error(file ? 'timeout_foto' : 'timeout')); }, ms);
       pending.set(id, { resolve, reject, t, parts: [] });
       try {
-        const body = await enc({ t: 'req', id, op, a: a || {}, ts: Date.now() });
+        const body = await enc(Object.assign({ t: 'req', id, op, a: a || {}, ts: Date.now() }, devInfo()));
         // Foto: verschlüsselte Datei (ntfy: Anhang, Firebase: in der Nachricht)
         const r = await sendRaw(body, file);
         if (!r.ok) throw new Error(await httpErr(r));
@@ -681,6 +715,9 @@ header{padding-left:12px;padding-right:12px}
       r = await request(op, a, ms);
     }
     checkPcVer(r);
+    if (r && !r.ok && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason);
+    else if (r && !r.ok && r.reason === 'nurlesen') setDev('ro');
+    else if (r && r.ok && devSt !== 'ok' && devSt !== 'ro') setDev('ok');
     if (!r || !r.ok) { const e = new Error((r && r.reason) || 'fehler'); e.reason = (r && r.reason) || 'fehler'; throw e; }
     return r;
   }
@@ -703,7 +740,7 @@ header{padding-left:12px;padding-right:12px}
   }
   async function post(item) {
     try {
-      const body = await enc({ t: 'scan', id: item.id, code: item.code, tr: item.tr, st: item.st, ts: item.at });
+      const body = await enc(Object.assign({ t: 'scan', id: item.id, code: item.code, tr: item.tr, st: item.st, ts: item.at }, devInfo()));
       const r = await sendRaw(body);
       if (!r.ok) throw new Error(await httpErr(r));
       item.sent = true; item.s = 'wait'; item.r = '';
@@ -719,7 +756,9 @@ header{padding-left:12px;padding-right:12px}
   function gotAck(a) {
     const it = log.find(x => x.id === a.id);
     if (!it || it.s === (a.ok ? 'ok' : 'no')) return;
-    it.s = a.ok ? 'ok' : 'no'; it.r = a.ok ? '' : (REASON[a.reason] || a.reason || 'abgelehnt'); it.fromPc = !a.ok;
+    it.s = a.ok ? 'ok' : 'no'; it.r = a.ok ? '' : (REASON[a.reason] || a.reason || 'abgelehnt'); it.rs = a.ok ? '' : (a.reason || ''); it.fromPc = !a.ok && a.reason !== 'freigabe';
+    if (!a.ok && (a.reason === 'gesperrt' || a.reason === 'freigabe')) setDev(a.reason);
+    if (!a.ok && a.reason === 'nurlesen') setDev('ro');
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
@@ -791,7 +830,7 @@ header{padding-left:12px;padding-right:12px}
       ov = { at: Date.now(), data: r.data }; ls.set(LS_OV, ov);
       $('hMsg').innerHTML = ''; renderHome();
     } catch (e) {
-      if (!quiet || /^limit_/.test(e && e.message)) $('hMsg').innerHTML = `<section class="msg err">${esc(errText(e))}${/^limit_/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – die Aufträge werden eingetragen, sobald der PC online ist.</small>'}</section>`;
+      if (!quiet || /^limit_/.test(e && e.message)) $('hMsg').innerHTML = `<section class="msg err">${esc(errText(e))}${/^(limit_|gesperrt|freigabe)/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – die Aufträge werden eingetragen, sobald der PC online ist.</small>'}</section>`;
     }
   }
   function renderPend() {
@@ -883,7 +922,7 @@ header{padding-left:12px;padding-right:12px}
       applyList(tr, r.data);
     } catch (e) {
       if (view.tr !== tr) return;
-      if (!quiet) { view.list = null; $('dList').innerHTML = `<div class="msg err">${esc(errText(e))}${/^limit_/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – wird eingetragen, sobald der PC online ist.</small>'}</div>`; $('dSub').textContent = ''; }
+      if (!quiet) { view.list = null; $('dList').innerHTML = `<div class="msg err">${esc(errText(e))}${/^(limit_|gesperrt|freigabe)/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – wird eingetragen, sobald der PC online ist.</small>'}</div>`; $('dSub').textContent = ''; }
       else toast(errText(e), true);
     }
   }
@@ -945,6 +984,7 @@ header{padding-left:12px;padding-right:12px}
   let cpT = 0, cpFired = false, cpStart = null, cpEl = null;
   const cpCancel = () => { clearTimeout(cpT); cpT = 0; if (cpEl) cpEl.classList.remove('press'); cpEl = null; };
   $('dList').addEventListener('pointerdown', e => {
+    if (devSt === 'ro') return;   // nur ansehen: kein Löschen per langem Drücken
     const b = e.target.closest('.nt[data-act="note"], .pcap[data-act="cap"], .gal[data-act="gal"]'); if (!b) return;
     cpFired = false; cpStart = { x: e.clientX, y: e.clientY }; cpEl = b; b.classList.add('press');
     clearTimeout(cpT);
@@ -1014,6 +1054,7 @@ header{padding-left:12px;padding-right:12px}
     const b = e.target.closest('[data-act]'); if (!b) return;
     if (cpFired && b.closest('.nt, .pcap, .gal')) { cpFired = false; e.preventDefault(); return; }   // lange gedrückt: kein normaler Klick
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
+    if (devSt === 'ro' && b.dataset.act !== 'gal') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'copy') copySheet(it);
@@ -1966,7 +2007,7 @@ header{padding-left:12px;padding-right:12px}
     if (!force && away < 3000 && conn === 'on') return;
     if (Date.now() - wakeAt < 1500) return; wakeAt = Date.now();
     listen();
-    setTimeout(() => { if (view.tr) loadTr(view.tr, true); else loadHome(true); }, 900);
+    setTimeout(() => { if (view.tr) loadTr(view.tr, true); else loadHome(true); hello(); }, 900);
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); stopCam(); return; }
@@ -1985,7 +2026,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 g';
+  const APP_VER = 'Version 2026-12-15 i';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -2062,9 +2103,12 @@ header{padding-left:12px;padding-right:12px}
   function setApp() {
     sheet(`${subHead('App')}
       ${standalone() ? '<p style="margin:0">✓ Läuft als App vom Startbildschirm.</p>' : instEv ? '<button type="button" class="big blue" id="instBtn" style="margin-top:0">App installieren (Symbol auf dem Startbildschirm)</button>' : '<p style="margin:0">Als App mit eigenem Symbol: Chrome-Menü <b>⋮</b> → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>'}
+      <div class="lbl" style="margin-top:14px">Name dieses Handys (sieht man am PC)</div><input id="devName" maxlength="40" placeholder="${esc(devModel)}">
       <p style="margin-top:14px">${APP_VER}</p>
       <button type="button" class="big plain" id="shCancel">Fertig</button>`);
     subWire();
+    $('devName').value = DEV.n || '';
+    $('devName').addEventListener('change', () => { DEV.n = $('devName').value.trim().slice(0, 40); ls.set(LS_DEV, DEV); hello(); toast('✓ Name gespeichert'); });
     if ($('instBtn')) $('instBtn').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; closeSheet(); });
     $('shCancel').addEventListener('click', closeSheet);
   }
