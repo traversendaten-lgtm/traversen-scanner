@@ -71,6 +71,9 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .msg.err{color:var(--red)}
 .dtitle{font-size:26px;font-weight:800;margin:0;line-height:1.1}
 .dsub{color:var(--mut);font-size:14.5px;margin:3px 0 0}
+.dstale{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.12);color:#b45309;font-size:13.5px;font-weight:600}
+html.dark .dstale{color:#fbbf24}
+.dstale[hidden]{display:none}
 #scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--sel);color:#fff;font-size:20px;font-weight:750;height:64px;cursor:pointer;margin-top:12px}
 #scanBtn[hidden],.big[hidden]{display:none}
 /* Scanner: ganzer Bildschirm */
@@ -447,7 +450,7 @@ header{padding-left:12px;padding-right:12px}
 <div id="vTr" hidden>
 <section>
 <div class="top"><button type="button" class="ghost" id="dBack">‹ Traversen</button><span class="grow"></span><button type="button" class="ghost red" id="dClear" hidden>Traverse leeren …</button></div>
-<p class="dtitle" id="dTitle"></p><p class="dsub" id="dSub"></p>
+<p class="dtitle" id="dTitle"></p><p class="dsub" id="dSub"></p><p class="dstale" id="dStale" hidden></p>
 <div id="dList"></div>
 </section>
 <div class="dock" id="dock">
@@ -574,6 +577,7 @@ header{padding-left:12px;padding-right:12px}
       $('lockScr').hidden = false; ls.set(LS_LOCK, st);
       try { stopCam(); } catch (e) {}
       try { if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
+      try { lists = {}; localStorage.removeItem('tds_lists_v1'); } catch (e) {}
       try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
     } else if (was === 'gesperrt' || was === 'freigabe') {
       $('lockScr').hidden = true; try { localStorage.removeItem(LS_LOCK); } catch (e) {}
@@ -592,7 +596,7 @@ header{padding-left:12px;padding-right:12px}
   }
   async function hello() {
     if (!cfg || !isFb()) return;
-    try { const r = await request('hello', {}, 15000); if (r && r.ok) setDev(r.ro ? 'ro' : 'ok'); else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
+    try { const r = await request('hello', {}, 15000); if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
     catch (e) { if (devSt !== 'ok') setDev(devSt); }
   }
 
@@ -639,6 +643,7 @@ header{padding-left:12px;padding-right:12px}
     if (!a.seq || a.seq <= chgSeq) return;
     const had = chgSeq; chgSeq = a.seq;
     const trs = Array.isArray(a.tr) ? a.tr : [];
+    if (a.l && typeof a.l === 'object') { Object.keys(a.l).forEach(k => { if (Array.isArray(a.l[k]) && (!lists[+k] || lists[+k].at < a.seq)) lists[+k] = { at: a.seq, list: a.l[k] }; }); saveLists(); }
     if (old) {   // älterer Stand beim (Wieder-)Verbinden: nur neu laden, wenn wir vorher schon verbunden waren
       if (!had) return;
       if (view.tr) loadTr(view.tr, true); else if (!$('vHome').hidden) loadHome(true);
@@ -810,6 +815,32 @@ header{padding-left:12px;padding-right:12px}
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
   let ov = ls.get(LS_LOCK, '') ? null : ls.get(LS_OV, null);
+  // Letzter Stand jeder Traverse (für PC offline): zeigt die zuletzt bekannten Aufträge statt einer Fehlermeldung
+  const LS_LISTS = 'tds_lists_v1';
+  let lists = ls.get(LS_LOCK, '') ? {} : ls.get(LS_LISTS, {});
+  let listsT = 0;
+  const saveLists = () => { clearTimeout(listsT); listsT = setTimeout(() => ls.set(LS_LISTS, lists), 300); };
+  const hm2 = ts => new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  let allAt = 0;
+  async function syncAll() {   // alle Traversen auf einmal holen (höchstens alle 2 Minuten)
+    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || Date.now() - allAt < 120000) return;
+    allAt = Date.now();
+    try {
+      const r = await call('all', {}, 30000); if (!r || !r.ref) return;
+      const d = await dec((await fetchImg(r.ref)).m); if (!d || !d.l || devSt === 'gesperrt' || devSt === 'freigabe') return;
+      const now = Date.now();
+      Object.keys(d.l).forEach(k => { if (Array.isArray(d.l[k])) lists[+k] = { at: now, list: d.l[k] }; });
+      saveLists();
+      if (Array.isArray(d.ov)) { ov = { at: now, data: d.ov }; ls.set(LS_OV, ov); if (!$('vHome').hidden) renderHome(); }
+    } catch (e) { allAt = 0; }
+  }
+  function showStale(tr, failed) {
+    const el = $('dStale'); if (!el) return;
+    const c = lists[tr];
+    if (!c || view.tr !== tr) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = failed ? `PC nicht erreichbar – letzter Stand vom ${hm2(c.at)}` : `Letzter Stand vom ${hm2(c.at)} – wird aktualisiert …`;
+  }
   const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
   const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
   // Farbbalken wie auf der Traversen-Taste im PC-Programm: 1 Farbe voll, sonst gleich große Abschnitte
@@ -916,7 +947,9 @@ header{padding-left:12px;padding-right:12px}
     view.st = o && o.st ? +o.st : null;
     $('vHome').hidden = true; $('vTr').hidden = false; $('hTitle').innerHTML = '<span class="tl">Traverse</span> <span class="tn">' + (+tr) + '</span>';   // große Nummer oben links
     $('dTitle').textContent = 'Traverse ' + tr; showLast(null);
-    $('dSub').textContent = ''; $('dList').innerHTML = '<div class="msg">Lade vom PC …</div>'; $('dClear').hidden = true;
+    $('dSub').textContent = ''; $('dList').innerHTML = '<div class="msg">Lade vom PC …</div>'; $('dClear').hidden = true; $('dStale').hidden = true;
+    const cached = lists[tr];
+    if (cached && Array.isArray(cached.list)) { view.list = cached.list; if (cached.list.length && cached.list[0].st) view.st = +cached.list[0].st; renderList(); showStale(tr, pcState() === 'off'); }
     hpush({ tr }, '#t' + tr);   // Zurück-Taste des Handys führt zur Übersicht
     scrollTo(0, 0);
     loadTr(tr);
@@ -924,6 +957,8 @@ header{padding-left:12px;padding-right:12px}
   let lastLoad = 0;
   function applyList(tr, list) {
     if (!Array.isArray(list)) return false;
+    if (devSt !== 'gesperrt' && devSt !== 'freigabe') { lists[tr] = { at: Date.now(), list }; saveLists(); }
+    if (view.tr === tr) { const el = $('dStale'); if (el) el.hidden = true; }
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
@@ -946,6 +981,7 @@ header{padding-left:12px;padding-right:12px}
       applyList(tr, r.data);
     } catch (e) {
       if (view.tr !== tr) return;
+      if (lists[tr] && view.list && !/^(gesperrt|freigabe)/.test(e && e.message)) { showStale(tr, true); return; }   // letzter Stand bleibt sichtbar
       if (!quiet) { view.list = null; $('dList').innerHTML = `<div class="msg err">${esc(errText(e))}${/^(limit_|gesperrt|freigabe)/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – wird eingetragen, sobald der PC online ist.</small>'}</div>`; $('dSub').textContent = ''; }
       else toast(errText(e), true);
     }
@@ -2050,7 +2086,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 l';
+  const APP_VER = 'Version 2026-12-15 m';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
