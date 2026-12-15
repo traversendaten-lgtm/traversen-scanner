@@ -498,16 +498,29 @@ header{padding-left:12px;padding-right:12px}
   const ub64u = str => { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const s = atob(str), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
   let key = null;
   const getKey = async () => key || (key = await crypto.subtle.importKey('raw', ub64u(cfg.k), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+  // Eigener Schlüssel dieses Handys (mit dem PC ausgehandelt, nicht auslesbar gespeichert). Danach wird der QR-Schlüssel nur noch zum Anmelden benutzt.
+  let dKey = null;
+  const kdb = () => new Promise((res, rej) => { const q = indexedDB.open('tds_keys', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  async function kGet(id) { try { const d = await kdb(); return await new Promise(res => { const g = d.transaction('k').objectStore('k').get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch (e) { return null; } }
+  async function kPut(id, v) { try { const d = await kdb(); await new Promise(res => { const t = d.transaction('k', 'readwrite'); if (v == null) t.objectStore('k').delete(id); else t.objectStore('k').put(v, id); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+  const wKey = async () => dKey || await getKey();
+  let keyWait = [], keyTried = false;   // Anfragen warten, bis der eigene Schlüssel ausgehandelt ist (sonst gingen Daten mit dem QR-Schlüssel)
+  const keyDone = () => { keyTried = true; const w = keyWait; keyWait = []; w.forEach(f => f()); };
+  const keyReady = () => (dKey || keyTried || !cfg || cfg.v !== 'fb') ? Promise.resolve() : new Promise(res => { keyWait.push(res); setTimeout(res, 12000); });
+  async function decRaw(raw) {   // erst mit dem eigenen, dann mit dem QR-Schlüssel versuchen
+    if (dKey) { try { return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, dKey, raw.slice(12)); } catch (e) {} }
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await getKey(), raw.slice(12));
+  }
   const enc = async obj => {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await getKey(), new TextEncoder().encode(JSON.stringify(obj)));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await wKey(), new TextEncoder().encode(JSON.stringify(obj)));
     const out = new Uint8Array(12 + ct.byteLength); out.set(iv, 0); out.set(new Uint8Array(ct), 12);
     return 'TD1.' + b64u(out);
   };
   const dec = async str => {
     if (typeof str !== 'string' || !str.startsWith('TD1.')) return null;
     const raw = ub64u(str.slice(4));
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await getKey(), raw.slice(12))));
+    return JSON.parse(new TextDecoder().decode(await decRaw(raw)));
   };
   const uid = () => Date.now().toString(36) + '-' + b64u(crypto.getRandomValues(new Uint8Array(6)));
 
@@ -518,6 +531,7 @@ header{padding-left:12px;padding-right:12px}
   async function sendRaw(body, file) {
     if (isFb()) {
       const o = { m: body, ts: { '.sv': 'timestamp' } };
+      if (dKey) o.d = DEV.id;   // mit dem eigenen Schlüssel verschlüsselt
       if (file) o.f = await blobB64(file);
       return fetch(fbPath('in') + '.json', { method: 'POST', body: JSON.stringify(o) });
     }
@@ -532,7 +546,7 @@ header{padding-left:12px;padding-right:12px}
   if (pm) {
     try {
       const p = JSON.parse(new TextDecoder().decode(ub64u(pm[1])));
-      if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; ls.set(LS, cfg); }
+      if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) cfg.pk = p.pk; ls.set(LS, cfg); }
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
     try { localStorage.removeItem('tds_lock_v1'); } catch (e) {}   // neu gekoppelt: alte Sperre vergessen (der PC prüft erneut)
@@ -594,10 +608,43 @@ header{padding-left:12px;padding-right:12px}
       saveLog(); renderPend(); if (view.tr) loadTr(view.tr, true); else loadHome(true);
     }
   }
+  const kId = () => DEV.id + '|' + ((cfg && cfg.pk) || '');
+  let helloReset = false;
   async function hello() {
     if (!cfg || !isFb()) return;
-    try { const r = await request('hello', {}, 15000); if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
+    try {
+      let eph = null; const ha = {};
+      if (!dKey) { eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); ha.pub = b64u(await crypto.subtle.exportKey('raw', eph.publicKey)); }
+      const r = await request('hello', ha, 15000);
+      if (r && r.reason === 'schluessel' && !helloReset) {   // der PC kennt dieses Handy mit einem anderen Schlüssel -> als neues Handy anmelden
+        helloReset = true; await kPut(kId(), null); dKey = null; DEV.id = uid() + uid(); ls.set(LS_DEV, DEV); return hello();
+      }
+      if (eph && r && typeof r.pk === 'string' && /^[\w-]{80,100}$/.test(r.pk)) {
+        if (cfg.pk && cfg.pk !== r.pk) { toast('Achtung: unbekannter PC-Schlüssel – bitte den QR-Code am PC neu scannen.', true); return; }
+        const peer = await crypto.subtle.importKey('raw', ub64u(r.pk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+        const k = await crypto.subtle.deriveKey({ name: 'ECDH', public: peer }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        if (!cfg.pk) { cfg.pk = r.pk; ls.set(LS, cfg); }
+        dKey = k; await kPut(kId(), k); listenDev();
+      }
+      keyDone();
+      if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
     catch (e) { if (devSt !== 'ok') setDev(devSt); }
+    keyDone();
+  }
+  // Daten-Kanal nur für dieses Handy (mit dem eigenen Schlüssel verschlüsselt)
+  let esDev = null;
+  function listenDev() {
+    try { if (esDev) esDev.close(); } catch (e) {}
+    esDev = null; if (!dKey || !isFb()) return;
+    esDev = new EventSource(fbPath('img/cd_' + DEV.id) + '.json');
+    let first = true;
+    esDev.addEventListener('put', ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      const isFirst = first; first = false;
+      if (!d || d.path !== '/' || !d.data || typeof d.data.m !== 'string') return;
+      onPcMsg(d.data.m, isFirst);
+    });
+    esDev.onerror = () => { if (esDev && esDev.readyState === 2) setTimeout(() => { if (esDev && esDev.readyState === 2) listenDev(); }, retryMs); };
   }
 
   /* ---------- Verbindung: Bestätigungen und Antworten vom PC ---------- */
@@ -673,14 +720,19 @@ header{padding-left:12px;padding-right:12px}
     const onData = ev => {
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || typeof d.path !== 'string') return;
-      const one = (k, v) => { if (!k || seen[k] || !v || typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m); };
+      const one = (k, v) => {
+        if (!k || seen[k] || !v) return;
+        if (typeof v.d === 'string' && v.d !== DEV.id) { seen[k] = 1; return; }   // für ein anderes Handy
+        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
+        if (typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m);
+      };
       if (d.path === '/') { if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
       else { const mm = d.path.match(/^\/([^\/]+)$/); if (mm) one(mm[1], d.data); }
     };
     es.addEventListener('put', onData); es.addEventListener('patch', onData);
     lastEv = Date.now(); ['put', 'patch', 'keep-alive', 'open'].forEach(k => es.addEventListener(k, () => { lastEv = Date.now(); }));
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
-    listenChg(); listenAlive();
+    listenChg(); listenAlive(); listenDev();
     es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); if (!helloOnce) { helloOnce = true; setTimeout(hello, 1500); } };
     es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
   }
@@ -708,6 +760,7 @@ header{padding-left:12px;padding-right:12px}
   const pending = new Map();
   function request(op, a, ms = 20000, file) {
     return new Promise(async (resolve, reject) => {
+      if (op !== 'hello') await keyReady();
       const id = uid();
       const t = setTimeout(() => { pending.delete(id); reject(new Error(file ? 'timeout_foto' : 'timeout')); }, ms);
       pending.set(id, { resolve, reject, t, parts: [] });
@@ -770,6 +823,7 @@ header{padding-left:12px;padding-right:12px}
     await post(item);
   }
   async function post(item) {
+    await keyReady();
     try {
       const body = await enc(Object.assign({ t: 'scan', id: item.id, code: item.code, tr: item.tr, st: item.st, ts: item.at }, devInfo()));
       const r = await sendRaw(body);
@@ -1417,7 +1471,7 @@ header{padding-left:12px;padding-right:12px}
   }
   async function encBytes(blob) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await getKey(), await blob.arrayBuffer());
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await wKey(), await blob.arrayBuffer());
     const out = new Uint8Array(12 + ct.byteLength); out.set(iv, 0); out.set(new Uint8Array(ct), 12);
     return new Blob([out], { type: 'application/octet-stream' });
   }
@@ -1927,7 +1981,7 @@ header{padding-left:12px;padding-right:12px}
       const r = await call('photo1', { pid: p.pid }, 45000);
       const v = await fetchImg(r.ref);
       const raw = ub64u(String(v.f || '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
-      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await getKey(), raw.slice(12));
+      const pt = await decRaw(raw);
       const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
       gal.full[p.pid] = url;
       if (gal.list[gal.idx] === p && !$('viewer').hidden) { img.src = url; $('vLoad').textContent = ''; }
@@ -2162,7 +2216,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 o';
+  const APP_VER = 'Version 2026-12-15 p';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -2317,7 +2371,8 @@ header{padding-left:12px;padding-right:12px}
   } else {
     $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false;
     { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
-    renderHome(); renderPend(); listen(); loadHome();
+    renderHome(); renderPend();
+    kGet(kId()).then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
     // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
     const fixHh = () => {
       const r = document.documentElement.style, vv = window.visualViewport;
