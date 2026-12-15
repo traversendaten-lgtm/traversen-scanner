@@ -638,7 +638,7 @@ header{padding-left:12px;padding-right:12px}
       $('lockScr').hidden = false; ls.set(LS_LOCK, st);
       try { stopCam(); } catch (e) {}
       try { if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
-      try { lists = {}; localStorage.removeItem('tds_lists_v1'); outbox = []; localStorage.removeItem('tds_outbox_v1'); } catch (e) {}
+      try { lists = {}; localStorage.removeItem('tds_lists_v1'); localStorage.removeItem('tds_allAt'); allAt = 0; outbox = []; localStorage.removeItem('tds_outbox_v1'); } catch (e) {}
       try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
     } else if (was === 'gesperrt' || was === 'freigabe') {
       $('lockScr').hidden = true; try { localStorage.removeItem(LS_LOCK); } catch (e) {}
@@ -768,27 +768,46 @@ header{padding-left:12px;padding-right:12px}
     });
     esChg.onerror = () => { if (esChg.readyState === 2) { first = true; setTimeout(() => { if (esChg && esChg.readyState === 2) listenChg(); }, retryMs); } };
   }
+  // Datenverbrauch sparen: beim (Wieder-)Verbinden nur die neuesten Antworten holen, nicht den ganzen Ausgang der letzten Stunden
+  const PUSH_CH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+  const pushTime = k => { let t = 0; for (let i = 0; i < 8; i++) { const c = PUSH_CH.indexOf(String(k).charAt(i)); if (c < 0) return 0; t = t * 64 + c; } return t; };
+  const timeKey = ms => { let s = ''; for (let i = 0; i < 8; i++) { s = PUSH_CH.charAt(ms % 64) + s; ms = Math.floor(ms / 64); } return s; };
+  let outKey = '', srvOff = null, outQ = true, outQFail = 0;
+  function outUrl() {
+    if (!outQ) return fbPath('out') + '.json';
+    let start = outKey;
+    if (srvOff != null) { const tk = timeKey(Date.now() + srvOff - 120000); if (!start || tk > start) start = tk; }   // höchstens 2 Minuten zurück
+    return fbPath('out') + '.json?orderBy=%22%24key%22' + (start ? '&startAt=' + encodeURIComponent(JSON.stringify(start)) : '') + '&limitToLast=12';
+  }
   function listenFb() {
     const seen = {};
-    es = new EventSource(fbPath('out') + '.json');
+    let opened = false;
+    es = new EventSource(outUrl());
     const onData = ev => {
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || typeof d.path !== 'string') return;
       const one = (k, v) => {
         if (!k || seen[k] || !v) return;
+        if (k > outKey) { outKey = k; const t = pushTime(k); if (t && !d.__old) srvOff = t - Date.now(); }
         if (typeof v.d === 'string' && v.d !== DEV.id) { seen[k] = 1; return; }   // für ein anderes Handy
         if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
         if (typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m);
       };
-      if (d.path === '/') { if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
+      if (d.path === '/') { d.__old = true; if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
       else { const mm = d.path.match(/^\/([^\/]+)$/); if (mm) one(mm[1], d.data); }
     };
     es.addEventListener('put', onData); es.addEventListener('patch', onData);
+    es.addEventListener('open', () => { opened = true; outQFail = 0; });
     lastEv = Date.now(); ['put', 'patch', 'keep-alive', 'open'].forEach(k => es.addEventListener(k, () => { lastEv = Date.now(); }));
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
     listenChg(); listenAlive(); listenDev();
     es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); if (!helloOnce) { helloOnce = true; setTimeout(hello, 1500); } };
-    es.onerror = () => { if (es.readyState === 2) { setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000); } else setPill('wait', 'Verbinde …'); };
+    es.onerror = () => {
+      if (es.readyState === 2) {
+        if (outQ && !opened && navigator.onLine && ++outQFail >= 2) outQ = false;   // Firebase lehnt die Abfrage ab -> wie bisher ohne Filter
+        setPill('err', 'Offline'); setTimeout(listen, retryMs); retryMs = Math.min(retryMs * 2, 60000);
+      } else setPill('wait', 'Verbinde …');
+    };
   }
   function listen() {
     try { if (es) es.close(); } catch (e) {}
@@ -932,9 +951,10 @@ header{padding-left:12px;padding-right:12px}
   const saveLists = () => { clearTimeout(listsT); listsT = setTimeout(() => ls.set(LS_LISTS, lists), 300); };
   const hm2 = ts => new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   let allAt = 0;
-  async function syncAll() {   // alle Traversen auf einmal holen (höchstens alle 2 Minuten)
-    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || Date.now() - allAt < 120000) return;
-    allAt = Date.now();
+  async function syncAll() {   // alle Traversen auf einmal holen (höchstens alle 30 Minuten – Änderungen kommen sonst einzeln über den Änderungs-Kanal)
+    if (!allAt) allAt = +(localStorage.getItem('tds_allAt') || 0);
+    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || Date.now() - allAt < 30 * 60000) return;
+    allAt = Date.now(); try { localStorage.setItem('tds_allAt', String(allAt)); } catch (e) {}
     try {
       const r = await call('all', {}, 30000); if (!r || !r.ref) return;
       const d = await dec((await fetchImg(r.ref)).m); if (!d || !d.l || devSt === 'gesperrt' || devSt === 'freigabe') return;
@@ -942,7 +962,7 @@ header{padding-left:12px;padding-right:12px}
       Object.keys(d.l).forEach(k => { if (Array.isArray(d.l[k])) lists[+k] = { at: now, list: d.l[k] }; });
       saveLists();
       if (Array.isArray(d.ov)) { ov = { at: now, data: d.ov }; ls.set(LS_OV, ov); if (!$('vHome').hidden) renderHome(); }
-    } catch (e) { allAt = 0; }
+    } catch (e) { allAt = 1; try { localStorage.removeItem('tds_allAt'); } catch (_) {} }
   }
   /* ---------- Offline-Änderungen: PC aus -> am Handy auf dem letzten Stand weiterarbeiten, der PC trägt alles nach ---------- */
   const LS_OUTB = 'tds_outbox_v1';
@@ -2689,7 +2709,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q8';
+  const APP_VER = 'Version 2026-12-15 q9';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
