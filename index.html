@@ -19,7 +19,7 @@ header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) +
 header h1{font-size:19px;margin:0;font-weight:750;flex:1;min-width:0;white-space:nowrap}
 header h1 .tl{font-size:19px;font-weight:750}
 header h1 .tn{font-size:44px;font-weight:850;line-height:.8;letter-spacing:-.5px;margin-left:4px;vertical-align:-4px;font-variant-numeric:tabular-nums}
-@media (max-width:380px){header h1 .tl{font-size:17px}header h1 .tn{font-size:36px;margin-left:3px}}
+@media (max-width:380px){header h1 .tn{font-size:36px;margin-left:3px}}
 .pill{font-size:12.5px;font-weight:650;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(255,255,255,.14);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .pill::before{content:'';width:8px;height:8px;border-radius:50%;background:#9aa3af}
 .pill.on::before{background:#4ade80}.pill.wait::before{background:#fbbf24}.pill.err::before{background:#f87171}
@@ -1987,7 +1987,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 d';
+  const APP_VER = 'Version 2026-12-15 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
