@@ -1204,10 +1204,8 @@ header{padding-left:12px;padding-right:12px}
         try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); openTr(to, null, it.code); }   // gleich zur Ziel-Traverse, kopierten Auftrag hervorheben
         catch (e) { closeSheet(); const rs = e && (e.reason || e.message); toast(rs === 'doppelt' ? `${it.code} hängt schon auf Traverse ${to}.` : rs === 'regel' ? `Station passt nicht zu Traverse ${to}.` : errText(e), true); buzz([120, 80, 120]); }
       };
-      const own = +(it.st || view.st || 0);
-      if (x.n && x.st && allowed(+x.st, to)) return go(+x.st);       // Traverse belegt: deren Station
-      if (own && allowed(own, to)) return go(own);                    // leer: gleiche Station, wenn erlaubt
-      stationSheet(to, `Traverse ${to} – an welcher Hub & Senkstation?`, st => go(st));
+      if (x.n && x.st) return go(+x.st);                                // Traverse belegt: deren Hub & Senkstation übernehmen
+      stationSheet(to, `Traverse ${to} ist leer – an welcher Hub & Senkstation war die Ausrüstung?`, st => go(st));   // leer: immer fragen
     });
   }
   function colorSheet(it) {
@@ -1987,7 +1985,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 e';
+  const APP_VER = 'Version 2026-12-15 f';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
