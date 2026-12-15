@@ -609,15 +609,22 @@ header{padding-left:12px;padding-right:12px}
     }
   }
   const kId = () => DEV.id + '|' + ((cfg && cfg.pk) || '');
-  let helloReset = false;
-  async function hello() {
+  let helloReset = false, helloP = null;
+  function hello() {   // nie zwei Anmeldungen gleichzeitig (sonst zwei Schlüssel -> das Handy erschien doppelt)
+    // auch über mehrere offene Fenster/Tabs hinweg nacheinander (Chrome-Tab und App vom Startbildschirm teilen sich den Speicher)
+    if (!helloP) helloP = (navigator.locks && navigator.locks.request ? navigator.locks.request('tds-hello', () => helloRun()) : helloRun()).finally(() => { helloP = null; });
+    return helloP;
+  }
+  async function helloRun() {
     if (!cfg || !isFb()) return;
     try {
+      { const d0 = ls.get(LS_DEV, null); if (d0 && d0.id && d0.id !== DEV.id) { DEV.id = d0.id; DEV.n = d0.n; } }   // anderes Fenster hat die Kennung geändert
+      if (!dKey) { const k0 = await kGet(kId()); if (k0) { dKey = k0; listenDev(); } }   // anderes Fenster hat den Schlüssel schon ausgehandelt
       let eph = null; const ha = {};
       if (!dKey) { eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); ha.pub = b64u(await crypto.subtle.exportKey('raw', eph.publicKey)); }
       const r = await request('hello', ha, 15000);
       if (r && r.reason === 'schluessel' && !helloReset) {   // der PC kennt dieses Handy mit einem anderen Schlüssel -> als neues Handy anmelden
-        helloReset = true; await kPut(kId(), null); dKey = null; DEV.id = uid() + uid(); ls.set(LS_DEV, DEV); return hello();
+        helloReset = true; await kPut(kId(), null); dKey = null; DEV.id = uid() + uid(); ls.set(LS_DEV, DEV); return helloRun();
       }
       if (eph && r && typeof r.pk === 'string' && /^[\w-]{80,100}$/.test(r.pk)) {
         if (cfg.pk && cfg.pk !== r.pk) { toast('Achtung: unbekannter PC-Schlüssel – bitte den QR-Code am PC neu scannen.', true); return; }
@@ -2216,7 +2223,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 p';
+  const APP_VER = 'Version 2026-12-15 q';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
