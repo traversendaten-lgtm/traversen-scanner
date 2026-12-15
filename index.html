@@ -541,7 +541,7 @@ header{padding-left:12px;padding-right:12px}
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
 
   /* ---------- Verbindung: Bestätigungen und Antworten vom PC ---------- */
-  let es = null, esChg = null, retryMs = 2000, conn = 'wait';
+  let es = null, esChg = null, retryMs = 2000, conn = 'wait', lastEv = 0;
   function setPill(k, t) { conn = k; pillTxt = t; renderPill(); }
   // Lebenszeichen vom PC (Firebase td/<topic>/alive): „PC online“ / „PC offline seit …“
   let pillTxt = '…', pc = null, esAlive = null;
@@ -612,6 +612,7 @@ header{padding-left:12px;padding-right:12px}
       else { const mm = d.path.match(/^\/([^\/]+)$/); if (mm) one(mm[1], d.data); }
     };
     es.addEventListener('put', onData); es.addEventListener('patch', onData);
+    lastEv = Date.now(); ['put', 'patch', 'keep-alive', 'open'].forEach(k => es.addEventListener(k, () => { lastEv = Date.now(); }));
     es.addEventListener('cancel', () => { setPill('err', 'Kein Zugriff'); try { es.close(); } catch (e) {} });
     listenChg(); listenAlive();
     es.onopen = () => { retryMs = 2000; setPill('on', 'Online'); };
@@ -669,7 +670,13 @@ header{padding-left:12px;padding-right:12px}
     if (old) b.textContent = `Das Programm am PC ist veraltet${pv ? ' (Version ' + pv + ')' : ''} – bitte die neue Traversendaten.html am PC einsetzen. Manche Funktionen gehen sonst nicht.`;
   }
   async function call(op, a, ms) {
-    const r = await request(op, a, ms);
+    let r;
+    try { r = await request(op, a, ms); }
+    catch (e) {   // keine Antwort: Verbindung war evtl. „eingeschlafen“ (Chrome im Hintergrund) -> neu verbinden, einmal wiederholen
+      if (!(e && e.message === 'timeout') || !cfg) throw e;
+      listen(); await new Promise(res => setTimeout(res, 1500));
+      r = await request(op, a, ms);
+    }
     checkPcVer(r);
     if (!r || !r.ok) { const e = new Error((r && r.reason) || 'fehler'); e.reason = (r && r.reason) || 'fehler'; throw e; }
     return r;
@@ -1950,12 +1957,25 @@ header{padding-left:12px;padding-right:12px}
   $('camX').addEventListener('click', stopCam);
   $('stopBtn').addEventListener('click', stopCam);
   $('handBtn').addEventListener('click', () => { if (camMode === 'find') { stopCam(); findSheet(); } else handSheet(); });
+  // Chrome hält die Verbindung im Hintergrund an und meldet das nicht immer -> beim Zurückkommen frisch verbinden und neu laden
+  let hiddenAt = 0, wakeAt = 0;
+  function reconnect(force) {
+    if (!cfg || document.hidden) return;
+    const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+    if (!force && away < 3000 && conn === 'on') return;
+    if (Date.now() - wakeAt < 1500) return; wakeAt = Date.now();
+    listen();
+    setTimeout(() => { if (view.tr) loadTr(view.tr, true); else loadHome(true); }, 900);
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stopCam(); return; }
-    if (!cfg) return;
-    if (conn !== 'on') listen();
-    if (Date.now() - lastLoad > 120000) { if (view.tr) loadTr(view.tr, true); else loadHome(true); }   // nur selten automatisch (spart Nachrichten)
+    if (document.hidden) { hiddenAt = Date.now(); stopCam(); return; }
+    reconnect(false);
   });
+  addEventListener('pageshow', e => { if (e.persisted) reconnect(true); });
+  document.addEventListener('resume', () => reconnect(true));
+  document.addEventListener('freeze', () => { hiddenAt = hiddenAt || Date.now(); });
+  // Wächter: kommt längere Zeit gar nichts (Firebase schickt sonst alle ~30 s ein Lebenszeichen), neu verbinden
+  setInterval(() => { if (cfg && isFb() && !document.hidden && es && lastEv && Date.now() - lastEv > 95000) { lastEv = Date.now(); reconnect(true); } }, 20000);
 
   /* ---------- Einstellungen: Traversen-Bereiche ein-/ausblenden (wie im Programm, gilt nur für dieses Handy) ---------- */
   const LS_AREA = 'tds_bereiche_v1';
@@ -1964,7 +1984,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-14 z5';
+  const APP_VER = 'Version 2026-12-15 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
