@@ -221,8 +221,13 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #devBar{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:14.5px;font-weight:600;border:1px solid #fecaca}
 #devBar.wait{background:#fffbeb;color:#92400e;border-color:#fde68a}
 #devBar[hidden]{display:none}
+#lockScr{position:fixed;inset:0;z-index:9999;background:#0b1730;color:#e8eefc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#lockScr[hidden]{display:none}
+#lockScr .lk{max-width:340px}#lockScr h2{font-size:22px;margin:16px 0 8px;text-transform:none;letter-spacing:0;color:#fff;font-weight:750}#lockScr p{font-size:15.5px;line-height:1.5;opacity:.8;margin:0}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
-html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
+#roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
+html.ro #roHint{display:flex}
+html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
 html.ro .card .firm,html.ro .card .nt,html.ro .card .pcap,html.ro .card .cdot{cursor:default}
 html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
@@ -418,7 +423,7 @@ header{padding-left:12px;padding-right:12px}
 <body>
 <header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
-<div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
+<div id="lockScr" hidden role="alertdialog" aria-live="assertive"><div class="lk"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 id="lockT"></h2><p id="lockP"></p></div></div><div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
 <p>Diese Seite muss einmal mit dem Programm am PC verbunden werden.</p>
@@ -449,6 +454,7 @@ header{padding-left:12px;padding-right:12px}
 <button id="scanBtn" type="button">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>
 <span>Scannen</span></button>
+<div id="roHint" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Nur ansehen</div>
 <div id="last" role="status" aria-live="polite"></div>
 </div>
 </div>
@@ -526,6 +532,7 @@ header{padding-left:12px;padding-right:12px}
       if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; ls.set(LS, cfg); }
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
+    try { localStorage.removeItem('tds_lock_v1'); } catch (e) {}   // neu gekoppelt: alte Sperre vergessen (der PC prüft erneut)
   }
 
   /* ---------- Meldungen ---------- */
@@ -551,7 +558,7 @@ header{padding-left:12px;padding-right:12px}
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
 
   /* ---------- Dieses Handy: Kennung, Name, Modell (der PC zeigt die Handys an und kann sie sperren/freigeben) ---------- */
-  const LS_DEV = 'tds_dev_v1';
+  const LS_DEV = 'tds_dev_v1', LS_LOCK = 'tds_lock_v1';
   const DEV = (() => { let d = ls.get(LS_DEV, null); if (!d || typeof d.id !== 'string' || d.id.length < 8) { d = { id: uid() + uid(), n: '' }; ls.set(LS_DEV, d); } return d; })();
   let devModel = (() => { const ua = navigator.userAgent || ''; const m = ua.match(/Android [\d.]+; ([^;)]+)/); return m && m[1] && m[1] !== 'K' ? m[1].trim() : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'Browser'; })();
   try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(v => { if (v && v.model) devModel = v.model; }).catch(() => {}); } catch (e) {}
@@ -559,7 +566,19 @@ header{padding-left:12px;padding-right:12px}
   let devSt = 'ok', devT = 0, helloOnce = false;
   function setDev(st) {
     const was = devSt; devSt = st; const b = $('devBar'); if (!b) return;
-    b.hidden = st === 'ok'; b.classList.toggle('wait', st === 'freigabe'); b.classList.toggle('ro', st === 'ro');
+    const lock = st === 'gesperrt' || st === 'freigabe';
+    b.hidden = true; b.classList.toggle('wait', st === 'freigabe');
+    if (lock) {   // gesperrt / noch nicht freigegeben: nichts anzeigen, zwischengespeicherte Daten löschen
+      $('lockT').textContent = st === 'gesperrt' ? 'Dieses Handy ist gesperrt' : 'Wartet auf Freigabe';
+      $('lockP').textContent = st === 'gesperrt' ? 'Am PC wurde dieses Handy gesperrt. Es kann keine Daten sehen oder ändern.' : 'Bitte dieses Handy am PC freigeben: Handy-Scanner → Handys → Freigeben. Die App öffnet sich dann von selbst.';
+      $('lockScr').hidden = false; ls.set(LS_LOCK, st);
+      try { stopCam(); } catch (e) {}
+      try { if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
+      try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
+    } else if (was === 'gesperrt' || was === 'freigabe') {
+      $('lockScr').hidden = true; try { localStorage.removeItem(LS_LOCK); } catch (e) {}
+      setTimeout(() => { if (view.tr) loadTr(view.tr); else loadHome(); }, 0);
+    } b.classList.toggle('ro', st === 'ro');
     document.documentElement.classList.toggle('ro', st === 'ro');
     if (st === 'ro') b.textContent = 'Nur ansehen – dieses Handy darf nichts scannen oder ändern.';
     else if (st === 'freigabe') b.textContent = 'Dieses Handy wartet auf Freigabe am PC (Handy-Scanner → Handys → Freigeben).';
@@ -612,6 +631,11 @@ header{padding-left:12px;padding-right:12px}
   // Am PC wurde etwas geändert -> Übersicht und offene Traverse gleich aktualisieren
   let chgSeq = 0;
   function gotChg(a, old) {
+    if (Array.isArray(a.bl)) {   // Sperrliste vom PC: sofort reagieren
+      const me = DEV.id, nst = a.bl.includes(me) ? 'gesperrt' : (a.pd || []).includes(me) ? 'freigabe' : (a.ro || []).includes(me) ? 'ro' : 'ok';
+      if (nst !== devSt) { if (nst === 'ok') hello(); else setDev(nst); }
+    }
+    if (devSt === 'gesperrt' || devSt === 'freigabe') return;   // gesperrt: keine Daten übernehmen
     if (!a.seq || a.seq <= chgSeq) return;
     const had = chgSeq; chgSeq = a.seq;
     const trs = Array.isArray(a.tr) ? a.tr : [];
@@ -785,7 +809,7 @@ header{padding-left:12px;padding-right:12px}
 
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
-  let ov = ls.get(LS_OV, null);
+  let ov = ls.get(LS_LOCK, '') ? null : ls.get(LS_OV, null);
   const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
   const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
   // Farbbalken wie auf der Traversen-Taste im PC-Programm: 1 Farbe voll, sonst gleich große Abschnitte
@@ -2026,7 +2050,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 i';
+  const APP_VER = 'Version 2026-12-15 l';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -2179,7 +2203,9 @@ header{padding-left:12px;padding-right:12px}
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
-    $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; renderHome(); renderPend(); listen(); loadHome();
+    $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false;
+    { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
+    renderHome(); renderPend(); listen(); loadHome();
     // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
     const fixHh = () => {
       const r = document.documentElement.style, vv = window.visualViewport;
