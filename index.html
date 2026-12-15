@@ -59,6 +59,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .dock{display:flex;flex-direction:column}
 .dock #last{order:0}.dock #scanBtn{order:2;margin-top:0}
 .dock #last{margin:0 0 10px}
+.dock #dNav{order:1;margin:0 0 10px;gap:10px}
+.dock #dNav .ghost{flex:1 1 0;min-width:0;height:50px;border-radius:14px;font-size:16.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;white-space:nowrap}
 .tile.full{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .tile.note{box-shadow:0 0 0 3px var(--red) inset}
 .tile:focus-visible,.grid button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
@@ -466,6 +468,8 @@ header{padding-left:12px;padding-right:12px}
 .card .cdot{width:38px;height:38px}
 .card .code{padding-right:100px}
 .top .ghost{font-size:16px;height:46px}
+.dock #dNav .ghost{font-size:16.5px;height:50px}
+.dock #dNav .ghost[hidden]{display:none}
 .big{font-size:18px}
 .dock{padding-left:10px;padding-right:10px}
 </style>
@@ -496,11 +500,11 @@ header{padding-left:12px;padding-right:12px}
 <!-- Eine Traverse -->
 <div id="vTr" hidden>
 <section>
-<div class="top"><button type="button" class="ghost" id="dBack">‹ Traversen</button><span class="grow"></span><button type="button" class="ghost red" id="dClear" hidden>Traverse leeren …</button></div>
 <p class="dtitle" id="dTitle"></p><p class="dsub" id="dSub"></p><p class="dstale" id="dStale" hidden></p>
 <div id="dList"></div>
 </section>
 <div class="dock" id="dock">
+<div class="top" id="dNav"><button type="button" class="ghost" id="dBack"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Alle Traversen</span></button><button type="button" class="ghost red" id="dClear" hidden>Traverse leeren …</button></div>
 <button id="scanBtn" type="button">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>
 <span>Scannen</span></button>
@@ -2709,7 +2713,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q9';
+  const APP_VER = 'Version 2026-12-15 q10';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
