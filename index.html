@@ -262,7 +262,7 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 #roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
 html.ro #roHint{display:flex}
-html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
+html.ro #vMark,html.ro #gJoin,html.ro #gTip,html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
 html.ro .card .firm,html.ro .card .nt,html.ro .card .pcap,html.ro .card .cdot{cursor:default}
 html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
@@ -507,7 +507,7 @@ header{padding-left:12px;padding-right:12px}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="undoBar" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Rückgängig</button></div>
 <div id="viewer" hidden>
-<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b><button type="button" class="vb del" id="vDel">Löschen</button></div>
+<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b><button type="button" class="vb" id="vMark" title="Markieren (Kreis, Pfeil, Text)">✎ Markieren</button><button type="button" class="vb del" id="vDel">Löschen</button></div>
 <div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
 <div class="vcap"><p id="vCap"></p><button type="button" class="vb" id="vEdit">Bildtext</button></div>
 </div>
@@ -2183,10 +2183,30 @@ header{padding-left:12px;padding-right:12px}
       const v = await fetchImg(r.ref);
       const d = await dec(v.m);
       if (!$('gBody')) return;
+      gJoin = null;
       gal = { it, tr, list: (d && d.list) || [], idx: 0, full: (gal && gal.it.id === it.id) ? gal.full : {} };
       renderGal();
-      box.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i); });
+      box.addEventListener('click', galClick);
     } catch (e) { if ($('gBody')) $('gBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+  }
+  async function galClick(ev) {
+    if (gJoin) {
+      const d = ev.target.closest('[data-gp]');
+      if (d) { const i = +d.dataset.gp, k = gJoin.sel.indexOf(i); if (k >= 0) gJoin.sel.splice(k, 1); else { if (gJoin.sel.length >= 2) gJoin.sel.shift(); gJoin.sel.push(i); } gJoin.touched = false; renderGal(); return; }
+      const m = ev.target.closest('[data-jm]'); if (m) { gJoin.mode = m.dataset.jm; gJoin.touched = true; gJoinPrev(); return; }
+      if (ev.target.closest('#gJoinNo')) { if (gJoin.url) try { URL.revokeObjectURL(gJoin.url); } catch (_) {} gJoin = null; renderGal(); return; }
+      if (ev.target.closest('#gJoinOk')) {
+        if (!gJoin.file || gJoin.sel.length !== 2) return;
+        const a = gal.list[gJoin.sel[0]], b = gal.list[gJoin.sel[1]], file = gJoin.file;
+        $('gJoinOk').disabled = true; $('gJoinOk').textContent = 'Wird gespeichert …';
+        try { await uploadReplace(file, [a.pid, b.pid], [...new Set([a.cap, b.cap].filter(Boolean))].join(' / ')); gJoin = null; toast('✓ Fotos verbunden'); buzz(60); await galReload(); }
+        catch (e) { toast(errText(e), true); if ($('gJoinOk')) { $('gJoinOk').disabled = false; $('gJoinOk').textContent = 'Verbinden'; } }
+        return;
+      }
+      return;
+    }
+    if (ev.target.closest('#gJoin')) { if (devSt === 'ro') return; gJoin = { sel: gal.list.length === 2 ? [0, 1] : [], mode: 'side' }; renderGal(); return; }
+    const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i);
   }
   // Galerie wieder anzeigen (ohne neu zu laden), z. B. nach dem Schließen der Vollbild-Ansicht
   function galShow() {
@@ -2194,11 +2214,39 @@ header{padding-left:12px;padding-right:12px}
     const box = sheet(`<h3>Fotos – ${esc(gal.it.code)}</h3><p>Traverse ${gal.tr}</p><div id="gBody"></div><button type="button" class="big plain" id="shCancel">Schließen</button>`);
     $('shCancel').addEventListener('click', closeSheet);
     renderGal();
-    box.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i); });
+    box.addEventListener('click', galClick);
+  }
+  let gJoin = null;   // { sel:[i,i], mode, file, url, seq }
+  async function gJoinPrev() {
+    if (!gJoin || !$('gJoinPrev')) return;
+    const ok = gJoin.sel.length === 2;
+    $('gJoinBox').querySelectorAll('[data-jm]').forEach(b => b.classList.toggle('on', b.dataset.jm === gJoin.mode));
+    $('gJoinOk').disabled = true; $('gJoinHint').textContent = ok ? 'So wird das Bild aussehen:' : 'Zwei Fotos antippen, die verbunden werden sollen.';
+    if (!ok) { $('gJoinPrev').innerHTML = ''; return; }
+    const seq = gJoin.seq = (gJoin.seq || 0) + 1;
+    $('gJoinPrev').innerHTML = '<div class="msg">Lade Fotos und setze zusammen …</div>';
+    try {
+      const fa = await fullFile(gal.list[gJoin.sel[0]]), fb = await fullFile(gal.list[gJoin.sel[1]]);
+      if (!gJoin || gJoin.seq !== seq) return;
+      if (!gJoin.touched) { gJoin.touched = true; gJoin.mode = await autoMode(fa, fb); $('gJoinBox').querySelectorAll('[data-jm]').forEach(b => b.classList.toggle('on', b.dataset.jm === gJoin.mode)); }
+      const f = await combineFiles(fa, fb, gJoin.mode);
+      if (!gJoin || gJoin.seq !== seq) return;
+      if (gJoin.url) try { URL.revokeObjectURL(gJoin.url); } catch (_) {}
+      gJoin.file = f; gJoin.url = URL.createObjectURL(f);
+      $('gJoinPrev').innerHTML = `<img src="${gJoin.url}" alt="Vorschau">`; $('gJoinOk').disabled = false;
+    } catch (e) { if ($('gJoinPrev')) $('gJoinPrev').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
   }
   function renderGal() {
     if (!gal || !$('gBody')) return;
+    if (gJoin) {
+      $('gBody').innerHTML = '<div class="prev">' + gal.list.map((p, i) => { const n = gJoin.sel.indexOf(i); return `<div class="pick${n >= 0 ? ' on' : ''}" data-gp="${i}"><img src="${safeImg(p.th)}" alt="">${n >= 0 ? `<i class="pnum">${n + 1}</i>` : ''}</div>`; }).join('') + '</div>' +
+        `<div class="joinbox" id="gJoinBox"><p id="gJoinHint"></p><div class="seg2"><button type="button" data-jm="side">Nebeneinander</button><button type="button" data-jm="stack">Untereinander</button></div><div class="joinprev" id="gJoinPrev"></div>
+        <div class="two"><button type="button" class="big blue" id="gJoinOk" disabled>Verbinden</button><button type="button" class="big plain" id="gJoinNo">Abbrechen</button></div></div>`;
+      gJoinPrev(); return;
+    }
     $('gBody').innerHTML = gal.list.length ? '<div class="pgrid">' + gal.list.map((p, i) => `<button type="button" data-i="${i}"><img alt="" src="${safeImg(p.th)}"><div class="cap${p.cap ? '' : ' none'}">${p.cap ? esc(p.cap) : 'ohne Bildtext'}</div></button>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
+    if (gal.list.length >= 2) $('gBody').insertAdjacentHTML('beforeend', '<button type="button" class="big soft" id="gJoin" style="margin-top:10px">🔗 Zwei Fotos zu einem verbinden</button>');
+    if (gal.list.length) $('gBody').insertAdjacentHTML('beforeend', '<p class="phtip" id="gTip">Tipp: Foto antippen → „✎ Markieren“ für Kreis, Pfeil oder Text.</p>');
   }
   /* Vollbild-Ansicht mit Zoom (zwei Finger / Doppeltipp) und Wischen */
   const V = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
@@ -2216,6 +2264,31 @@ header{padding-left:12px;padding-right:12px}
     showPhoto(i);
   }
   function closeViewer() { $('viewer').hidden = true; vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
+  async function loadFull(p) {   // volles Foto vom PC (zwischengespeichert)
+    if (gal.full[p.pid]) return gal.full[p.pid];
+    const r = await call('photo1', { pid: p.pid }, 45000);
+    const v = await fetchImg(r.ref);
+    const raw = ub64u(String(v.f || '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+    const pt = await decRaw(raw);
+    return (gal.full[p.pid] = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' })));
+  }
+  const fullFile = async p => new File([await (await fetch(await loadFull(p))).blob()], 'foto.jpg', { type: 'image/jpeg' });
+  // bearbeitetes / verbundenes Foto hochladen – ersetzt die alten Fotos (am PC an derselben Stelle)
+  async function uploadReplace(file, rep, cap) {
+    const g = gal; if (!g) return false;
+    const small = await shrink(file, 3000);
+    const body = await encBytes(small);
+    const r = await request('photo', { tr: g.tr, id: g.it.id, code: g.it.code, cap: cap || '', type: 'image/jpeg', rep }, 60000, body);
+    if (!r || !r.ok) throw Object.assign(new Error((r && r.reason) || 'fehler'), { reason: (r && r.reason) || 'fehler' });
+    if (r.data) applyList(g.tr, r.data);
+    if (!(r.pv && r.pv >= '2026-12-15d')) toast('Hinweis: Das PC-Programm ist älter – die alten Fotos wurden nicht ersetzt. Bitte die neue Traversendaten.html am PC einsetzen.', true);
+    rep.forEach(pid => { const u = g.full[pid]; if (u) { try { URL.revokeObjectURL(u); } catch (_) {} delete g.full[pid]; } });
+    return true;
+  }
+  async function galReload() {   // Foto-Liste neu holen (nach Bearbeiten/Verbinden)
+    const g = gal; if (!g) return;
+    try { const r = await call('photos', { tr: g.tr, id: g.it.id }, 30000); const d = await dec((await fetchImg(r.ref)).m); if (gal === g) { g.list = (d && d.list) || []; renderGal(); } } catch (e) { toast(errText(e), true); }
+  }
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
@@ -2227,16 +2300,20 @@ header{padding-left:12px;padding-right:12px}
     if (gal.full[p.pid]) { img.src = gal.full[p.pid]; $('vLoad').textContent = ''; return; }
     img.src = safeImg(p.th); $('vLoad').textContent = 'Lade Foto in voller Größe …';
     try {
-      const r = await call('photo1', { pid: p.pid }, 45000);
-      const v = await fetchImg(r.ref);
-      const raw = ub64u(String(v.f || '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
-      const pt = await decRaw(raw);
-      const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
-      gal.full[p.pid] = url;
+      const url = await loadFull(p);
       if (gal.list[gal.idx] === p && !$('viewer').hidden) { img.src = url; $('vLoad').textContent = ''; }
     } catch (e) { if (gal.list[gal.idx] === p) $('vLoad').textContent = errText(e); }
   }
   $('vClose').addEventListener('click', () => history.back());
+  $('vMark').addEventListener('click', async () => {
+    const p = gal && gal.list[gal.idx]; if (!p) return;
+    if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
+    let f; try { $('vLoad').textContent = 'Lade Foto …'; f = await fullFile(p); $('vLoad').textContent = ''; } catch (e) { $('vLoad').textContent = errText(e); return; }
+    const r = await annotate(f, []); if (!r || !r.file) return;
+    $('vLoad').textContent = 'Wird gespeichert …';
+    try { await uploadReplace(r.file, [p.pid], p.cap); $('vLoad').textContent = ''; toast('✓ Foto markiert und gespeichert'); buzz(60); history.back(); await galReload(); }
+    catch (e) { $('vLoad').textContent = ''; toast(errText(e), true); }
+  });
   $('vPrev').addEventListener('click', () => showPhoto(gal.idx - 1));
   $('vNext').addEventListener('click', () => showPhoto(gal.idx + 1));
   $('vEdit').addEventListener('click', () => {
@@ -2465,7 +2542,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q3';
+  const APP_VER = 'Version 2026-12-15 q4';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
