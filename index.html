@@ -222,6 +222,9 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #viewer .vtop b{flex:1;font-size:16px}
 #viewer button.vb{height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:650;cursor:pointer}
 #viewer button.vb.del{background:rgba(220,38,38,.28);color:#fecaca}
+#viewer button.vb.ic{width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+#viewer .vsep{width:1px;height:26px;background:rgba(255,255,255,.22);margin:0 2px}
+#viewer .vtop b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #viewer .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
 #viewer .stage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none}
 #viewer .vload{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#cbd5e1}
@@ -262,7 +265,7 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 #roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
 html.ro #roHint{display:flex}
-html.ro #vMark,html.ro #gJoin,html.ro #gTip,html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
+html.ro #vMark,html.ro #vJoin,html.ro .vsep,html.ro #gJoin,html.ro #gTip,html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
 html.ro .card .firm,html.ro .card .nt,html.ro .card .pcap,html.ro .card .cdot{cursor:default}
 html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
@@ -507,9 +510,9 @@ header{padding-left:12px;padding-right:12px}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="undoBar" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Rückgängig</button></div>
 <div id="viewer" hidden>
-<div class="vtop"><button type="button" class="vb" id="vClose" aria-label="Schließen">✕</button><b id="vTitle"></b><button type="button" class="vb" id="vMark" title="Markieren (Kreis, Pfeil, Text)">✎ Markieren</button><button type="button" class="vb del" id="vDel">Löschen</button></div>
+<div class="vtop"><b id="vTitle"></b><button type="button" class="vb ic" id="vMark" aria-label="Markieren" title="Markieren (Kreis, Pfeil, Text)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><button type="button" class="vb ic" id="vJoin" aria-label="Mit einem anderen Foto verbinden" title="Mit einem anderen Foto verbinden"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><span class="vsep" aria-hidden="true"></span><button type="button" class="vb ic del" id="vDel" aria-label="Foto löschen" title="Foto löschen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button><button type="button" class="vb ic" id="vClose" aria-label="Schließen" title="Schließen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
-<div class="vcap"><p id="vCap"></p><button type="button" class="vb" id="vEdit">Bildtext</button></div>
+<div class="vcap"><p id="vCap"></p><button type="button" class="vb ic" id="vEdit" aria-label="Bildtext ändern" title="Bildtext ändern"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button></div>
 </div>
 
 <script>
@@ -2292,9 +2295,9 @@ header{padding-left:12px;padding-right:12px}
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
-    $('vTitle').textContent = `${gal.it.code} · Foto ${gal.idx + 1} von ${n}`;
+    $('vTitle').textContent = `${gal.it.code} · ${gal.idx + 1} / ${n}`;
     $('vCap').textContent = p.cap || 'ohne Bildtext'; $('vCap').className = p.cap ? '' : 'none';
-    $('vPrev').hidden = $('vNext').hidden = n < 2;
+    $('vPrev').hidden = $('vNext').hidden = n < 2; $('vJoin').hidden = n < 2;
     vReset();
     const img = $('vImg');
     if (gal.full[p.pid]) { img.src = gal.full[p.pid]; $('vLoad').textContent = ''; return; }
@@ -2305,6 +2308,15 @@ header{padding-left:12px;padding-right:12px}
     } catch (e) { if (gal.list[gal.idx] === p) $('vLoad').textContent = errText(e); }
   }
   $('vClose').addEventListener('click', () => history.back());
+  $('vJoin').hidden = false;
+  $('vJoin').addEventListener('click', () => {
+    if (!gal) return;
+    if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
+    if (gal.list.length < 2) { toast('Zum Verbinden braucht dieser Auftrag mindestens zwei Fotos.'); return; }
+    gJoin = { sel: gal.list.length === 2 ? [0, 1] : [gal.idx], mode: 'side' };
+    history.back();   // Vollbild schließen -> Foto-Übersicht im Verbinden-Modus
+    setTimeout(() => { if (gJoin) renderGal(); }, 60);
+  });
   $('vMark').addEventListener('click', async () => {
     const p = gal && gal.list[gal.idx]; if (!p) return;
     if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
@@ -2542,7 +2554,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q4';
+  const APP_VER = 'Version 2026-12-15 q5';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
