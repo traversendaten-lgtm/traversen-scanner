@@ -499,7 +499,7 @@ header{padding-left:12px;padding-right:12px}
   let key = null;
   const getKey = async () => key || (key = await crypto.subtle.importKey('raw', ub64u(cfg.k), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
   // Eigener Schlüssel dieses Handys (mit dem PC ausgehandelt, nicht auslesbar gespeichert). Danach wird der QR-Schlüssel nur noch zum Anmelden benutzt.
-  let dKey = null, keyAt = Date.now();
+  let dKey = null;
   const kdb = () => new Promise((res, rej) => { const q = indexedDB.open('tds_keys', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   async function kGet(id) { try { const d = await kdb(); return await new Promise(res => { const g = d.transaction('k').objectStore('k').get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch (e) { return null; } }
   async function kPut(id, v) { try { const d = await kdb(); await new Promise(res => { const t = d.transaction('k', 'readwrite'); if (v == null) t.objectStore('k').delete(id); else t.objectStore('k').put(v, id); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
@@ -546,7 +546,7 @@ header{padding-left:12px;padding-right:12px}
   if (pm) {
     try {
       const p = JSON.parse(new TextDecoder().decode(ub64u(pm[1])));
-      if (p && p.t && p.k) { const old = cfg; cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) cfg.pk = p.pk; else if (old && old.pk && old.t === p.t) cfg.pk = old.pk; ls.set(LS, cfg); }
+      if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) cfg.pk = p.pk; ls.set(LS, cfg); }
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
     try { localStorage.removeItem('tds_lock_v1'); } catch (e) {}   // neu gekoppelt: alte Sperre vergessen (der PC prüft erneut)
@@ -608,19 +608,7 @@ header{padding-left:12px;padding-right:12px}
       saveLog(); renderPend(); if (view.tr) loadTr(view.tr, true); else loadHome(true);
     }
   }
-  const kId = () => 'dev|' + DEV.id;
-  async function loadKey() {   // gespeicherten eigenen Schlüssel laden (passt er nicht zum PC des QR-Codes, wird er nicht benutzt)
-    let r = await kGet(kId());
-    if (!r) {   // aus der Vorversion übernehmen (dort unter Kennung|PC-Schlüssel gespeichert)
-      for (const old of [DEV.id + '|' + ((cfg && cfg.pk) || ''), DEV.id + '|']) {
-        const k = await kGet(old); if (k && !k.k) { r = { k, pk: (cfg && cfg.pk) || '' }; await kPut(kId(), r); await kPut(old, null); break; }
-      }
-    }
-    if (!r || !r.k) return null;
-    if (cfg && cfg.pk && r.pk && cfg.pk !== r.pk) return null;
-    if (cfg && !cfg.pk && r.pk) { cfg.pk = r.pk; ls.set(LS, cfg); }
-    return r.k;
-  }
+  const kId = () => DEV.id + '|' + ((cfg && cfg.pk) || '');
   let helloReset = false, helloP = null;
   function hello() {   // nie zwei Anmeldungen gleichzeitig (sonst zwei Schlüssel -> das Handy erschien doppelt)
     // auch über mehrere offene Fenster/Tabs hinweg nacheinander (Chrome-Tab und App vom Startbildschirm teilen sich den Speicher)
@@ -631,7 +619,7 @@ header{padding-left:12px;padding-right:12px}
     if (!cfg || !isFb()) return;
     try {
       { const d0 = ls.get(LS_DEV, null); if (d0 && d0.id && d0.id !== DEV.id) { DEV.id = d0.id; DEV.n = d0.n; } }   // anderes Fenster hat die Kennung geändert
-      if (!dKey) { const k0 = await loadKey(); if (k0) { dKey = k0; listenDev(); } }   // anderes Fenster hat den Schlüssel schon ausgehandelt
+      if (!dKey) { const k0 = await kGet(kId()); if (k0) { dKey = k0; listenDev(); } }   // anderes Fenster hat den Schlüssel schon ausgehandelt
       let eph = null; const ha = {};
       if (!dKey) { eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); ha.pub = b64u(await crypto.subtle.exportKey('raw', eph.publicKey)); }
       const r = await request('hello', ha, 15000);
@@ -643,7 +631,7 @@ header{padding-left:12px;padding-right:12px}
         const peer = await crypto.subtle.importKey('raw', ub64u(r.pk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
         const k = await crypto.subtle.deriveKey({ name: 'ECDH', public: peer }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
         if (!cfg.pk) { cfg.pk = r.pk; ls.set(LS, cfg); }
-        dKey = k; keyAt = Date.now(); await kPut(kId(), { k, pk: r.pk }); listenDev();
+        dKey = k; await kPut(kId(), k); listenDev();
       }
       keyDone();
       if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
@@ -742,12 +730,7 @@ header{padding-left:12px;padding-right:12px}
       const one = (k, v) => {
         if (!k || seen[k] || !v) return;
         if (typeof v.d === 'string' && v.d !== DEV.id) { seen[k] = 1; return; }   // für ein anderes Handy
-        if (v.x === 'nokey' && v.d === DEV.id) {   // PC kennt unseren Schlüssel nicht (mehr) – nur ganz frische Hinweise beachten (alte bleiben bis zu 3 Std. liegen)
-          seen[k] = 1;
-          const t = typeof v.ts === 'number' ? v.ts : 0;
-          if (dKey && t && Math.abs(Date.now() - t) < 90000 && t > keyAt) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); }
-          return;
-        }
+        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
         if (typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m);
       };
       if (d.path === '/') { if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
@@ -2240,7 +2223,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 r';
+  const APP_VER = 'Version 2026-12-15 q';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -2396,7 +2379,7 @@ header{padding-left:12px;padding-right:12px}
     $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false;
     { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
     renderHome(); renderPend();
-    loadKey().then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
+    kGet(kId()).then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
     // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
     const fixHh = () => {
       const r = document.documentElement.style, vv = window.visualViewport;
