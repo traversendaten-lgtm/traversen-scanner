@@ -187,23 +187,35 @@ html.dark .card .acts .act-del{background:#2e1218;border-color:#7f1d1d;color:#fc
 #sheet .seg2 button{flex:1;height:42px;border-radius:11px;border:1.5px solid rgba(127,140,170,.45);background:transparent;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
 #sheet .seg2 button.on{border-color:#2563eb;background:rgba(37,99,235,.14);color:#2563eb}
 html.dark #sheet .seg2 button.on{color:#93c5fd}
-#annot{position:fixed;inset:0;z-index:60;background:#05080d;color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+#annot{position:fixed;inset:0;z-index:60;background:#05080d;color:#fff}
 #annot[hidden]{display:none}
-#annot .atop{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
-#annot .atop b{flex:1;text-align:center;font-size:16px}
-#annot .ab{height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:0;background:#1f2a40;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer}
-#annot .ab.pri{background:#2563eb}
-#annot .acv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px}
-#annot canvas{max-width:100%;max-height:100%;touch-action:none;border-radius:6px;background:#111}
-#annot .atools{display:flex;gap:6px;justify-content:center;padding:8px 8px 4px;flex-wrap:wrap}
-#annot .atools button{width:52px;height:48px;border-radius:12px;border:2px solid transparent;background:#1f2a40;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
-#annot .atools button.on{border-color:#60a5fa;background:#24467f}
-#annot .acols{display:flex;gap:10px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 12px)}
-#annot .acols button{width:36px;height:36px;border-radius:18px;border:3px solid rgba(255,255,255,.25);cursor:pointer}
-#annot .acols button.on{border-color:#fff;transform:scale(1.12)}
-#annot .atext{display:flex;gap:8px;padding:8px 10px;background:#0f172a}
-#annot .atext[hidden]{display:none}
-#annot .atext input{flex:1;height:46px;border-radius:12px;border:1px solid #334155;background:#111827;color:#fff;font-size:17px;padding:0 12px}
+.me{display:flex;flex-direction:column;height:100%;width:100%;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.me-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
+.me-top b{flex:1;text-align:center;font-size:16px}
+.me-b{height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:0;background:#1f2a40;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer}
+.me-b.pri{background:#2563eb}
+.me-stage{flex:1;min-height:0;position:relative;overflow:hidden}
+.me-stage canvas{position:absolute;left:0;top:0;touch-action:none}
+.me-fit{position:absolute;right:10px;top:10px;height:34px;padding:0 12px;border-radius:17px;border:0;background:rgba(15,23,42,.85);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.me-fit[hidden],.me-text[hidden]{display:none}
+.me-text{display:flex;gap:8px;padding:8px 10px;background:#0f172a}
+.me-text input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid #334155;background:#111827;color:#fff;font-size:17px;padding:0 12px}
+.me-size{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 8px 2px}
+.me-lbl{font-size:13px;opacity:.7;margin-right:2px}
+.me-sz{width:52px;height:38px;border-radius:10px;border:2px solid transparent;background:#1f2a40;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.me-sz.on{border-color:#60a5fa;background:#24467f}
+.me-dot{display:block;border-radius:50%;background:#fff}
+.me-size input[type=range]{width:min(260px,50vw);accent-color:#60a5fa}
+.me-tools{display:flex;gap:6px;justify-content:center;padding:8px 8px 4px;flex-wrap:wrap}
+.me-t{width:46px;height:46px;border-radius:12px;border:2px solid transparent;background:#1f2a40;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.me-t.on{border-color:#60a5fa;background:#24467f}
+.me-t:disabled{opacity:.35;cursor:default}
+.me-del{color:#fca5a5}
+.me-sep{width:1px;height:30px;background:rgba(255,255,255,.2);margin:8px 2px}
+.me-cols{display:flex;gap:10px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 12px)}
+.me-c{width:34px;height:34px;border-radius:17px;border:3px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.me-c.on{border-color:#fff;transform:scale(1.12)}
+@media (max-width:380px){.me-t{width:42px;height:44px}.me-tools{gap:4px}}
 #sheet .prev button.ped{left:4px;right:auto;top:auto;bottom:24px;background:rgba(37,99,235,.92)}
 #sheet .prev .pmk{position:absolute;right:6px;bottom:26px;padding:2px 6px;border-radius:8px;background:rgba(220,38,38,.9);color:#fff;font-style:normal;font-weight:700;font-size:11px}
 #sheet .joinprev img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:#fff}
@@ -1197,7 +1209,7 @@ header{padding-left:12px;padding-right:12px}
   function hback() { backPending = true; skipPop++; history.back(); setTimeout(() => { if (backPending && skipPop) { skipPop = 0; backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } }, 1500); }
   window.addEventListener('popstate', () => {
     if (skipPop > 0) { skipPop--; if (!skipPop) { backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } return; }
-    if (an) { anClose(false, true); return; }   // Bild-Markieren abbrechen
+    if (an) { if (an.ed.textOpen()) { an.ed.closeText(); history.pushState({ an: 1 }, '', location.hash || '#an'); return; } anClose(false, true); return; }   // Bild-Markieren: erst Textfeld, dann Editor schließen
     if (!$('viewer').hidden) {   // Vollbild-Foto zuerst schließen – die Foto-Übersicht darunter bleibt offen
       if (!$('sheet').hidden && $('sheet').style.zIndex) { $('sheet').style.zIndex = ''; galShow(); }   // Bildtext/Löschen über dem Foto -> zurück zur Übersicht
       closeViewer(); return;
@@ -1529,120 +1541,245 @@ header{padding-left:12px;padding-right:12px}
     return new File([blob], 'verbunden.jpg', { type: 'image/jpeg' });
   }
   const autoMode = async (fa, fb) => { try { const a = await loadBmp(fa), b = await loadBmp(fb); const port = bh(a) > bw(a) && bh(b) > bw(b); try { a.close && a.close(); b.close && b.close(); } catch (e) {} return port ? 'side' : 'stack'; } catch (e) { return 'side'; } };
-  /* ---------- Bild markieren: Stift, Kreis, Pfeil, Text (vor dem Hochladen) ---------- */
-  const AN_COLS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#111111'];
-  let an = null;   // { bmp, w, h, shapes, tool, col, cur, done }
-  function anEl() {
-    let el = $('annot'); if (el) return el;
-    el = document.createElement('div'); el.id = 'annot'; el.hidden = true;
-    el.innerHTML = `<div class="atop"><button type="button" class="ab" id="anNo">Abbrechen</button><b>Markieren</b><button type="button" class="ab pri" id="anOk">Fertig</button></div>
-      <div class="acv"><canvas id="anCv"></canvas></div>
-      <div class="atext" id="anTx" hidden><input id="anTxIn" maxlength="80" placeholder="Text eingeben …" enterkeyhint="done"><button type="button" class="ab pri" id="anTxOk">OK</button></div>
-      <div class="atools">
-        <button type="button" data-tool="circle" aria-label="Kreis" title="Kreis"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg></button>
-        <button type="button" data-tool="arrow" aria-label="Pfeil" title="Pfeil"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M10 5h9v9"/></svg></button>
-        <button type="button" data-tool="pen" aria-label="Stift" title="Stift"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button>
-        <button type="button" data-tool="text" aria-label="Text" title="Text">T</button>
-        <button type="button" data-tool="undo" aria-label="Rückgängig" title="Rückgängig"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-      </div>
-      <div class="acols">${AN_COLS.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-label="Farbe"></button>`).join('')}</div>`;
-    document.body.appendChild(el);
-    const cv = el.querySelector('#anCv');
-    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * an.w, (e.clientY - r.top) / r.height * an.h]; };
-    cv.addEventListener('pointerdown', e => {
-      if (!an) return; e.preventDefault();
-      const [x, y] = pt(e);
-      if (an.tool === 'text') { an.txAt = [x, y]; $('anTx').hidden = false; const i = $('anTxIn'); i.value = ''; setTimeout(() => i.focus(), 30); return; }
-      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-      an.cur = { t: an.tool, c: an.col, p: [[x, y], [x, y]] }; anDraw();
-    });
-    cv.addEventListener('pointermove', e => {
-      if (!an || !an.cur) return; e.preventDefault();
-      const q = pt(e); if (an.cur.t === 'pen') an.cur.p.push(q); else an.cur.p[1] = q; anDraw();
-    });
-    const up = () => {
-      if (!an || !an.cur) return;
-      const c = an.cur, [a, b] = [c.p[0], c.p[c.p.length - 1]];
-      if (c.t === 'pen' ? c.p.length > 2 : Math.hypot(b[0] - a[0], b[1] - a[1]) > Math.max(an.w, an.h) / 60) an.shapes.push(c);
-      an.cur = null; anDraw();
-    };
-    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, up));
-    el.querySelector('.atools').addEventListener('click', e => {
-      const b = e.target.closest('[data-tool]'); if (!b || !an) return;
-      if (b.dataset.tool === 'undo') { an.shapes.pop(); anDraw(); return; }
-      an.tool = b.dataset.tool; $('anTx').hidden = true; anUi();
-    });
-    el.querySelector('.acols').addEventListener('click', e => { const b = e.target.closest('[data-col]'); if (!b || !an) return; an.col = b.dataset.col; anUi(); });
-    const txOk = () => { if (!an || !an.txAt) return; const v = $('anTxIn').value.trim(); if (v) an.shapes.push({ t: 'text', c: an.col, p: [an.txAt], s: v }); an.txAt = null; $('anTx').hidden = true; $('anTxIn').blur(); anDraw(); };
-    $('anTxOk').addEventListener('click', txOk);
-    $('anTxIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); txOk(); } });
-    $('anNo').addEventListener('click', () => anClose(false));
-    $('anOk').addEventListener('click', () => anClose(true));
-    return el;
-  }
-  function anUi() {
-    const el = $('annot'); if (!el || !an) return;
-    el.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === an.tool));
-    el.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col === an.col));
-  }
-  function anPaint(g, w, h, bmp, shapes) {   // Bild + Markierungen zeichnen (in Bild-Koordinaten)
-    g.drawImage(bmp, 0, 0, w, h);
-    const lw = Math.max(3, Math.max(w, h) / 140);
+  /* ================= Bild-Markieren (gemeinsam für Handy und PC) =================
+     Kreis, Pfeil, Stift, Text · Größe · Farben · Verschieben · einzeln löschen · Rückgängig · Zoom (zwei Finger / Mausrad) */
+  const ME_COLS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#111111'];
+  const ME_SIZES = [['S', 0.55], ['M', 1], ['L', 1.7]];
+  function meLw(w, h, z) { return Math.max(2, Math.max(w, h) / 140) * (z || 1); }
+  function meFs(w, h, z) { return Math.max(14, Math.max(w, h) / 22) * (z || 1); }
+  function meFont(fs) { return '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif'; }
+  function mePaint(g, w, h, bmp, shapes, opt) {
+    opt = opt || {};
+    if (bmp) g.drawImage(bmp, 0, 0, w, h);
     for (const sh of shapes) {
+      const lw = meLw(w, h, sh.z);
       g.save(); g.strokeStyle = sh.c; g.fillStyle = sh.c; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
       g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = lw * 0.8;
-      const [a, b] = [sh.p[0], sh.p[sh.p.length - 1]];
-      if (sh.t === 'pen') { g.beginPath(); g.moveTo(sh.p[0][0], sh.p[0][1]); sh.p.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); }
+      const a = sh.p[0], b = sh.p[sh.p.length - 1];
+      if (sh.t === 'pen') { g.beginPath(); g.moveTo(a[0], a[1]); sh.p.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); }
       else if (sh.t === 'circle') { g.beginPath(); g.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2 || 1, Math.abs(b[1] - a[1]) / 2 || 1, 0, 0, Math.PI * 2); g.stroke(); }
       else if (sh.t === 'arrow') {
         const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = lw * 4.5;
-        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] - hl * 0.6 * Math.cos(ang), b[1] - hl * 0.6 * Math.sin(ang)); g.stroke();
         g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - hl * Math.cos(ang - 0.45), b[1] - hl * Math.sin(ang - 0.45)); g.lineTo(b[0] - hl * Math.cos(ang + 0.45), b[1] - hl * Math.sin(ang + 0.45)); g.closePath(); g.fill();
       } else if (sh.t === 'text') {
-        const fs = Math.max(18, Math.max(w, h) / 22);
-        g.font = `800 ${fs}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`; g.textBaseline = 'middle'; g.shadowBlur = 0;
-        g.lineWidth = fs / 6; g.strokeStyle = sh.c === '#111111' ? '#ffffff' : 'rgba(0,0,0,.85)'; g.strokeText(sh.s, a[0], a[1]); g.fillText(sh.s, a[0], a[1]);
+        const fs = meFs(w, h, sh.z), txt = sh.s || (opt.editing === sh ? '' : '');
+        g.font = meFont(fs); g.textBaseline = 'middle'; g.shadowBlur = 0;
+        if (txt) { g.lineWidth = fs / 6; g.strokeStyle = sh.c === '#111111' ? '#ffffff' : 'rgba(0,0,0,.85)'; g.strokeText(txt, a[0], a[1]); g.fillText(txt, a[0], a[1]); }
+        if (opt.editing === sh) {   // Platzhalter und Schreibmarke
+          if (!txt) { g.globalAlpha = 0.55; g.font = 'italic ' + meFont(fs * 0.85); g.fillText('Text …', a[0], a[1]); g.globalAlpha = 1; g.font = meFont(fs); }
+          if (opt.caret) { const x = a[0] + (txt ? g.measureText(txt).width : 0) + fs * 0.06; g.fillRect(x, a[1] - fs * 0.5, Math.max(2, fs * 0.07), fs); }
+        }
       }
       g.restore();
     }
   }
-  function anDraw() {
-    if (!an) return;
-    const cv = $('anCv'), g = cv.getContext('2d');
-    g.clearRect(0, 0, cv.width, cv.height);
-    g.save(); g.scale(cv.width / an.w, cv.height / an.h);
-    anPaint(g, an.w, an.h, an.bmp, an.cur ? an.shapes.concat([an.cur]) : an.shapes);
-    g.restore();
+  const meMeasure = (() => { let c = null; return (sh, w, h) => { c = c || document.createElement('canvas').getContext('2d'); const fs = meFs(w, h, sh.z); c.font = meFont(fs); return { w: Math.max(c.measureText(sh.s || 'Text …').width, fs * 1.5), fs }; }; })();
+  function meBox(sh, w, h) {   // Rahmen um eine Markierung (Bild-Koordinaten)
+    if (sh.t === 'text') { const m = meMeasure(sh, w, h), a = sh.p[0]; return [a[0], a[1] - m.fs * 0.6, a[0] + m.w, a[1] + m.fs * 0.6]; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    sh.p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+    const pad = meLw(w, h, sh.z) * (sh.t === 'arrow' ? 3 : 1); return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   }
-  async function annotate(file, shapes) {   // -> Promise<{ file, shapes } | null>
-    const el = anEl();
-    const bmp = await loadBmp(file);
-    an = { bmp, w: bw(bmp), h: bh(bmp), shapes: (shapes || []).slice(), tool: 'circle', col: AN_COLS[0], cur: null };
-    const cv = $('anCv'), box = el.querySelector('.acv');
-    el.hidden = false; $('anTx').hidden = true;
-    const fit = () => {   // Anzeige-Auflösung passend zum Bildschirm
-      const r = box.getBoundingClientRect(), sc = Math.min(r.width / an.w, r.height / an.h, 1) * (window.devicePixelRatio || 1);
-      cv.width = Math.max(1, Math.round(an.w * sc)); cv.height = Math.max(1, Math.round(an.h * sc));
-      const css = Math.min(r.width / an.w, r.height / an.h); cv.style.width = Math.round(an.w * css) + 'px'; cv.style.height = Math.round(an.h * css) + 'px';
-      anDraw();
+  function meSegDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; let t = L ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+  function meHit(shapes, p, w, h, tol) {
+    for (let i = shapes.length - 1; i >= 0; i--) {
+      const sh = shapes[i], lw = meLw(w, h, sh.z), a = sh.p[0], b = sh.p[sh.p.length - 1];
+      if (sh.t === 'text') { const bx = meBox(sh, w, h); if (p[0] >= bx[0] - tol && p[0] <= bx[2] + tol && p[1] >= bx[1] - tol && p[1] <= bx[3] + tol) return i; }
+      else if (sh.t === 'circle') { const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, rx = Math.abs(b[0] - a[0]) / 2 + tol, ry = Math.abs(b[1] - a[1]) / 2 + tol; if (((p[0] - cx) / rx) ** 2 + ((p[1] - cy) / ry) ** 2 <= 1) return i; }
+      else if (sh.t === 'arrow') { if (meSegDist(p, a, b) <= tol + lw) return i; }
+      else if (sh.t === 'pen') { for (let k = 1; k < sh.p.length; k++) if (meSegDist(p, sh.p[k - 1], sh.p[k]) <= tol + lw) return i; }
+    }
+    return -1;
+  }
+  const ME_ICO = {
+    move: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
+    circle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>',
+    arrow: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M10 5h9v9"/></svg>',
+    pen: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>',
+    text: '<span style="font-weight:900;font-size:19px;font-family:Georgia,serif">T</span>',
+    undo: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+    del: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+  };
+  // Öffnet den Editor in "host" (leeres Element, füllt es). Ergebnis: { done: Promise<shapes | null>, cancel() }
+  function meOpen(host, bmp, shapes, opts) {
+    opts = opts || {};
+    const W0 = bmp.width || bmp.naturalWidth, H0 = bmp.height || bmp.naturalHeight;
+    const st = { shapes: JSON.parse(JSON.stringify(shapes || [])), tool: 'circle', col: ME_COLS[0], z: 1, sel: -1, cur: null, edit: null, hist: [], view: { s: 1, x: 0, y: 0 }, caret: true };
+    host.innerHTML = `<div class="me">
+      <div class="me-top"><button type="button" class="me-b" data-a="no">Abbrechen</button><b>${opts.title || 'Markieren'}</b><button type="button" class="me-b pri" data-a="ok">Fertig</button></div>
+      <div class="me-stage"><canvas></canvas><button type="button" class="me-fit" data-a="fit" hidden>Zoom zurück</button></div>
+      <div class="me-text" hidden><input maxlength="80" placeholder="Text eingeben …" enterkeyhint="done"><button type="button" class="me-b pri" data-a="txok">OK</button></div>
+      <div class="me-size">${opts.sizeUi === 'slider'
+        ? '<span class="me-lbl">Größe</span><i class="me-dot" style="width:6px;height:6px"></i><input type="range" min="0.4" max="2.5" step="0.05" value="1" data-a="z"><i class="me-dot" style="width:16px;height:16px"></i>'
+        : '<span class="me-lbl">Größe</span>' + ME_SIZES.map(([n, z]) => `<button type="button" class="me-sz" data-z="${z}" title="${n === 'S' ? 'dünn / klein' : n === 'M' ? 'mittel' : 'dick / groß'}"><i class="me-dot" style="width:${Math.round(5 + z * 6)}px;height:${Math.round(5 + z * 6)}px"></i></button>`).join('')}</div>
+      <div class="me-tools">${['move', 'circle', 'arrow', 'pen', 'text'].map(t => `<button type="button" class="me-t" data-t="${t}" title="${{ move: 'Auswählen / Verschieben', circle: 'Kreis', arrow: 'Pfeil', pen: 'Stift', text: 'Text' }[t]}">${ME_ICO[t]}</button>`).join('')}<span class="me-sep"></span><button type="button" class="me-t" data-a="undo" title="Rückgängig">${ME_ICO.undo}</button><button type="button" class="me-t me-del" data-a="del" title="Markierung löschen" disabled>${ME_ICO.del}</button></div>
+      <div class="me-cols">${ME_COLS.map(c => `<button type="button" class="me-c" data-c="${c}" style="background:${c}" title="Farbe"></button>`).join('')}</div>
+    </div>`;
+    const root = host.querySelector('.me'), stage = root.querySelector('.me-stage'), cv = stage.querySelector('canvas'), g = cv.getContext('2d');
+    const txBar = root.querySelector('.me-text'), txIn = txBar.querySelector('input');
+    root.__me = st;   // für Tests
+    let resolve; const done = new Promise(r => { resolve = r; });
+    let W = 1, H = 1, dpr = 1, f = 1;
+    const snap = () => { st.hist.push(JSON.stringify(st.shapes)); if (st.hist.length > 60) st.hist.shift(); };
+    const geom = () => { const s = f * st.view.s, dw = W0 * s, dh = H0 * s; return { s, ox: (W - dw) / 2 + st.view.x, oy: (H - dh) / 2 + st.view.y }; };
+    const toImg = e => { const r = cv.getBoundingClientRect(), q = geom(); return [(e.clientX - r.left - q.ox) / q.s, (e.clientY - r.top - q.oy) / q.s]; };
+    function clampView() { const s = f * st.view.s, mx = Math.max(0, (W0 * s - W) / 2), my = Math.max(0, (H0 * s - H) / 2); st.view.x = Math.max(-mx, Math.min(mx, st.view.x)); st.view.y = Math.max(-my, Math.min(my, st.view.y)); if (st.view.s <= 1.001) { st.view.s = 1; st.view.x = 0; st.view.y = 0; } }
+    function draw() {
+      clampView();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      const q = geom(); g.setTransform(dpr * q.s, 0, 0, dpr * q.s, dpr * q.ox, dpr * q.oy);
+      const list = st.cur ? st.shapes.concat([st.cur]) : st.shapes;
+      mePaint(g, W0, H0, bmp, list, { editing: st.edit, caret: st.caret });
+      if (st.sel >= 0 && st.shapes[st.sel]) {   // Auswahlrahmen
+        const bx = meBox(st.shapes[st.sel], W0, H0), u = 1 / q.s;
+        g.save(); g.setLineDash([7 * u, 5 * u]); g.lineWidth = 2 * u; g.strokeStyle = '#93c5fd'; g.strokeRect(bx[0] - 4 * u, bx[1] - 4 * u, bx[2] - bx[0] + 8 * u, bx[3] - bx[1] + 8 * u); g.restore();
+      }
+      root.querySelector('[data-a="fit"]').hidden = st.view.s <= 1.001;
+    }
+    function fit() { const r = stage.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; W = Math.max(50, r.width); H = Math.max(50, r.height); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; f = Math.min(W / W0, H / H0); draw(); }
+    function ui() {
+      root.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === st.tool));
+      root.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === st.col));
+      root.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.z - st.z) < 0.01));
+      const zr = root.querySelector('input[data-a="z"]'); if (zr && document.activeElement !== zr) zr.value = st.z;
+      root.querySelector('[data-a="del"]').disabled = st.sel < 0;
+      cv.style.cursor = st.tool === 'move' ? 'move' : st.tool === 'text' ? 'text' : 'crosshair';
+    }
+    function endText(keepSel) {   // Text fertig (leer -> weg)
+      if (!st.edit) return;
+      const i = st.shapes.indexOf(st.edit);
+      if (i >= 0 && !String(st.edit.s || '').trim()) { st.shapes.splice(i, 1); if (st.sel === i) st.sel = -1; else if (st.sel > i) st.sel--; }
+      st.edit = null; txBar.hidden = true; try { txIn.blur(); } catch (_) {}
+      if (!keepSel) st.sel = -1;
+      ui(); draw();
+    }
+    function startText(sh) { st.edit = sh; st.sel = st.shapes.indexOf(sh); txBar.hidden = false; txIn.value = sh.s || ''; try { txIn.focus({ preventScroll: true }); } catch (_) {} setTimeout(() => { if (st.edit === sh && document.activeElement !== txIn) try { txIn.focus({ preventScroll: true }); } catch (_) {} }, 60); ui(); draw(); }
+    const caretT = setInterval(() => { if (st.edit) { st.caret = !st.caret; draw(); } }, 530);
+    txIn.addEventListener('input', () => { if (st.edit) { st.edit.s = txIn.value; st.caret = true; draw(); } });
+    txIn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); endText(true); } if (e.key === 'Escape') { e.preventDefault(); endText(true); } });
+    // Zeiger: 1 Finger zeichnen / verschieben, 2 Finger zoomen
+    const ptrs = new Map(); let pinch = null, drag = null, pan = null;
+    cv.addEventListener('pointerdown', e => {
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 2 && opts.zoom !== false) {   // Zoom beginnen – angefangene Linie verwerfen
+        st.cur = null; drag = null; pan = null;
+        const [p1, p2] = [...ptrs.values()]; pinch = { d: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1, s: st.view.s, x: st.view.x, y: st.view.y, cx: (p1[0] + p2[0]) / 2, cy: (p1[1] + p2[1]) / 2 };
+        draw(); return;
+      }
+      if (ptrs.size > 1) return;
+      const p = toImg(e), tol = 18 / geom().s;
+      if (st.tool === 'text') {
+        const hi = meHit(st.shapes, p, W0, H0, tol);
+        if (hi >= 0 && st.shapes[hi].t === 'text') { if (st.edit !== st.shapes[hi]) { endText(true); snap(); startText(st.shapes[hi]); } drag = { i: hi, p0: p, orig: JSON.parse(JSON.stringify(st.shapes[hi].p)), moved: false }; return; }
+        endText(true); snap();
+        const sh = { t: 'text', c: st.col, z: st.z, p: [p], s: '' }; st.shapes.push(sh); startText(sh);
+        drag = { i: st.shapes.length - 1, p0: p, orig: [p.slice()], moved: false };
+        return;
+      }
+      endText(true);
+      if (st.tool === 'move') {
+        const hi = meHit(st.shapes, p, W0, H0, tol);
+        if (hi >= 0) { st.sel = hi; drag = { i: hi, p0: p, orig: JSON.parse(JSON.stringify(st.shapes[hi].p)), moved: false }; }
+        else { st.sel = -1; pan = { x: e.clientX, y: e.clientY, vx: st.view.x, vy: st.view.y }; }
+        ui(); draw(); return;
+      }
+      st.sel = -1; st.cur = { t: st.tool, c: st.col, z: st.z, p: [p, p] }; ui(); draw();
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && ptrs.size >= 2) {
+        const [p1, p2] = [...ptrs.values()], d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1, cx = (p1[0] + p2[0]) / 2, cy = (p1[1] + p2[1]) / 2;
+        const ns = Math.max(1, Math.min(8, pinch.s * d / pinch.d)), r = cv.getBoundingClientRect();
+        // Punkt unter den Fingern bleibt stehen
+        const mx = pinch.cx - r.left - W / 2, my = pinch.cy - r.top - H / 2, k = ns / pinch.s;
+        st.view.s = ns; st.view.x = mx - (mx - pinch.x) * k + (cx - pinch.cx); st.view.y = my - (my - pinch.y) * k + (cy - pinch.cy);
+        draw(); return;
+      }
+      if (drag) {
+        const p = toImg(e), dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1];
+        if (!drag.moved && Math.hypot(dx, dy) * geom().s < 4) return;
+        if (!drag.moved) { drag.moved = true; snap(); }
+        const sh = st.shapes[drag.i]; if (sh) { sh.p = drag.orig.map(q => [q[0] + dx, q[1] + dy]); draw(); }
+        return;
+      }
+      if (pan) { st.view.x = pan.vx + e.clientX - pan.x; st.view.y = pan.vy + e.clientY - pan.y; draw(); return; }
+      if (st.cur) { const p = toImg(e); if (st.cur.t === 'pen') st.cur.p.push(p); else st.cur.p[1] = p; draw(); }
+    });
+    const up = e => {
+      ptrs.delete(e.pointerId);
+      if (pinch) { if (ptrs.size < 2) pinch = null; return; }
+      if (drag) { drag = null; draw(); return; }
+      if (pan) { pan = null; return; }
+      if (st.cur) {
+        const c = st.cur, a = c.p[0], b = c.p[c.p.length - 1];
+        if (c.t === 'pen' ? c.p.length > 2 : Math.hypot(b[0] - a[0], b[1] - a[1]) * geom().s > 8) { snap(); st.shapes.push(c); }   // neue Farbe/Größe gilt für die nächste Markierung; ändern: ✥ antippen, Markierung wählen
+        st.cur = null; ui(); draw();
+      }
     };
-    requestAnimationFrame(fit); anUi();
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    if (opts.zoom !== false) cv.addEventListener('wheel', e => {   // Mausrad: zoomen (PC)
+      e.preventDefault(); const r = cv.getBoundingClientRect(), ns = Math.max(1, Math.min(8, st.view.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))), k = ns / st.view.s;
+      const mx = e.clientX - r.left - W / 2, my = e.clientY - r.top - H / 2;
+      st.view.x = mx - (mx - st.view.x) * k; st.view.y = my - (my - st.view.y) * k; st.view.s = ns; draw();
+    }, { passive: false });
+    function setZ(z) { st.z = z; const sh = st.sel >= 0 ? st.shapes[st.sel] : null; if (sh && sh.z !== z) { snap(); sh.z = z; } ui(); draw(); }
+    root.addEventListener('click', e => {
+      const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), z = e.target.closest('[data-z]'), a = e.target.closest('[data-a]');
+      if (t) { if (st.tool !== t.dataset.t) endText(false); st.tool = t.dataset.t; if (st.tool !== 'move' && st.tool !== 'text') st.sel = -1; ui(); draw(); return; }
+      if (c) { st.col = c.dataset.c; const sh = st.sel >= 0 ? st.shapes[st.sel] : null; if (sh && sh.c !== st.col) { snap(); sh.c = st.col; } ui(); draw(); return; }
+      if (z) { setZ(+z.dataset.z); return; }
+      if (!a) return;
+      const act = a.dataset.a;
+      if (act === 'undo') { endText(true); const h = st.hist.pop(); if (h != null) { st.shapes = JSON.parse(h); st.sel = -1; } ui(); draw(); }
+      else if (act === 'del') { if (st.sel >= 0) { snap(); const sh = st.shapes[st.sel]; if (sh === st.edit) { st.edit = null; txBar.hidden = true; } st.shapes.splice(st.sel, 1); st.sel = -1; ui(); draw(); } }
+      else if (act === 'fit') { st.view = { s: 1, x: 0, y: 0 }; draw(); }
+      else if (act === 'txok') endText(true);
+      else if (act === 'ok') finish(true);
+      else if (act === 'no') finish(false);
+    });
+    const zr = root.querySelector('input[data-a="z"]'); if (zr) { zr.addEventListener('input', () => setZ(+zr.value)); zr.addEventListener('pointerdown', () => { const sh = st.sel >= 0 ? st.shapes[st.sel] : null; if (sh) snap(); }); }
+    const onRes = () => fit(); window.addEventListener('resize', onRes);
+    let ro = null; try { ro = new ResizeObserver(() => fit()); ro.observe(stage); } catch (_) {}   // Textleiste / Tastatur: ganzes Bild bleibt sichtbar
+    let closed = false;
+    function finish(ok) {
+      if (closed) return; closed = true;
+      if (st.edit) endText(true);
+      clearInterval(caretT); window.removeEventListener('resize', onRes); try { ro && ro.disconnect(); } catch (_) {}
+      resolve(ok ? st.shapes.filter(s => s.t !== 'text' || String(s.s || '').trim()) : null);
+    }
+    requestAnimationFrame(() => { fit(); ui(); });
+    ui();
+    return { done, cancel: () => finish(false), textOpen: () => !txBar.hidden, closeText: () => endText(true) };
+  }
+  // fertiges Bild: Original + Markierungen (max. 3000 px)
+  function meRender(bmp, shapes) {
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, sc = Math.min(1, 3000 / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    const g = c.getContext('2d'); g.scale(sc, sc); mePaint(g, w, h, bmp, shapes); return c;
+  }
+
+  let an = null;   // offener Editor { ed, fromPop }
+  async function annotate(file, shapes) {   // -> Promise<{ file, shapes } | null>
+    let el = $('annot'); if (!el) { el = document.createElement('div'); el.id = 'annot'; el.hidden = true; document.body.appendChild(el); }
+    const bmp = await loadBmp(file);
+    el.hidden = false;
+    const ed = meOpen(el, bmp, shapes, { sizeUi: 'buttons', zoom: true, title: 'Markieren' });
+    const me = an = { ed, fromPop: false };
     hpush({ an: 1 }, location.hash || '#an');   // Zurück-Geste schließt den Editor
-    return new Promise(res => { an.done = res; an.fit = fit; });
-  }
-  async function anClose(save, fromPop) {
-    if (!an) return;
-    const a = an; an = null; $('annot').hidden = true; $('anTx').hidden = true;
-    if (!fromPop) hback();
-    if (!save || !a.shapes.length) { try { a.bmp.close && a.bmp.close(); } catch (_) {} a.done(save ? { file: null, shapes: [] } : null); return; }
-    const sc = Math.min(1, 3000 / Math.max(a.w, a.h)), W = Math.round(a.w * sc), H = Math.round(a.h * sc);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'); g.scale(sc, sc); anPaint(g, a.w, a.h, a.bmp, a.shapes);
-    try { a.bmp.close && a.bmp.close(); } catch (_) {}
+    const res = await ed.done;
+    el.hidden = true; el.innerHTML = '';
+    if (!me.fromPop) hback();
+    an = null;
+    if (!res) { try { bmp.close && bmp.close(); } catch (_) {} return null; }
+    if (!res.length) { try { bmp.close && bmp.close(); } catch (_) {} return { file: null, shapes: [] }; }
+    const c = meRender(bmp, res); try { bmp.close && bmp.close(); } catch (_) {}
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
-    a.done({ file: new File([blob], 'markiert.jpg', { type: 'image/jpeg' }), shapes: a.shapes });
+    return { file: new File([blob], 'markiert.jpg', { type: 'image/jpeg' }), shapes: res };
   }
-  window.addEventListener('resize', () => { if (an && an.fit) an.fit(); });
+  function anClose(save, fromPop) { if (!an) return; an.fromPop = !!fromPop; an.ed.cancel(); }
   async function shrink(file, max = 2000) {
     // auf max. 2000 px verkleinern (verbundene Bilder: 3000 px), Hochformat/Querformat richtig gedreht, JPEG
     let src;
@@ -2248,8 +2385,6 @@ header{padding-left:12px;padding-right:12px}
       gJoinPrev(); return;
     }
     $('gBody').innerHTML = gal.list.length ? '<div class="pgrid">' + gal.list.map((p, i) => `<button type="button" data-i="${i}"><img alt="" src="${safeImg(p.th)}"><div class="cap${p.cap ? '' : ' none'}">${p.cap ? esc(p.cap) : 'ohne Bildtext'}</div></button>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
-    if (gal.list.length >= 2) $('gBody').insertAdjacentHTML('beforeend', '<button type="button" class="big soft" id="gJoin" style="margin-top:10px">🔗 Zwei Fotos zu einem verbinden</button>');
-    if (gal.list.length) $('gBody').insertAdjacentHTML('beforeend', '<p class="phtip" id="gTip">Tipp: Foto antippen → „✎ Markieren“ für Kreis, Pfeil oder Text.</p>');
   }
   /* Vollbild-Ansicht mit Zoom (zwei Finger / Doppeltipp) und Wischen */
   const V = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
@@ -2554,7 +2689,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q5';
+  const APP_VER = 'Version 2026-12-15 q8';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
