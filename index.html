@@ -762,7 +762,9 @@ header{padding-left:12px;padding-right:12px}
     code = normCode(code);
     if (!code) return;
     const item = { id: uid(), code, tr, st, at: Date.now(), s: 'wait', r: '' };
+    if (offlineNow()) item.off = 1;   // PC aus: gleich als (vorläufigen) Auftrag zeigen – Notiz, Farbe, Laufzettel gehen schon
     log.unshift(item); saveLog();
+    if (item.off) refreshLocal(tr);
     showLast('wait', `${code} wird gesendet …`);
     renderPend(); if (view.tr === tr) renderList();
     await post(item);
@@ -841,18 +843,32 @@ header{padding-left:12px;padding-right:12px}
   const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, copy: 1 };
   const saveOut = () => ls.set(LS_OUTB, outbox);
   const offlineNow = () => !!cfg && isFb() && (pcState() === 'off' || !navigator.onLine);
+  const keyOf = a => a.qid != null ? 'q-' + a.qid : a.id;
   function localOp(o, tr, list) {   // eine Offline-Änderung auf die Liste einer Traverse anwenden
-    const a = o.a || {};
-    if ((o.op === 'del' || o.op === 'purge') && a.tr === tr) return list.filter(x => x.id !== a.id);
+    const a = o.a || {}, k = keyOf(a);
+    if ((o.op === 'del' || o.op === 'purge') && a.tr === tr) return list.filter(x => x.id !== k);
     if ((o.op === 'clear' || o.op === 'purgeTraverse') && a.tr === tr) return list.filter(x => x.q && x.at > o.at);
-    if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === a.id ? Object.assign({}, x, { note: a.text }) : x);
+    if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === k ? Object.assign({}, x, { note: a.text }) : x);
     if (o.op === 'setColor') return list.map(x => x.code === a.code ? Object.assign({}, x, { col: a.hex || undefined }) : x);
-    if (o.op === 'setEtk') return list.map(x => (x.id === a.id || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
+    if (o.op === 'setEtk') return list.map(x => (x.id === k || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
     if (o.op === 'copy' && a.to === tr && !list.some(x => x.id === 'q-' + o.id || (x.code === a.code && !x.q))) {
-      const src = ((lists[a.tr] && lists[a.tr].list) || []).find(x => x.id === a.id) || { code: a.code };
+      const src = ((lists[a.tr] && lists[a.tr].list) || []).find(x => x.id === k) || { code: a.code };
       return [Object.assign({}, src, { id: 'q-' + o.id, st: String(a.st), d: new Date(o.at).toISOString(), note: a.note ? src.note || '' : '', ph: 0, cap: undefined, cpid: undefined, q: 1, at: o.at })].concat(list);
     }
     return list;
+  }
+  function scanOverlay(tr, list) {
+    log.filter(it => it.off && it.tr === tr && it.s !== 'ok' && it.s !== 'no').forEach(it => {
+      if (list.some(x => x.id === 'q-' + it.id || (!x.q && x.code === it.code))) return;
+      list = [{ id: 'q-' + it.id, code: it.code, st: String(it.st), d: new Date(it.at).toISOString(), note: '', ph: 0, q: 1, at: it.at }].concat(list);
+    });
+    return list;
+  }
+  function overlayAll(tr, list) { list = scanOverlay(tr, list); outbox.forEach(o => { list = localOp(o, tr, list); }); return list; }
+  function refreshLocal(tr) {
+    const c = lists[tr], list = overlayAll(tr, (c && c.list) || []);
+    lists[tr] = { at: (c && c.at) || Date.now(), list }; saveLists(); applyList(tr, list, true);
+    if (!$('vHome').hidden) renderHome();
   }
   function applyLocal(o) {
     for (let tr = 1; tr <= 28; tr++) {
@@ -871,7 +887,9 @@ header{padding-left:12px;padding-right:12px}
     saveOut(); renderPend();
   }
   function queueOffline(op, a, label) {
-    const at = Date.now(), o = { id: uid(), op, a: Object.assign({}, a, { at }), at, label, tr: a.tr };
+    const at = Date.now(), aa = Object.assign({}, a, { at });
+    if (typeof aa.id === 'string' && aa.id.startsWith('q-')) { aa.qid = aa.id.slice(2); delete aa.id; }   // Auftrag ist selbst noch offline (gescannt/kopiert)
+    const o = { id: uid(), op, a: aa, at, label, tr: a.tr };
     outbox.push(o); saveOut(); applyLocal(o); sendOut(o); renderPend();
     toast('⏳ Offline gespeichert – wird am PC eingetragen, sobald er wieder online ist'); buzz(60);
   }
@@ -1010,7 +1028,7 @@ header{padding-left:12px;padding-right:12px}
   function applyList(tr, list, keep) {
     if (!Array.isArray(list)) return false;
     if (!keep && devSt !== 'gesperrt' && devSt !== 'freigabe') {
-      outbox.filter(o => !o.done).forEach(o => { list = localOp(o, tr, list); });   // noch nicht übertragene Offline-Änderungen darüberlegen
+      list = overlayAll(tr, list);   // noch nicht übertragene Offline-Scans und -Änderungen darüberlegen
       lists[tr] = { at: Date.now(), list }; saveLists();
     }
     if (!keep && view.tr === tr) { const el = $('dStale'); if (el) el.hidden = true; }
@@ -1046,7 +1064,7 @@ header{padding-left:12px;padding-right:12px}
   const etkMissing = x => /^(LV|FA)/i.test(x.code) && !hasEtk(x);   // Punkt am Knopf: Laufzettel/Etikett noch nicht fotografiert
   function renderList() {
     const tr = view.tr; if (!tr) return;
-    const pend = log.filter(x => x.tr === tr && x.s === 'wait');
+    const pend = log.filter(x => x.tr === tr && x.s === 'wait' && !(x.off && view.list && view.list.some(y => y.id === 'q-' + x.id)));
     if (view.list) {
       const n = view.list.length;
       $('dSub').textContent = n ? `${n} ${n > 1 ? 'Aufträge' : 'Auftrag'}${view.st ? ' · Hub & Senkstation ' + view.st : ''}` : 'Leer';
@@ -1170,7 +1188,7 @@ header{padding-left:12px;padding-right:12px}
     if (cpFired && b.closest('.nt, .pcap, .gal')) { cpFired = false; e.preventDefault(); return; }   // lange gedrückt: kein normaler Klick
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (devSt === 'ro' && b.dataset.act !== 'gal') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
-    if (String(it.id).startsWith('q-')) { toast('Wartet auf den PC – danach änderbar.'); return; }
+    if (String(it.id).startsWith('q-') && (b.dataset.act === 'photo' || b.dataset.act === 'gal')) { toast('Fotos gehen erst, wenn der PC den Auftrag übernommen hat.'); return; }
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'copy') copySheet(it);
@@ -2144,7 +2162,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 n';
+  const APP_VER = 'Version 2026-12-15 o';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
