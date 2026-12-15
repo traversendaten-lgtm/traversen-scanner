@@ -1017,7 +1017,7 @@ header{padding-left:12px;padding-right:12px}
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'copy') copySheet(it);
-    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') etkSheet(it);   // nur das Fenster öffnen (Kamera über „Laufzettel fotografieren“ bzw. im Fenster) else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);
+    else if (b.dataset.act === 'note') noteSheet(it); else if (b.dataset.act === 'etk') etkSheet(it); else if (b.dataset.act === 'photo') photoSheet(it); else if (b.dataset.act === 'gal') galSheet(it); else delSheet(it);   // Laufzettel: nur das Fenster öffnen (keine Kamera direkt)
   });
   $('dList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   $('dClear').addEventListener('click', () => clearSheet(view.tr));
@@ -1985,7 +1985,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 f';
+  const APP_VER = 'Version 2026-12-15 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
