@@ -958,6 +958,15 @@ header{padding-left:12px;padding-right:12px}
   async function sendScan(code, tr, st) {
     code = normCode(code);
     if (!code) return;
+    // Schon auf dieser Traverse (oder wartet schon auf den PC)? -> sofort melden, nicht senden
+    const key = code.toUpperCase(), same = x => normCode(x.code).toUpperCase() === key;
+    const cur = view.tr === tr && view.list ? view.list : ((lists[tr] && lists[tr].list) || []);
+    if (cur.some(same) || log.some(x => x.tr === tr && x.s === 'wait' && same(x))) {
+      buzz([120, 80, 120]);
+      if (view.tr === tr) { showLast('no', `${code}: ${REASON.doppelt}`); view.hlCode = code; renderList(); }
+      else toast(`${code}: ${REASON.doppelt}`, true);
+      return;
+    }
     const item = { id: uid(), code, tr, st, at: Date.now(), s: 'wait', r: '' };
     if (offlineNow()) item.off = 1;   // PC aus: gleich als (vorläufigen) Auftrag zeigen – Notiz, Farbe, Laufzettel gehen schon
     log.unshift(item); saveLog();
@@ -2792,7 +2801,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 h';
+  const APP_VER = 'Version 2026-12-16 i';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
