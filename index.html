@@ -112,7 +112,8 @@ html.dark .dstale{color:#fbbf24}
 #last{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:650}
 #last .lastEtk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:12px;border:1.5px solid rgba(29,91,214,.55);background:rgba(29,91,214,.10);color:#1d4fa8;font-size:17px;font-weight:700;cursor:pointer}
 html.dark #last .lastEtk{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.6);color:#bfdbfe}
-#last.show{display:block}#last.ok{background:#ecfdf3;color:var(--green)}#last.no{background:#fef2f2;color:var(--red)}#last.wait{background:#fffbeb;color:#92400e}
+#last.show{display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}#last .ltx{flex:1;min-width:0;overflow-wrap:anywhere}#last .lx{flex:0 0 auto;width:34px;height:34px;border-radius:17px;border:0;background:rgba(0,0,0,.07);color:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}html.dark #last .lx{background:rgba(255,255,255,.1)}#last .lbar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:lbar 4s linear forwards}@keyframes lbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.card.isnew{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);background:rgba(34,197,94,.06);transition:box-shadow .3s,border-color .3s,background .3s}.card .newb{display:inline-block;vertical-align:middle;margin-left:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;letter-spacing:.3px;border-radius:9px;padding:3px 8px}#last.ok{background:#ecfdf3;color:var(--green)}#last.no{background:#fef2f2;color:var(--red)}#last.wait{background:#fffbeb;color:#92400e}
 .card{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
 .card.pend{border-style:dashed;background:#fffbeb}
 .card .code{font-size:19px;font-weight:800;overflow-wrap:anywhere}
@@ -651,7 +652,16 @@ header{padding-left:12px;padding-right:12px}
   /* ---------- Meldungen ---------- */
   let toastT = 0;
   function toast(text, bad) { const t = $('toast'); t.textContent = text; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, bad ? 5000 : 2600); }
-  function showLast(kind, text) { const el = $('last'); if (!kind) { el.className = ''; el.textContent = ''; return; } el.className = 'show ' + kind; el.textContent = (kind === 'ok' ? '✓ ' : kind === 'no' ? '✗ ' : '') + text; }
+  let lastT = null;
+  function showLast(kind, text) {   // Meldung über „Scannen“: ✓ / ✗ verschwinden nach 4 s von selbst (oder ✕), „wird gesendet …“ bleibt
+    const el = $('last'); clearTimeout(lastT); lastT = null;
+    if (!kind) { el.className = ''; el.textContent = ''; return; }
+    el.className = 'show ' + kind;
+    el.innerHTML = '<span class="ltx"></span>' + (kind !== 'wait' ? '<button type="button" class="lx" aria-label="Schließen" title="Schließen">✕</button><i class="lbar"></i>' : '');
+    el.querySelector('.ltx').textContent = (kind === 'ok' ? '✓ ' : kind === 'no' ? '✗ ' : '') + text;
+    if (kind !== 'wait') lastT = setTimeout(() => showLast(null), 4000);
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#last .lx')) showLast(null); });
   const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
   const ERR = {
     nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Handy-Scanner → Handys → Freigeben).',
@@ -970,6 +980,10 @@ header{padding-left:12px;padding-right:12px}
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
+      if (a.ok) {   // neue Karte 4 s grün mit „NEU“
+        view.newKeep = { code: it.code, until: Date.now() + 4000 };
+        setTimeout(() => { if (view.newKeep && Date.now() >= view.newKeep.until - 50) view.newKeep = null; document.querySelectorAll('#dList .card.isnew').forEach(c => { c.classList.remove('isnew'); const b = c.querySelector('.newb'); if (b) b.remove(); }); }, 4050);
+      }
       // (Knopf „Laufzettel/Etikett fotografieren“ nach dem Scan entfernt – nicht gebraucht; Foto weiter über den Knopf an der Karte)
       if (Date.now() - it.at < 120000) buzz(a.ok ? 60 : [120, 80, 120]);
       if (!applyList(it.tr, a.l) && a.ok) loadTr(it.tr, true);
@@ -1272,7 +1286,12 @@ header{padding-left:12px;padding-right:12px}
       const it = view.hl ? (view.list || []).find(x => String(x.id) === String(view.hl)) : (view.list || []).find(x => normCode(x.code).toUpperCase() === normCode(view.hlCode).toUpperCase());
       if (it) { view.hl = null; view.hlCode = null; view.hlKeep = { id: it.id, until: Date.now() + 2600 }; const c = cardOf(it.id); if (c) setTimeout(() => c.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }
     }
-    if (view.hlKeep && Date.now() < view.hlKeep.until) { const c = cardOf(view.hlKeep.id); if (c) c.classList.add('hl'); }   // bleibt auch, wenn die Liste kurz danach neu gezeichnet wird
+    if (view.hlKeep && Date.now() < view.hlKeep.until) { const c = cardOf(view.hlKeep.id); if (c) c.classList.add('hl'); }
+    if (view.newKeep && Date.now() < view.newKeep.until) {   // gerade gescannter Auftrag (neueste Karte mit dieser Nummer)
+      const nk = view.newKeep, nx = (view.list || []).filter(x => normCode(x.code).toUpperCase() === normCode(nk.code).toUpperCase()).sort((x, y) => new Date(y.d) - new Date(x.d))[0];
+      const c = nx && cardOf(nx.id);
+      if (c && !c.classList.contains('isnew')) { c.classList.add('isnew'); const cd = c.querySelector('.code'); if (cd) cd.insertAdjacentHTML('beforeend', '<span class="newb">NEU</span>'); if (!nk.scrolled) { nk.scrolled = true; setTimeout(() => c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); } }
+    }   // bleibt auch, wenn die Liste kurz danach neu gezeichnet wird
   }
   $('dBack').addEventListener('click', () => history.back());
   /* Zurück-Taste / Wisch-Geste des Handys: jedes offene Fenster hat einen eigenen Eintrag im Verlauf.
@@ -2761,7 +2780,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 d';
+  const APP_VER = 'Version 2026-12-16 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
