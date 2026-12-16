@@ -970,7 +970,7 @@ header{padding-left:12px;padding-right:12px}
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
-      if (a.ok && /^(LV|FA)/i.test(it.code)) lastEtkBtn(it.code, it.tr);
+      // (Knopf „Laufzettel/Etikett fotografieren“ nach dem Scan entfernt – nicht gebraucht; Foto weiter über den Knopf an der Karte)
       if (Date.now() - it.at < 120000) buzz(a.ok ? 60 : [120, 80, 120]);
       if (!applyList(it.tr, a.l) && a.ok) loadTr(it.tr, true);
     } else { applyList(it.tr, a.l); if (!$('vHome').hidden) renderHome(); }
@@ -2761,7 +2761,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 c';
+  const APP_VER = 'Version 2026-12-16 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
