@@ -555,6 +555,51 @@ header{padding-left:12px;padding-right:12px}
   async function kGet(id) { try { const d = await kdb(); return await new Promise(res => { const g = d.transaction('k').objectStore('k').get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch (e) { return null; } }
   async function kPut(id, v) { try { const d = await kdb(); await new Promise(res => { const t = d.transaction('k', 'readwrite'); if (v == null) t.objectStore('k').delete(id); else t.objectStore('k').put(v, id); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
   const wKey = async () => dKey || await getKey();
+  // Foto-Zwischenspeicher (spart Firebase-Datenvolumen): Vorschaubilder und zuletzt angesehene Fotos bleiben auf dem Handy
+  const PIC_TH = 800, PIC_FULL = 40, LS_PICMAP = 'tds_picmap';
+  let picDbP = null;
+  const picDb = () => picDbP || (picDbP = new Promise((res, rej) => { const q = indexedDB.open('tds_pic', 1); q.onupgradeneeded = () => { q.result.createObjectStore('th'); q.result.createObjectStore('full'); }; q.onsuccess = () => res(q.result); q.onerror = () => { picDbP = null; rej(q.error); }; }));
+  async function picGet(st, id) { try { const d = await picDb(); return await new Promise(res => { const g = d.transaction(st).objectStore(st).get(String(id)); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch (e) { return null; } }
+  async function picPut(st, id, v) { try { const d = await picDb(); await new Promise(res => { const t = d.transaction(st, 'readwrite'); t.objectStore(st).put(Object.assign({}, v, { t: Date.now() }), String(id)); t.oncomplete = res; t.onerror = res; t.onabort = res; }); picTrim(st); } catch (e) {} }
+  const trimT = {};
+  function picTrim(st) {   // älteste Einträge entfernen, wenn zu viele
+    clearTimeout(trimT[st]);
+    trimT[st] = setTimeout(async () => {
+      try {
+        const d = await picDb(), max = st === 'th' ? PIC_TH : PIC_FULL;
+        const all = await new Promise(res => { const out = [], c = d.transaction(st).objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, (cur.value && cur.value.t) || 0]); cur.continue(); } else res(out); }; c.onerror = () => res(out); });
+        if (all.length <= max) return;
+        all.sort((a, b) => a[1] - b[1]);
+        const t = d.transaction(st, 'readwrite'); all.slice(0, all.length - max).forEach(([k]) => t.objectStore(st).delete(k));
+      } catch (e) {}
+    }, 1500);
+  }
+  function picWipe() {   // beim Sperren: zwischengespeicherte Fotos löschen
+    const p = picDbP; picDbP = null;
+    const del = () => { try { indexedDB.deleteDatabase('tds_pic'); } catch (e) {} };
+    if (p) p.then(d => { try { d.close(); } catch (e) {} del(); }, del); else del();
+    try { localStorage.removeItem(LS_PICMAP); } catch (e) {}
+  }
+  // Foto-Liste eines Auftrags: bekannte Vorschaubilder kommen aus dem Speicher, nur neue werden vom PC geladen
+  async function photoList(tr, it, noCache) {
+    let map = {}; try { map = JSON.parse(localStorage.getItem(LS_PICMAP) || '{}') || {}; } catch (e) {}
+    const have = [], cached = {};
+    if (!noCache) for (const pid of (Array.isArray(map[it.id]) ? map[it.id] : [])) { const c = await picGet('th', pid); if (c && c.d) { cached[pid] = c.d; have.push(pid); } }
+    const r = await call('photos', have.length ? { tr, id: it.id, have } : { tr, id: it.id }, 30000);
+    const v = await fetchImg(r.ref), d = await dec(v.m);
+    const list = (d && d.list) || [];
+    let miss = false;
+    for (const p of list) {
+      if (p.th) { if (!cached[p.pid]) picPut('th', p.pid, { d: p.th }); }
+      else if (p.c) { if (cached[p.pid]) p.th = cached[p.pid]; else miss = true; }
+      delete p.c;
+    }
+    if (miss && !noCache) return photoList(tr, it, true);
+    delete map[it.id]; map[it.id] = list.map(p => p.pid);
+    const ks = Object.keys(map); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete map[k]);
+    try { localStorage.setItem(LS_PICMAP, JSON.stringify(map)); } catch (e) {}
+    return list;
+  }
   let keyWait = [], keyTried = false;   // Anfragen warten, bis der eigene Schlüssel ausgehandelt ist (sonst gingen Daten mit dem QR-Schlüssel)
   const keyDone = () => { keyTried = true; const w = keyWait; keyWait = []; w.forEach(f => f()); };
   const keyReady = () => (dKey || keyTried || !cfg || cfg.v !== 'fb') ? Promise.resolve() : new Promise(res => { keyWait.push(res); setTimeout(res, 12000); });
@@ -642,6 +687,7 @@ header{padding-left:12px;padding-right:12px}
       $('lockScr').hidden = false; ls.set(LS_LOCK, st);
       try { stopCam(); } catch (e) {}
       try { if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
+      try { picWipe(); } catch (e) {}
       try { lists = {}; localStorage.removeItem('tds_lists_v1'); localStorage.removeItem('tds_allAt'); allAt = 0; outbox = []; localStorage.removeItem('tds_outbox_v1'); } catch (e) {}
       try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
     } else if (was === 'gesperrt' || was === 'freigabe') {
@@ -1295,9 +1341,7 @@ header{padding-left:12px;padding-right:12px}
       list = list.filter(x => x !== p); if (r && r.data) applyList(tr, r.data); return r;
     };
     try {
-      const r = await call('photos', { tr, id: it.id }, 30000);
-      const v = await fetchImg(r.ref), d = await dec(v.m);
-      list = (d && d.list) || []; draw();
+      list = await photoList(tr, it); draw();
     } catch (e) { if ($('dpBody')) $('dpBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
     box.addEventListener('click', async ev => {
       const b = ev.target.closest('[data-dp]'); if (!b) return;
@@ -2217,7 +2261,6 @@ header{padding-left:12px;padding-right:12px}
       <div class="two"><button type="button" class="big blue" id="phCam">Foto aufnehmen</button><button type="button" class="big soft" id="phGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="inCam" hidden><input type="file" accept="image/*" multiple id="inGal" hidden>
       <div class="prev" id="phPrev"></div>
-      <p class="phtip" id="phTip" hidden>Tipp: ✎ antippen – Kreis, Pfeil oder Text ins Bild.</p>
       <button type="button" class="big soft" id="phJoin" hidden>🔗 Zwei Bilder zu einem verbinden</button>
       <div id="phJoinBox" class="joinbox" hidden>
         <p id="phJoinHint">Zwei Bilder antippen, die verbunden werden sollen.</p>
@@ -2236,7 +2279,6 @@ header{padding-left:12px;padding-right:12px}
       }).join('');
       const up = $('phUp'); up.disabled = !files.length || files.some(f => f.busy) || !!join; up.textContent = files.length ? `Hochladen (${files.length})` : 'Hochladen';
       $('phJoin').hidden = !!join || files.length < 2 || files.some(f => f.busy);
-      $('phTip').hidden = !!join || !files.length || files.some(f => f.busy);
       $('phJoinBox').hidden = !join;
     };
     const joinPreview = async () => {
@@ -2343,12 +2385,10 @@ header{padding-left:12px;padding-right:12px}
       <button type="button" class="big plain" id="shCancel">Schließen</button>`);
     $('shCancel').addEventListener('click', closeSheet);
     try {
-      const r = await call('photos', { tr, id: it.id }, 30000);
-      const v = await fetchImg(r.ref);
-      const d = await dec(v.m);
+      const lst = await photoList(tr, it);
       if (!$('gBody')) return;
       gJoin = null;
-      gal = { it, tr, list: (d && d.list) || [], idx: 0, full: (gal && gal.it.id === it.id) ? gal.full : {} };
+      gal = { it, tr, list: lst, idx: 0, full: (gal && gal.it.id === it.id) ? gal.full : {} };
       renderGal();
       box.addEventListener('click', galClick);
     } catch (e) { if ($('gBody')) $('gBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
@@ -2427,12 +2467,17 @@ header{padding-left:12px;padding-right:12px}
   }
   function closeViewer() { $('viewer').hidden = true; vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
   async function loadFull(p) {   // volles Foto vom PC (zwischengespeichert)
-    if (gal.full[p.pid]) return gal.full[p.pid];
+    const g = gal;
+    if (g.full[p.pid]) return g.full[p.pid];
+    const c = await picGet('full', p.pid);   // schon einmal angesehen -> vom Handy, ohne Download
+    if (c && c.b instanceof Blob && c.b.size) { picPut('full', p.pid, { b: c.b }); return (g.full[p.pid] = URL.createObjectURL(c.b)); }
     const r = await call('photo1', { pid: p.pid }, 45000);
     const v = await fetchImg(r.ref);
     const raw = ub64u(String(v.f || '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
     const pt = await decRaw(raw);
-    return (gal.full[p.pid] = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' })));
+    const blob = new Blob([pt], { type: 'image/jpeg' });
+    picPut('full', p.pid, { b: blob });
+    return (g.full[p.pid] = URL.createObjectURL(blob));
   }
   const fullFile = async p => new File([await (await fetch(await loadFull(p))).blob()], 'foto.jpg', { type: 'image/jpeg' });
   // bearbeitetes / verbundenes Foto hochladen – ersetzt die alten Fotos (am PC an derselben Stelle)
@@ -2449,7 +2494,7 @@ header{padding-left:12px;padding-right:12px}
   }
   async function galReload() {   // Foto-Liste neu holen (nach Bearbeiten/Verbinden)
     const g = gal; if (!g) return;
-    try { const r = await call('photos', { tr: g.tr, id: g.it.id }, 30000); const d = await dec((await fetchImg(r.ref)).m); if (gal === g) { g.list = (d && d.list) || []; renderGal(); } } catch (e) { toast(errText(e), true); }
+    try { const lst = await photoList(g.tr, g.it); if (gal === g) { g.list = lst; renderGal(); } } catch (e) { toast(errText(e), true); }
   }
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
@@ -2713,7 +2758,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-15 q10';
+  const APP_VER = 'Version 2026-12-16 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
