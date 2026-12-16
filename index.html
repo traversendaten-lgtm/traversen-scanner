@@ -981,7 +981,7 @@ header{padding-left:12px;padding-right:12px}
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
-      if (a.ok) {   // neue Karte 4 s grün mit „NEU“
+      if (a.ok) {   // neue Karte 4 s grün umrandet
         view.newKeep = { code: it.code, until: Date.now() + 4000 };
         setTimeout(() => { if (view.newKeep && Date.now() >= view.newKeep.until - 50) view.newKeep = null; document.querySelectorAll('#dList .card.isnew').forEach(c => { c.classList.remove('isnew'); const b = c.querySelector('.newb'); if (b) b.remove(); }); }, 4050);
       }
@@ -1291,7 +1291,7 @@ header{padding-left:12px;padding-right:12px}
     if (view.newKeep && Date.now() < view.newKeep.until) {   // gerade gescannter Auftrag (neueste Karte mit dieser Nummer)
       const nk = view.newKeep, nx = (view.list || []).filter(x => normCode(x.code).toUpperCase() === normCode(nk.code).toUpperCase()).sort((x, y) => new Date(y.d) - new Date(x.d))[0];
       const c = nx && cardOf(nx.id);
-      if (c && !c.classList.contains('isnew')) { c.classList.add('isnew'); const cd = c.querySelector('.code'); if (cd) cd.insertAdjacentHTML('beforeend', '<span class="newb">NEU</span>'); if (!nk.scrolled) { nk.scrolled = true; setTimeout(() => c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); } }
+      if (c && !c.classList.contains('isnew')) { c.classList.add('isnew'); if (!nk.scrolled) { nk.scrolled = true; setTimeout(() => c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); } }
     }   // bleibt auch, wenn die Liste kurz danach neu gezeichnet wird
   }
   $('dBack').addEventListener('click', () => history.back());
@@ -2782,7 +2782,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 f';
+  const APP_VER = 'Version 2026-12-16 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
