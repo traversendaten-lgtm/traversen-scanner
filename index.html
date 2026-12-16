@@ -112,7 +112,7 @@ html.dark .dstale{color:#fbbf24}
 #last{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:650}
 #last .lastEtk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:12px;border:1.5px solid rgba(29,91,214,.55);background:rgba(29,91,214,.10);color:#1d4fa8;font-size:17px;font-weight:700;cursor:pointer}
 html.dark #last .lastEtk{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.6);color:#bfdbfe}
-#last.del{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}html.dark #last.del{background:#1e293b;color:#cbd5e1;border-color:#334155}#last.info{background:#fffbeb;color:#92400e}html.dark #last.info{background:#3a2a0c;color:#fcd34d}#last .lic{flex:0 0 auto}
+#last.del{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}html.dark #last.del{background:#1e293b;color:#cbd5e1;border-color:#334155}#last.info{background:#fffbeb;color:#92400e}html.dark #last.info{background:#3a2a0c;color:#fcd34d}#last .lic{flex:0 0 auto}#last .lund{flex:0 0 auto;height:34px;padding:0 12px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:14.5px;font-weight:800;cursor:pointer}#last .lund:disabled{opacity:.6}
 #last.show{display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}#last .ltx{flex:1;min-width:0;overflow-wrap:anywhere}#last .lx{flex:0 0 auto;width:34px;height:34px;border-radius:17px;border:0;background:rgba(0,0,0,.07);color:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}html.dark #last .lx{background:rgba(255,255,255,.1)}#last .lbar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:lbar 4s linear forwards}@keyframes lbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .card.isnew{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);background:rgba(34,197,94,.06);transition:box-shadow .3s,border-color .3s,background .3s}.card .newb{display:inline-block;vertical-align:middle;margin-left:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;letter-spacing:.3px;border-radius:9px;padding:3px 8px}#last.ok{background:#ecfdf3;color:var(--green)}#last.no{background:#fef2f2;color:var(--red)}#last.wait{background:#fffbeb;color:#92400e}
 .card{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
@@ -664,15 +664,30 @@ header{padding-left:12px;padding-right:12px}
   }
   function toastOld(text, bad) { const t = $('toast'); t.textContent = text; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, bad ? 5000 : 2600); }
   let lastT = null;
-  function showLast(kind, text) {   // Meldung über „Scannen“: ✓ / ✗ verschwinden nach 4 s von selbst (oder ✕), „wird gesendet …“ bleibt
+  function showLast(kind, text, undoTr) {   // Meldung über „Scannen“: ✓ / ✗ verschwinden nach 4 s von selbst (oder ✕), „wird gesendet …“ bleibt
     const el = $('last'); clearTimeout(lastT); lastT = null;
-    if (!kind) { el.className = ''; el.textContent = ''; return; }
-    el.className = 'show ' + kind;
-    el.innerHTML = (kind === 'del' ? '<svg class="lic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>' : '') + '<span class="ltx"></span>' + (kind !== 'wait' ? '<button type="button" class="lx" aria-label="Schließen" title="Schließen">✕</button><i class="lbar"></i>' : '');
+    if (!kind) { el.className = ''; el.textContent = ''; delete el.dataset.utr; return; }
+    el.className = 'show ' + kind + (undoTr ? ' hasundo' : '');
+    if (undoTr) el.dataset.utr = undoTr; else delete el.dataset.utr;
+    el.innerHTML = (kind === 'del' ? '<svg class="lic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>' : '') + '<span class="ltx"></span>' + (undoTr ? '<button type="button" class="lund">Rückgängig</button>' : '') + (kind !== 'wait' ? '<button type="button" class="lx" aria-label="Schließen" title="Schließen">✕</button><i class="lbar"></i>' : '');
     el.querySelector('.ltx').textContent = (kind === 'ok' ? '✓ ' : kind === 'no' ? '✗ ' : '') + text;
-    if (kind !== 'wait') lastT = setTimeout(() => showLast(null), 4000);
+    if (kind !== 'wait') lastT = setTimeout(() => showLast(null), undoTr ? 6000 : 4000);   // mit „Rückgängig“ etwas länger
+    if (undoTr) { const b = el.querySelector('.lbar'); if (b) b.style.animationDuration = '6s'; }
   }
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#last .lx')) showLast(null); });
+  async function lastUndo(btn) {   // gerade Gelöschtes wiederherstellen (am PC gespeicherte Löschung der Traverse)
+    const el = $('last'), [trS, kind] = String(el.dataset.utr || '').split(':'), tr = +trS; if (!tr) return;
+    clearTimeout(lastT); lastT = null; const bar = el.querySelector('.lbar'); if (bar) bar.remove();
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await call('undoList', {}, 20000);
+      const it = (r.data || []).filter(x => +x.tr === tr && (!kind || x.kind === kind) && (x.age || 0) < 2 * 60000).sort((x, y) => (x.age || 0) - (y.age || 0))[0];
+      if (!it) throw new Error('abgelaufen');
+      await call('undo', { id: it.id, tr }, 25000);
+      buzz(60); showLast('ok', 'Wiederhergestellt');
+      if (view.tr === tr) loadTr(tr, true);
+    } catch (e) { buzz([120, 80, 120]); showLast('no', 'Rückgängig nicht möglich: ' + errText(e)); }
+  }
+  document.addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#last .lx')) showLast(null); const u = e.target.closest('#last .lund'); if (u && !u.disabled) lastUndo(u); });
   const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
   const ERR = {
     nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Handy-Scanner → Handys → Freigeben).',
@@ -1462,13 +1477,14 @@ header{padding-left:12px;padding-right:12px}
     box.querySelector('#hf').addEventListener('submit', e => { e.preventDefault(); const v = $('hIn').value.trim(); if (!v) return; closeSheet(); stopCam(); sendScan(v, tr, st); });
     $('shCancel').addEventListener('click', closeSheet);
   }
+  const UNDO_OPS = { del: 'del', clear: 'clear' };   // endgültig gelöscht (purge) ist am PC nicht wiederherstellbar
   async function run(op, a, okText, btn) {
     if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code ? ' – ' + a.code : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
     if (btn) btn.textContent = 'Wird ausgeführt …';
     let r = null;
-    try { r = await call(op, a, 25000); closeSheet(); toast('✓ ' + okText); buzz(60); }
+    try { r = await call(op, a, 25000); closeSheet(); if (UNDO_OPS[op] && !$('vTr').hidden && devSt !== 'ro') showLast('del', okText, Number(a.tr) + ':' + UNDO_OPS[op]); else toast('✓ ' + okText); buzz(60); }
     catch (e) { closeSheet(); toast(errText(e), true); buzz([120, 80, 120]); }
     if (view.tr && !(r && applyList(a.tr, r.data))) loadTr(view.tr, true);
     if (r && /^(del|purge|clear|purgeTraverse)$/.test(op)) loadUndo(true);
@@ -2801,7 +2817,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 i';
+  const APP_VER = 'Version 2026-12-16 j';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
