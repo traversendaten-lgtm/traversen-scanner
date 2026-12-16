@@ -1082,12 +1082,15 @@ header{padding-left:12px;padding-right:12px}
     if (r && r.data && o.tr) applyList(o.tr, r.data);
     return true;
   }
+  let staleT = null;
   function showStale(tr, failed) {
     const el = $('dStale'); if (!el) return;
+    clearTimeout(staleT); staleT = null;
     const c = lists[tr];
     if (!c || view.tr !== tr) { el.hidden = true; return; }
-    el.hidden = false;
-    el.textContent = failed ? `PC nicht erreichbar – letzter Stand vom ${hm2(c.at)}` : `Letzter Stand vom ${hm2(c.at)} – wird aktualisiert …`;
+    const put = () => { if (view.tr !== tr || !lists[tr]) return; el.hidden = false; el.textContent = failed ? `PC nicht erreichbar – letzter Stand vom ${hm2(lists[tr].at)}` : `Letzter Stand vom ${hm2(lists[tr].at)} – wird aktualisiert …`; };
+    if (failed) put();
+    else staleT = setTimeout(put, 2000);   // nur zeigen, wenn das Laden länger dauert – sonst blitzt der Hinweis kurz auf
   }
   const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
   const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
@@ -1209,7 +1212,7 @@ header{padding-left:12px;padding-right:12px}
       list = overlayAll(tr, list);   // noch nicht übertragene Offline-Scans und -Änderungen darüberlegen
       lists[tr] = { at: Date.now(), list }; saveLists();
     }
-    if (!keep && view.tr === tr) { const el = $('dStale'); if (el) el.hidden = true; }
+    if (!keep && view.tr === tr) { clearTimeout(staleT); staleT = null; const el = $('dStale'); if (el) el.hidden = true; }
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
@@ -2758,7 +2761,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 a';
+  const APP_VER = 'Version 2026-12-16 c';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
