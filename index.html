@@ -1145,7 +1145,7 @@ header{padding-left:12px;padding-right:12px}
     else staleT = setTimeout(put, 2000);   // nur zeigen, wenn das Laden länger dauert – sonst blitzt der Hinweis kurz auf
   }
   const PALETTE_SVG = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.5" cy="7.3" r="1"/><circle cx="17" cy="11" r="1"/></svg>';
-  const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
+  const PAL = [['#b3001b', 'Rot'], ['#28a745', 'Grün'], ['#ffa31a', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
   const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
   // Farbbalken wie auf der Traversen-Taste im PC-Programm: 1 Farbe voll, sonst gleich große Abschnitte
   const barBg = cols => { const c = cols.map(h => okHex(h) || 'transparent'), n = c.length; return n === 1 ? c[0] : `linear-gradient(to right, ${c.map((h, i) => `${h} ${(i * 100 / n).toFixed(2)}% ${((i + 1) * 100 / n).toFixed(2)}%`).join(', ')})`; };
@@ -2821,7 +2821,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 m';
+  const APP_VER = 'Version 2026-12-17 n';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
