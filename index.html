@@ -327,7 +327,12 @@ html.dark .st-today{color:#9cc0ff}
 .st-chips button.on{background:var(--sel);border-color:var(--sel);color:#fff}
 .st-cnt{font-size:13px;color:var(--mut);margin:12px 0 6px}
 .st-it{display:block;width:100%;text-align:left;border:0;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:6px;font:inherit;cursor:pointer}
-.st-ih{display:flex;justify-content:space-between;gap:8px}.st-ih b{font-size:16.5px}.st-ih span{color:var(--mut);font-weight:700}
+.st-ih{display:flex;align-items:center;gap:6px}.st-ih b{font-size:16.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.st-trn{color:var(--mut);font-weight:700}
+.st-tg{font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:9px;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.st-phc{display:inline-flex;align-items:center;gap:5px}
+.st-tg.ca{background:#e3ecfd;color:#1d4fa8}html.dark .st-tg.ca{background:#1f3a66;color:#cfe0ff}
+.st-tg.no{background:#fff7e6;color:#9a5b00}html.dark .st-tg.no{background:#33260c;color:#fcd34d}
+.st-chips button.st-phc.on{background:#1d4fa8;border-color:#1d4fa8;color:#fff}
 .st-if{font-size:13px;color:var(--mut)}
 .st-ii{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;margin-top:3px}
 .st-ii .up{color:var(--green)}.st-ii .dn{color:var(--red)}.st-ii .act{color:var(--sel);font-weight:700}
@@ -2913,7 +2918,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-17 r';
+  const APP_VER = 'Version 2026-12-17 s';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3052,7 +3057,7 @@ header{padding-left:12px;padding-right:12px}
   const sCurSh = () => (new Date().getHours() < 14 ? 'sun' : 'moon');
   const sLong = y => { const d = sDate(y); return sWD[d.getDay()] + ', ' + sP2(d.getDate()) + '.' + sP2(d.getMonth() + 1) + '.' + d.getFullYear(); };
   const sHm = t => { const d = new Date(t); return isNaN(d) ? '' : sP2(d.getDate()) + '.' + sP2(d.getMonth() + 1) + '. ' + sP2(d.getHours()) + ':' + sP2(d.getMinutes()); };
-  const ST = { tab: 's', d: null, sh: null, q: '', f: 'all', r: '7', cal: false, calM: null, days: null, items: [], n: 0, seq: 0 };
+  const ST = { tab: 's', d: null, sh: null, q: '', f: 'all', r: '7', p: false, cal: false, calM: null, days: null, items: [], n: 0, seq: 0 };
   function statCache(k, v) {
     const c = ls.get(LS_STAT, {}) || {};
     if (v === undefined) return c[k] || null;
@@ -3102,7 +3107,7 @@ header{padding-left:12px;padding-right:12px}
     } else {
       const ch = (k, v, t) => `<button type="button" data-${k}="${v}" class="${ST[k] === v ? 'on' : ''}">${t}</button>`;
       h += `<form class="st-qf" autocomplete="off"><input id="stQ" placeholder="Auftrag, Firma, Artikel, Traverse …" value="${esc(ST.q)}" enterkeyhint="search" autocapitalize="characters"></form>
-        <div class="st-chips">${ch('f', 'all', 'Alle')}${ch('f', 'act', 'hängt')}${ch('f', 'arch', 'abgehängt')}</div>
+        <div class="st-chips">${ch('f', 'all', 'Alle')}${ch('f', 'act', 'hängt')}${ch('f', 'arch', 'abgehängt')}<button type="button" id="stPh" class="st-phc${ST.p ? ' on' : ''}" aria-pressed="${ST.p}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> mit Fotos</button></div>
         ${ST.f === 'act' ? '' : `<div class="st-chips">${ch('r', 'h', 'Heute')}${ch('r', 'g', 'Gestern')}${ch('r', '7', '7 Tage')}${ch('r', '30', '30 Tage')}${ch('r', 'a', 'Alle')}${ST.r === 'd' ? ch('r', 'd', esc(sLong(ST.d))) : ''}<button type="button" id="stPick">📅</button></div>`}`;
     }
     $('stHead').innerHTML = h;
@@ -3135,6 +3140,7 @@ header{padding-left:12px;padding-right:12px}
     if (b.dataset.cd) { ST.d = b.dataset.cd; ST.cal = false; if (ST.tab === 'u') ST.r = 'd'; statHead(); statLoad(); return; }
     if (b.dataset.sh) { ST.sh = b.dataset.sh; statHead(); statLoad(); return; }
     if (b.dataset.f) { ST.f = b.dataset.f; statHead(); statLoad(); return; }
+    if (b.id === 'stPh') { ST.p = !ST.p; statHead(); statLoad(); return; }
     if (b.dataset.r) { ST.r = b.dataset.r; statHead(); statLoad(); return; }
     if (b.dataset.w7) { ST.d = b.dataset.w7; statHead(); statLoad(); return; }
     if (b.id === 'stMore') { statLoad(true); return; }
@@ -3150,7 +3156,8 @@ header{padding-left:12px;padding-right:12px}
     try {
       if (ST.tab === 'u') {
         const a = { k: 'list', q: ST.q.trim(), f: ST.f, r: ST.f === 'act' ? 'a' : ST.r, d: ST.d, o: more ? ST.items.length : 0 };
-        const r = await statGet('u:' + [a.q, a.f, a.r, a.r === 'd' ? a.d : '', a.o].join('|'), a);
+        if (ST.p) a.p = 1;
+        const r = await statGet('u:' + [a.q, a.f, a.r, a.r === 'd' ? a.d : '', a.o, a.p ? 'p' : ''].join('|'), a);
         if (seq !== ST.seq || !$('stBody')) return;
         ST.items = (more ? ST.items : []).concat(r.d.items || []); ST.n = r.d.n || 0;
         statList(r);
@@ -3182,7 +3189,7 @@ header{padding-left:12px;padding-right:12px}
   }
   function statList(r) {
     const stT = v => v == null ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'St ?' : 'St ' + esc(v);
-    const h = ST.items.map(x => `<button type="button" class="st-it" data-sid="${esc(x.id)}" data-str="${x.t}"><div class="st-ih"><b>${esc(x.c)}</b><span>T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
+    const h = ST.items.map(x => `<button type="button" class="st-it" data-sid="${esc(x.id)}" data-str="${x.t}"><div class="st-ih"><b>${esc(x.c)}</b>${x.ph ? `<span class="st-tg ca" aria-label="${x.ph} Foto${x.ph > 1 ? 's' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ${x.ph}</span>` : ''}${x.nt ? '<span class="st-tg no" aria-label="Notiz"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>' : ''}<span class="st-trn">T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
       <div class="st-ii"><span class="up">↑ ${esc(sHm(x.a))}${x.as ? ' · ' + stT(x.as) : ''}</span>${x.b ? `<span class="dn">↓ ${esc(sHm(x.b))}${x.bs ? ' · ' + stT(x.bs) : ''}</span>` : '<span class="act">hängt noch</span>'}</div></button>`).join('');
     $('stBody').innerHTML = stStale(r) + (ST.items.length ? `<div class="st-cnt">${ST.n} ${ST.n === 1 ? 'Auftrag' : 'Aufträge'}</div>` + h + (ST.items.length < ST.n ? '<button type="button" class="big soft" id="stMore">Mehr laden</button>' : '') : '<div class="msg">Nichts gefunden.</div>');
   }
