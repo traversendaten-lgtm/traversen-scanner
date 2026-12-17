@@ -400,6 +400,12 @@ html.dark .card .ccopy{background:rgba(148,178,230,.08);border-color:rgba(148,17
 #sheet .cpgrid button{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:20px}
 #sheet .cpgrid button small{font-size:11.5px;font-weight:600;color:var(--mut)}
 #sheet .cpgrid button:disabled{opacity:.35}
+/* Warten auf den PC: gewählter Knopf bleibt hervorgehoben + Drehkreis, alles andere blasst ab (statt „Wird ausgeführt …“) */
+#sheetBox.working button:not(.busy){opacity:.35 !important}
+#sheetBox.working button.busy{opacity:1 !important;border-color:#2f6fe0 !important;background:#e8f0ff !important;color:#123a7a !important;box-shadow:0 0 0 2px rgba(47,111,224,.3)}
+html.dark #sheetBox.working button.busy{border-color:#5b9bff !important;background:#1f3a66 !important;color:#fff !important;box-shadow:0 0 0 2px rgba(91,155,255,.3)}
+.bspin{display:inline-block;width:16px;height:16px;margin-left:8px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;vertical-align:-2px;animation:bspin .8s linear infinite;opacity:.85}
+@keyframes bspin{to{transform:rotate(360deg)}}
 /* Kacheln: Notiz als Symbol (kein roter Rahmen), Anzahl erst ab 2 und dezenter */
 .tile.note{box-shadow:none}
 .tile .tnote{position:absolute;right:8px;bottom:6px;width:clamp(16px,20cqh,22px);height:clamp(16px,20cqh,22px);color:#ffe08a}
@@ -1415,7 +1421,7 @@ header{padding-left:12px;padding-right:12px}
     $('dpAll').addEventListener('click', async e => {
       const btn = e.currentTarget, n = list.length;
       if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = n > 1 ? `Wirklich alle ${n} Fotos löschen?` : 'Wirklich löschen?'; return; }
-      box.querySelectorAll('button').forEach(x => x.disabled = true); btn.textContent = 'Wird gelöscht …';
+      box.querySelectorAll('button').forEach(x => x.disabled = true); busyBtn(btn);
       let fail = 0; for (const p of list.slice()) { try { await delOne(p); } catch (x) { fail++; } }
       closeSheet(); if (fail) toast(`${fail} Foto(s) konnten nicht gelöscht werden.`, true); else { toast(`✓ ${n} Foto${n > 1 ? 's' : ''} gelöscht`); buzz(60); }
       if (view.tr === tr) loadTr(tr, true);
@@ -1457,11 +1463,11 @@ header{padding-left:12px;padding-right:12px}
   /* ---------- Dialoge (von unten) ---------- */
   let sheetPushed = false;
   function sheet(html) {
-    const old = $('sheetBox'), nb = old.cloneNode(false); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
+    const old = $('sheetBox'), nb = old.cloneNode(false); nb.classList.remove('working'); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
-  function closeSheet() { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; if (sheetPushed) { sheetPushed = false; hback(); } }
+  function closeSheet() { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
   function stationSheet(tr, text, done) {
     const sts = stationsShown(tr);
@@ -1482,11 +1488,15 @@ header{padding-left:12px;padding-right:12px}
     $('shCancel').addEventListener('click', closeSheet);
   }
   const UNDO_OPS = { del: 'del', clear: 'clear' };   // endgültig gelöscht (purge) ist am PC nicht wiederherstellbar
+  function busyBtn(btn) {
+    const box = $('sheetBox'); if (box) box.classList.add('working');
+    if (btn) { btn.classList.add('busy'); if (!btn.querySelector('.bspin')) btn.insertAdjacentHTML('beforeend', '<span class="bspin" aria-hidden="true"></span>'); btn.setAttribute('aria-busy', 'true'); }
+  }
   async function run(op, a, okText, btn) {
     if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code ? ' – ' + a.code : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
-    if (btn) btn.textContent = 'Wird ausgeführt …';
+    busyBtn(btn);
     let r = null;
     try { r = await call(op, a, 25000); closeSheet(); if (UNDO_OPS[op] && !$('vTr').hidden && devSt !== 'ro') showLast('del', okText, Number(a.tr) + ':' + UNDO_OPS[op]); else toast('✓ ' + okText); buzz(60); }
     catch (e) { closeSheet(); toast(errText(e), true); buzz([120, 80, 120]); }
@@ -2821,7 +2831,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-17 o';
+  const APP_VER = 'Version 2026-12-17 p';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
