@@ -113,6 +113,7 @@ html.dark .dstale{color:#fbbf24}
 #last .lastEtk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:12px;border:1.5px solid rgba(29,91,214,.55);background:rgba(29,91,214,.10);color:#1d4fa8;font-size:17px;font-weight:700;cursor:pointer}
 html.dark #last .lastEtk{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.6);color:#bfdbfe}
 #last.del{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}html.dark #last.del{background:#1e293b;color:#cbd5e1;border-color:#334155}#last.info{background:#fffbeb;color:#92400e}html.dark #last.info{background:#3a2a0c;color:#fcd34d}#last .lic{flex:0 0 auto}#last .lund{flex:0 0 auto;height:34px;padding:0 12px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:14.5px;font-weight:800;cursor:pointer}#last .lund:disabled{opacity:.6}
+.emptyx{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 16px 24px;color:var(--mut)}.emptyx .eic{width:96px;height:96px;border-radius:28px;display:flex;align-items:center;justify-content:center;background:rgba(29,79,168,.08);color:#1d4fa8;margin-bottom:16px}html.dark .emptyx .eic{background:rgba(59,130,246,.14);color:#93c5fd}.emptyx b{font-size:19px;color:var(--ink);margin-bottom:6px}.emptyx span{font-size:15px;line-height:1.4;max-width:290px}
 #last.show{display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}#last .ltx{flex:1;min-width:0;overflow-wrap:anywhere}#last .lx{flex:0 0 auto;width:34px;height:34px;border-radius:17px;border:0;background:rgba(0,0,0,.07);color:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}html.dark #last .lx{background:rgba(255,255,255,.1)}#last .lbar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:lbar 4s linear forwards}@keyframes lbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .card.isnew{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);background:rgba(34,197,94,.06);transition:box-shadow .3s,border-color .3s,background .3s}.card .newb{display:inline-block;vertical-align:middle;margin-left:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;letter-spacing:.3px;border-radius:9px;padding:3px 8px}#last.ok{background:#ecfdf3;color:var(--green)}#last.no{background:#fef2f2;color:var(--red)}#last.wait{background:#fffbeb;color:#92400e}
 .card{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
@@ -353,7 +354,9 @@ html.dark .top .ghost.red{background:rgba(240,82,95,.14);border-color:rgba(240,8
 .card .code{padding-right:46px}
 .card .cdot{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;border:2px solid rgba(13,22,38,.4);padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(13,22,38,.25)}
 .card .cdot.empty{background:transparent;border:2px dashed var(--mut);box-shadow:none;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:22px;font-weight:600;line-height:1}
-.card .cdot.empty::after{content:'+'}
+.card .cdot.empty::after{content:none}
+.card .cdot.empty{width:38px;height:38px;border:1.5px solid rgba(29,79,168,.28);background:rgba(29,79,168,.06);color:#1d3f7a;border-radius:10px}
+html.dark .card .cdot.empty{background:rgba(148,178,230,.08);border-color:rgba(148,178,230,.3);color:#cfdcf3}
 .cpal{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 6px}
 .cchip{width:44px;height:44px;border-radius:12px;border:2px solid rgba(13,22,38,.4);padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(13,22,38,.25)}
 .cchip.sel{outline:4px solid var(--ink);outline-offset:2px}
@@ -1141,6 +1144,7 @@ header{padding-left:12px;padding-right:12px}
     if (failed) put();
     else staleT = setTimeout(put, 2000);   // nur zeigen, wenn das Laden länger dauert – sonst blitzt der Hinweis kurz auf
   }
+  const PALETTE_SVG = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.5" cy="7.3" r="1"/><circle cx="17" cy="11" r="1"/></svg>';
   const PAL = [['#ff1a1a', 'Rot'], ['#28a745', 'Grün'], ['#ff8c00', 'Orange'], ['#007bff', 'Blau'], ['#ffea00', 'Zitronengelb'], ['#e8c8a0', 'Braun'], ['#ff66cc', 'Rosa']];
   const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '') ? h : '';
   // Farbbalken wie auf der Traversen-Taste im PC-Programm: 1 Farbe voll, sonst gleich große Abschnitte
@@ -1305,7 +1309,7 @@ header{padding-left:12px;padding-right:12px}
     $('dList').innerHTML = pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card" data-id="${esc(x.id)}">
         <button type="button" class="ccopy" data-act="copy" aria-label="Auf andere Traverse kopieren" title="Auf andere Traverse kopieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-        <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></button>
+        <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}>${okHex(x.col) ? '' : PALETTE_SVG}</button>
         <div class="code">${esc(x.code)}</div>
         ${x.etk && x.etk.f ? `<div class="firm" data-act="etk" role="button" tabindex="0" title="Laufzettel ändern">${esc(x.etk.f)}</div>` : ''}
         <div class="info">${shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'csh') : ''}${x.st && +x.st !== +view.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}</div>
@@ -1314,7 +1318,7 @@ header{padding-left:12px;padding-right:12px}
         ${Array.isArray(x.cap) ? x.cap.map((c, k) => `<div class="pcap" data-act="cap" data-k="${k}" role="button" tabindex="0" title="Bildtext ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg><span>${esc(c)}</span><svg class="pen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>`).join('') : ''}
         ${x.ph ? `<button type="button" class="gal" data-act="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span>${x.ph} Foto${x.ph > 1 ? 's' : ''} ansehen</span>›</button>` : ''}
         <div class="acts"><button type="button" class="ghost act-photo" data-act="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button type="button" class="ghost act-etk${etkMissing(x) ? ' miss' : ''}" data-act="etk" data-cam="${etkMissing(x) ? 1 : ''}"${etkMissing(x) ? ' title="Noch keine Daten"' : ''}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><span>${isLz(x) ? 'Laufzettel' : 'Etikett'}</span></button><button type="button" class="ghost act-note" data-act="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></svg><span>Notiz</span></button><button type="button" class="ghost red act-del" data-act="del"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Löschen</span></button></div>
-      </div>`).join('') : (pendHtml ? '' : '<div class="msg">Keine Aufträge – zum Aufhängen „Scannen“ tippen.</div>'));
+      </div>`).join('') : (pendHtml ? '' : `<div class="emptyx"><div class="eic"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg></div><b>Traverse ${tr} ist leer</b>${devSt === 'ro' ? '' : '<span>Unten „Scannen“ tippen, um den ersten Auftrag aufzuhängen.</span>'}</div>`));
     // Auftrag hervorheben: aus der Suche (Nummer des Eintrags) oder nach dem Kopieren (Auftragsnummer)
     const cardOf = id => [...$('dList').querySelectorAll('.card')].find(x => x.dataset.id === String(id));
     if (view.hl || view.hlCode) {
@@ -2817,7 +2821,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-16 l';
+  const APP_VER = 'Version 2026-12-16 m';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
