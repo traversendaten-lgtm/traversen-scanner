@@ -333,6 +333,20 @@ html.dark .st-today{color:#9cc0ff}
 .st-ii .up{color:var(--green)}.st-ii .dn{color:var(--red)}.st-ii .act{color:var(--sel);font-weight:700}
 html.dark .st-ii .act{color:#9cc0ff}
 #stBody{min-height:200px}
+.st-back{height:38px;padding:0 12px;border-radius:10px;border:0;background:var(--bg);color:var(--ink);font-size:15.5px;font-weight:700;cursor:pointer}
+#viewer.vro #vMark,#viewer.vro #vJoin,#viewer.vro .vsep,#viewer.vro #vEdit,#viewer.vro #vDel{display:none !important}
+.sd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.sd-c{font-size:24px;font-weight:850;letter-spacing:-.3px}.sd-f{color:var(--mut);font-size:14px;margin-top:2px}
+.sd-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:4px}
+.sd-sec{background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px}
+.sd-k{color:var(--mut);font-size:12.5px}.sd-sec > .sd-k:first-child{margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.sd-rw{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sd-rw span:first-child{color:var(--mut)}.sd-rw span:last-child{text-align:right}
+.sd-tl{display:flex;gap:10px;padding:5px 0}.sd-tl > span{font-size:18px;font-weight:800;width:16px;text-align:center}
+.sd-tl .up{color:var(--green)}.sd-tl .dn{color:var(--red)}.sd-tl .act{color:var(--sel);font-size:12px;padding-top:4px}
+.sd-note{background:#fff7e6;color:#7a4b00}.sd-note .sd-k{color:#9a5b00}html.dark .sd-note{background:#33260c;color:#fcd34d}html.dark .sd-note .sd-k{color:#fcd34d;opacity:.8}
+.sd-th{display:flex;gap:8px;flex-wrap:wrap}.sd-th button{width:76px;height:76px;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--line);cursor:pointer}.sd-th img{width:100%;height:100%;object-fit:cover;display:block}
+#sdBody .big{margin-top:12px}
+
 
 .pill.pcoff::before{background:#fbbf24}
 #pcBar{display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fffbeb;color:#92400e;font-size:14.5px;font-weight:600;border:1px solid #fde68a}
@@ -659,11 +673,12 @@ header{padding-left:12px;padding-right:12px}
     try { localStorage.removeItem(LS_PICMAP); } catch (e) {}
   }
   // Foto-Liste eines Auftrags: bekannte Vorschaubilder kommen aus dem Speicher, nur neue werden vom PC geladen
-  async function photoList(tr, it, noCache) {
+  async function photoList(tr, it, noCache, anyState) {
     let map = {}; try { map = JSON.parse(localStorage.getItem(LS_PICMAP) || '{}') || {}; } catch (e) {}
     const have = [], cached = {};
     if (!noCache) for (const pid of (Array.isArray(map[it.id]) ? map[it.id] : [])) { const c = await picGet('th', pid); if (c && c.d) { cached[pid] = c.d; have.push(pid); } }
-    const r = await call('photos', have.length ? { tr, id: it.id, have } : { tr, id: it.id }, 30000);
+    const pa = have.length ? { tr, id: it.id, have } : { tr, id: it.id }; if (anyState) pa.x = 1;   // Statistik: auch abgehängte Aufträge
+    const r = await call('photos', pa, 30000);
     const v = await fetchImg(r.ref), d = await dec(v.m);
     const list = (d && d.list) || [];
     let miss = false;
@@ -672,7 +687,7 @@ header{padding-left:12px;padding-right:12px}
       else if (p.c) { if (cached[p.pid]) p.th = cached[p.pid]; else miss = true; }
       delete p.c;
     }
-    if (miss && !noCache) return photoList(tr, it, true);
+    if (miss && !noCache) return photoList(tr, it, true, anyState);
     delete map[it.id]; map[it.id] = list.map(p => p.pid);
     const ks = Object.keys(map); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete map[k]);
     try { localStorage.setItem(LS_PICMAP, JSON.stringify(map)); } catch (e) {}
@@ -1420,6 +1435,7 @@ header{padding-left:12px;padding-right:12px}
     if (!$('sheet').hidden) {   // Fenster (unten) offen: schließen – in einer Einstellungs-Unterseite zurück zur Liste
       sheetPushed = false;
       if ($('sheetBox').querySelector('#setBack')) { settingsMain(); return; }
+      if ($('sheetBox').querySelector('#stBack')) { statOpen(null, true); return; }
       closeSheet(); return;
     }
     if ($('cam').classList.contains('show')) { camPushed = false; stopCam(); return; }
@@ -2604,7 +2620,7 @@ header{padding-left:12px;padding-right:12px}
     $('viewer').hidden = false; hpush({ v: 1 }, location.hash || '#v');
     showPhoto(i);
   }
-  function closeViewer() { $('viewer').hidden = true; vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
+  function closeViewer() { $('viewer').hidden = true; $('viewer').classList.remove('vro'); vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
   async function loadFull(p) {   // volles Foto vom PC (zwischengespeichert)
     const g = gal;
     if (g.full[p.pid]) return g.full[p.pid];
@@ -2897,7 +2913,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-17 q';
+  const APP_VER = 'Version 2026-12-17 r';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3049,7 +3065,7 @@ header{padding-left:12px;padding-right:12px}
     catch (e) { const c = statCache(k); if (c) return { d: c.data, at: c.at, err: e }; throw e; }
   }
   const stStale = r => r && r.at ? `<div class="st-stale">PC nicht erreichbar – Stand vom ${esc(sHm(r.at))}</div>` : '';
-  function statOpen(tab) {
+  function statOpen(tab, keep) {
     if (tab) ST.tab = tab;
     if (!ST.d) ST.d = sToday();
     if (!ST.sh) ST.sh = sCurSh();
@@ -3068,7 +3084,8 @@ header{padding-left:12px;padding-right:12px}
       if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) statDay(dx < 0 ? 1 : -1);
     }, { passive: true });
-    statHead(); statLoad();
+    statHead();
+    if (keep && ST.tab === 'u' && ST.items.length) { statList({ d: {} }); if (ST.scroll) setTimeout(() => { const b = $('sheetBox'); if (b) b.scrollTop = ST.scroll; }, 0); } else statLoad();
   }
   function statDay(n) {
     const nd = sAdd(ST.d, n); if (nd > sToday()) return;
@@ -3121,7 +3138,7 @@ header{padding-left:12px;padding-right:12px}
     if (b.dataset.r) { ST.r = b.dataset.r; statHead(); statLoad(); return; }
     if (b.dataset.w7) { ST.d = b.dataset.w7; statHead(); statLoad(); return; }
     if (b.id === 'stMore') { statLoad(true); return; }
-    if (b.dataset.otr) { closeSheet(); openTr(+b.dataset.otr, null, b.dataset.ocode); return; }
+    if (b.dataset.sid) { const bx = $('sheetBox'); ST.scroll = bx ? bx.scrollTop : 0; const x = ST.items.find(i => String(i.id) === b.dataset.sid); if (x) statDetail(x.id, x.t, x.c); return; }
   }
   async function statDays() {   // Kalender-Punkte: Tage mit Arbeit (kommen mit der Tagesauswertung)
     try { const r = await statGet('d:' + ST.d, { k: 'day', d: ST.d }); ST.days = r.d.days || []; statCalDraw(); } catch (e) {}
@@ -3165,11 +3182,52 @@ header{padding-left:12px;padding-right:12px}
   }
   function statList(r) {
     const stT = v => v == null ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'St ?' : 'St ' + esc(v);
-    const h = ST.items.map(x => `<button type="button" class="st-it"${x.b ? '' : ` data-otr="${x.t}" data-ocode="${esc(x.c)}"`}><div class="st-ih"><b>${esc(x.c)}</b><span>T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
+    const h = ST.items.map(x => `<button type="button" class="st-it" data-sid="${esc(x.id)}" data-str="${x.t}"><div class="st-ih"><b>${esc(x.c)}</b><span>T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
       <div class="st-ii"><span class="up">↑ ${esc(sHm(x.a))}${x.as ? ' · ' + stT(x.as) : ''}</span>${x.b ? `<span class="dn">↓ ${esc(sHm(x.b))}${x.bs ? ' · ' + stT(x.bs) : ''}</span>` : '<span class="act">hängt noch</span>'}</div></button>`).join('');
     $('stBody').innerHTML = stStale(r) + (ST.items.length ? `<div class="st-cnt">${ST.n} ${ST.n === 1 ? 'Auftrag' : 'Aufträge'}</div>` + h + (ST.items.length < ST.n ? '<button type="button" class="big soft" id="stMore">Mehr laden</button>' : '') : '<div class="msg">Nichts gefunden.</div>');
   }
   $('statBtn').addEventListener('click', () => statOpen());
+  /* ---------- Statistik → ein Auftrag mit allen Angaben (auch abgehängte), Fotos nur ansehen ---------- */
+  async function statDetail(id, tr, code) {
+    sheet(`<div class="st-top"><button type="button" class="st-back" id="stBack">‹ Zurück</button><button type="button" class="st-x" id="stX" aria-label="Schließen">✕</button></div>
+      <div id="sdBody"><div class="msg">Lade vom PC …</div></div>`).classList.add('st-box');
+    $('stX').addEventListener('click', closeSheet);
+    $('stBack').addEventListener('click', () => statOpen(null, true));
+    let r;
+    try { r = await statGet('i:' + id, { k: 'item', id }); } catch (e) { if ($('sdBody')) $('sdBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
+    const d = r.d || {}, B = $('sdBody'); if (!B) return;
+    if (d.none) { B.innerHTML = '<div class="msg">Dieser Auftrag ist am PC nicht mehr vorhanden.</div>'; return; }
+    const SHN = { sun: 'Frühschicht', moon: 'Spätschicht' };
+    const stT = v => v == null || v === '' ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'Station nicht bekannt' : 'St ' + esc(v);
+    const when = t => { const x = new Date(t); return isNaN(x) ? '' : sWD[x.getDay()] + ' ' + sP2(x.getDate()) + '.' + sP2(x.getMonth() + 1) + '. ' + sP2(x.getHours()) + ':' + sP2(x.getMinutes()); };
+    const t = d.etk || {}, col = okHex(d.col);
+    const rowsE = [['Artikel-Nr.', t.a], ['Bezeichnung', t.b], ['Liefereinheit', t.l], ['Menge', t.g]].filter(x => x[1]);
+    let h = `<div class="sd-h"><div><div class="sd-c">${esc(d.c)}</div>${t.f || t.k ? `<div class="sd-f">${esc(t.f || '')}${t.f && t.k ? ' · ' : ''}${t.k ? 'Kunden-Nr. ' + esc(t.k) : ''}</div>` : ''}</div>${col ? `<span class="sd-dot" style="background:${col}"></span>` : ''}</div>`;
+    if (rowsE.length) h += `<div class="sd-sec"><div class="sd-k">Laufzettel / Etikett</div>${rowsE.map(x => `<div class="sd-rw"><span>${x[0]}</span><span>${esc(x[1])}</span></div>`).join('')}</div>`;
+    h += `<div class="sd-sec"><div class="sd-k">Traverse ${d.t}</div>
+      <div class="sd-tl"><span class="up">↑</span><div>${d.cp ? 'Kopiert' : 'Aufgehängt'} <b>${esc(when(d.a))}</b><div class="sd-k">${[SHN[d.ash], stT(d.as), esc(d.aw || '')].filter(Boolean).join(' · ')}</div></div></div>
+      ${d.b ? `<div class="sd-tl"><span class="dn">↓</span><div>Abgehängt <b>${esc(when(d.b))}</b><div class="sd-k">${[SHN[d.bsh] + (d.pv ? ' (nachgetragen)' : ''), stT(d.bs), esc(d.bw || '')].filter(Boolean).join(' · ')}</div></div></div>` : `<div class="sd-tl"><span class="act">●</span><div><b>Hängt noch</b></div></div>`}
+    </div>`;
+    if (d.note) h += `<div class="sd-sec sd-note"><div class="sd-k">Notiz</div>${esc(d.note)}</div>`;
+    if (d.ph > 0) h += `<div class="sd-sec" id="sdPh"><div class="sd-k">Fotos (${d.ph})</div><div class="sd-th"><div class="msg" style="padding:6px 0">Lade Fotos …</div></div></div>`;
+    if (!d.b) h += `<button type="button" class="big soft" id="sdOpen">Traverse ${d.t} öffnen</button>`;
+    B.innerHTML = stStale(r) + h;
+    const ob = $('sdOpen'); if (ob) ob.addEventListener('click', () => { closeSheet(); openTr(d.t, d.id); });
+    if (d.ph > 0) {
+      try {
+        const it = { id: d.id, code: d.c };
+        const list = await photoList(d.t, it, false, true);
+        const box = $('sdPh'); if (!box) return;
+        if (!list.length) { box.remove(); return; }
+        box.querySelector('.sd-k').textContent = 'Fotos (' + list.length + ')';
+        box.querySelector('.sd-th').innerHTML = list.map((p, i) => `<button type="button" data-pi="${i}" aria-label="Foto ${i + 1}"><img src="${safeImg(p.th)}" alt=""></button>`).join('');
+        const caps = list.map(p => p.cap).filter(Boolean);
+        if (caps.length) box.insertAdjacentHTML('beforeend', caps.map(c => `<div class="sd-k" style="margin-top:6px">Bildtext: ${esc(c)}</div>`).join(''));
+        box.addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (!b) return; gal = { it, tr: d.t, list, idx: 0, full: (gal && gal.it.id === it.id) ? gal.full : {}, ro: 1 }; $('viewer').classList.add('vro'); openViewer(+b.dataset.pi); });
+      } catch (e) { const box = $('sdPh'); if (box) box.remove(); }
+    }
+  }
+
 
   /* ---------- App installieren (Startbildschirm) ---------- */
   let instEv = null;
