@@ -268,6 +268,72 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 /* Kopfzeile: Suche, PC-Status */
 #findBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #findBtn[hidden]{display:none}
+#statBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+#statBtn[hidden]{display:none}
+body.in-tr #statBtn{display:none}   /* in einer Traverse ist oben zu wenig Platz – Statistik gibt es auf der Startseite */
+@media (max-width:400px){header{gap:7px}#statBtn,#findBtn,#setBtn{width:38px;height:38px}}
+/* Statistik */
+#sheetBox.st-box{min-height:88vh}
+.st-top{display:flex;align-items:center;justify-content:space-between}.st-top h3{margin:0}
+.st-x{width:38px;height:38px;border-radius:10px;border:0;background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.st-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:12px 0}
+.st-tabs button{height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15.5px;font-weight:700;cursor:pointer}
+.st-tabs button.on{background:var(--sel);color:#fff}
+.st-date{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.st-ar{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;flex:none}
+.st-ar:disabled{opacity:.3}
+.st-dt{flex:1;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.st-today{height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--sel);background:transparent;color:var(--sel);font-weight:700;font-size:15px;cursor:pointer;flex:none}
+html.dark .st-today{color:#9cc0ff}
+.st-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.st-seg button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;font-size:15px;cursor:pointer}
+.st-seg button.on{border-color:var(--sel);color:var(--ink);background:var(--bg)}
+#stCal{background:var(--bg);border-radius:14px;padding:10px;margin-bottom:10px}
+.st-cm{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.st-cm button{width:40px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--ink);font-size:22px;cursor:pointer}.st-cm button:disabled{opacity:.25}
+.st-cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.st-wd span{font-size:12px;color:var(--mut)}
+.st-cg button{position:relative;height:38px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:15px;cursor:pointer}
+.st-cg button:disabled{opacity:.25}
+.st-cg button.dot::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--sel);transform:translateX(-50%)}
+.st-cg button.tdy{box-shadow:inset 0 0 0 1.5px var(--sel)}
+.st-cg button.sel{background:var(--sel);color:#fff}.st-cg button.sel.dot::after{background:#fff}
+.st-hint{font-size:12.5px;color:var(--mut);margin-top:8px}
+.st-stale{background:#fffbeb;color:#92400e;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:10px}html.dark .st-stale{background:#3a2a0c;color:#fcd34d}
+.st-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-card{background:var(--bg);border-radius:14px;padding:12px}
+.st-card.now{box-shadow:inset 0 0 0 2px var(--sel)}
+.st-ch{font-size:13.5px;color:var(--mut);font-weight:700;margin-bottom:6px}
+.st-nums{display:flex;gap:14px}.st-nums span{display:flex;flex-direction:column}.st-nums b{font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.st-nums small{font-size:12px;color:var(--mut);font-weight:700}
+.st-sub{font-size:12.5px;color:var(--mut);margin-top:6px}
+.st-lbl{font-size:13px;color:var(--mut);margin:16px 0 8px}.st-la{color:var(--sel);font-weight:700}.st-lb{color:var(--green);font-weight:700}
+.st-w7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.st-bc{border:0;background:transparent;padding:4px 0;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);cursor:pointer}
+.st-bc.sel{background:var(--bg);color:var(--ink)}
+.st-bs{height:90px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.st-bs i{width:34%;max-width:14px;border-radius:4px 4px 0 0;min-height:2px}.st-bs i.a{background:var(--sel)}.st-bs i.b{background:var(--green)}
+.st-bc small{font-size:12px}.st-bc .st-bn{font-size:11px}
+.st-hr{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.st-hr span{display:flex;align-items:center;gap:6px;min-width:0}
+.st-hh{font-size:12.5px;color:var(--mut);padding-top:0}
+.st-hs{font-size:20px}
+.st-hb{flex:1;height:10px;border-radius:5px;background:var(--bg);overflow:hidden;display:block}
+.st-hb i{display:block;height:100%;border-radius:5px}.st-hb i.a{background:var(--sel)}.st-hb i.b{background:var(--green)}
+.st-hr b{font-variant-numeric:tabular-nums;min-width:18px;text-align:right}.st-hr b.z{color:var(--mut);font-weight:400}
+.st-hsum{border-bottom:0;font-weight:700}
+.st-qf input{width:100%;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;padding:0 12px}
+.st-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.st-chips button{height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-size:14px;font-weight:700;cursor:pointer}
+.st-chips button.on{background:var(--sel);border-color:var(--sel);color:#fff}
+.st-cnt{font-size:13px;color:var(--mut);margin:12px 0 6px}
+.st-it{display:block;width:100%;text-align:left;border:0;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:6px;font:inherit;cursor:pointer}
+.st-ih{display:flex;justify-content:space-between;gap:8px}.st-ih b{font-size:16.5px}.st-ih span{color:var(--mut);font-weight:700}
+.st-if{font-size:13px;color:var(--mut)}
+.st-ii{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;margin-top:3px}
+.st-ii .up{color:var(--green)}.st-ii .dn{color:var(--red)}.st-ii .act{color:var(--sel);font-weight:700}
+html.dark .st-ii .act{color:#9cc0ff}
+#stBody{min-height:200px}
+
 .pill.pcoff::before{background:#fbbf24}
 #pcBar{display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fffbeb;color:#92400e;font-size:14.5px;font-weight:600;border:1px solid #fde68a}
 #pcBar.show{display:block}
@@ -486,7 +552,7 @@ header{padding-left:12px;padding-right:12px}
 </style>
 </head>
 <body>
-<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<header><h1 id="hTitle">Traversen</h1><span class="pill" id="pill">…</span><button type="button" id="statBtn" hidden aria-label="Statistik" title="Statistik"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></button><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
 <div id="lockScr" hidden role="alertdialog" aria-live="assertive"><div class="lk"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 id="lockT"></h2><p id="lockP"></p></div></div><div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
 <section id="pair" hidden>
@@ -1244,7 +1310,7 @@ header{padding-left:12px;padding-right:12px}
 
   function goHome() {
     stopCam(); view.tr = null; view.list = null;
-    $('vTr').hidden = true; $('vHome').hidden = false; $('hTitle').textContent = 'Traversen';
+    $('vTr').hidden = true; $('vHome').hidden = false; $('hTitle').textContent = 'Traversen'; document.body.classList.remove('in-tr');
     renderHome(); renderPend(); if (!ov || Date.now() - ov.at > 60000) loadHome(true); scrollTo(0, 0);
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
@@ -1255,7 +1321,7 @@ header{padding-left:12px;padding-right:12px}
     view.tr = tr; view.list = null; view.hl = hl || null; view.hlCode = hlCode || null;
     const o = ov && ov.data && ov.data.find(x => x.tr === tr);
     view.st = o && o.st ? +o.st : null;
-    $('vHome').hidden = true; $('vTr').hidden = false; $('hTitle').innerHTML = '<span class="tl">Traverse</span> <span class="tn">' + (+tr) + '</span>';   // große Nummer oben links
+    $('vHome').hidden = true; $('vTr').hidden = false; document.body.classList.add('in-tr'); $('hTitle').innerHTML = '<span class="tl">Traverse</span> <span class="tn">' + (+tr) + '</span>';   // große Nummer oben links
     $('dTitle').textContent = 'Traverse ' + tr; showLast(null);
     $('dSub').textContent = ''; $('dList').innerHTML = '<div class="msg">Lade vom PC …</div>'; $('dClear').hidden = true; $('dStale').hidden = true;
     const cached = lists[tr];
@@ -1463,7 +1529,7 @@ header{padding-left:12px;padding-right:12px}
   /* ---------- Dialoge (von unten) ---------- */
   let sheetPushed = false;
   function sheet(html) {
-    const old = $('sheetBox'), nb = old.cloneNode(false); nb.classList.remove('working'); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
+    const old = $('sheetBox'), nb = old.cloneNode(false); nb.classList.remove('working', 'st-box'); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
@@ -2831,7 +2897,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-17 p';
+  const APP_VER = 'Version 2026-12-17 q';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -2960,6 +3026,151 @@ header{padding-left:12px;padding-right:12px}
   }
   $('findBtn').addEventListener('click', () => findSheet());
 
+  /* ---------- Statistik: Schichtleistung · Hub & Senkstation · Gesamtübersicht (Zahlen rechnet der PC, wie im Programm) ---------- */
+  const LS_STAT = 'tds_stats_v1', sWD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const sP2 = n => String(n).padStart(2, '0');
+  const sYmd = d => d.getFullYear() + '-' + sP2(d.getMonth() + 1) + '-' + sP2(d.getDate());
+  const sDate = y => new Date(y + 'T12:00:00');
+  const sAdd = (y, n) => { const d = sDate(y); d.setDate(d.getDate() + n); return sYmd(d); };
+  const sToday = () => sYmd(new Date());
+  const sCurSh = () => (new Date().getHours() < 14 ? 'sun' : 'moon');
+  const sLong = y => { const d = sDate(y); return sWD[d.getDay()] + ', ' + sP2(d.getDate()) + '.' + sP2(d.getMonth() + 1) + '.' + d.getFullYear(); };
+  const sHm = t => { const d = new Date(t); return isNaN(d) ? '' : sP2(d.getDate()) + '.' + sP2(d.getMonth() + 1) + '. ' + sP2(d.getHours()) + ':' + sP2(d.getMinutes()); };
+  const ST = { tab: 's', d: null, sh: null, q: '', f: 'all', r: '7', cal: false, calM: null, days: null, items: [], n: 0, seq: 0 };
+  function statCache(k, v) {
+    const c = ls.get(LS_STAT, {}) || {};
+    if (v === undefined) return c[k] || null;
+    c[k] = { at: Date.now(), data: v };
+    Object.keys(c).sort((a, b) => c[b].at - c[a].at).slice(40).forEach(x => delete c[x]);
+    ls.set(LS_STAT, c);
+  }
+  async function statGet(k, a) {
+    try { const r = await call('stats', a, 25000); const d = (r && r.data) || {}; statCache(k, d); return { d }; }
+    catch (e) { const c = statCache(k); if (c) return { d: c.data, at: c.at, err: e }; throw e; }
+  }
+  const stStale = r => r && r.at ? `<div class="st-stale">PC nicht erreichbar – Stand vom ${esc(sHm(r.at))}</div>` : '';
+  function statOpen(tab) {
+    if (tab) ST.tab = tab;
+    if (!ST.d) ST.d = sToday();
+    if (!ST.sh) ST.sh = sCurSh();
+    ST.cal = false;
+    const box = sheet(`<div class="st-top"><h3>Statistik</h3><button type="button" class="st-x" id="stX" aria-label="Schließen">✕</button></div>
+      <div class="st-tabs" role="tablist"><button type="button" data-tab="s">Schicht</button><button type="button" data-tab="h">Hub</button><button type="button" data-tab="u">Übersicht</button></div>
+      <div id="stHead"></div><div id="stCal" hidden></div><div id="stBody"></div>`);
+    box.classList.add('st-box');
+    $('stX').addEventListener('click', closeSheet);
+    box.addEventListener('click', statClick);
+    box.addEventListener('input', e => { if (e.target.id === 'stQ') { clearTimeout(ST.qt); ST.q = e.target.value; ST.qt = setTimeout(() => statLoad(), 500); } });
+    box.addEventListener('submit', e => { e.preventDefault(); const i = $('stQ'); if (i) { i.blur(); ST.q = i.value; statLoad(); } });
+    let sx = null, sy = 0;   // wischen: Tag vor / zurück
+    box.addEventListener('touchstart', e => { if (ST.tab === 'u' || !e.target.closest('#stBody')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    box.addEventListener('touchend', e => {
+      if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) statDay(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    statHead(); statLoad();
+  }
+  function statDay(n) {
+    const nd = sAdd(ST.d, n); if (nd > sToday()) return;
+    ST.d = nd; ST.cal = false; statHead(); statLoad();
+  }
+  function statHead() {
+    const box = $('sheetBox'); if (!box || !$('stHead')) return;
+    box.querySelectorAll('.st-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ST.tab));
+    let h = '';
+    if (ST.tab !== 'u') {
+      const today = ST.d === sToday();
+      h += `<div class="st-date"><button type="button" class="st-ar" data-day="-1" aria-label="Tag zurück">‹</button><button type="button" class="st-dt" id="stDt">📅 ${esc(sLong(ST.d))}</button><button type="button" class="st-ar" data-day="1" aria-label="Tag vor"${today ? ' disabled' : ''}>›</button>${today ? '' : '<button type="button" class="st-today" id="stToday">Heute</button>'}</div>`;
+      if (ST.tab === 'h') h += `<div class="st-seg"><button type="button" data-sh="sun" class="${ST.sh === 'sun' ? 'on' : ''}">☀ Frühschicht</button><button type="button" data-sh="moon" class="${ST.sh === 'moon' ? 'on' : ''}">☾ Spätschicht</button></div>`;
+    } else {
+      const ch = (k, v, t) => `<button type="button" data-${k}="${v}" class="${ST[k] === v ? 'on' : ''}">${t}</button>`;
+      h += `<form class="st-qf" autocomplete="off"><input id="stQ" placeholder="Auftrag, Firma, Artikel, Traverse …" value="${esc(ST.q)}" enterkeyhint="search" autocapitalize="characters"></form>
+        <div class="st-chips">${ch('f', 'all', 'Alle')}${ch('f', 'act', 'hängt')}${ch('f', 'arch', 'abgehängt')}</div>
+        ${ST.f === 'act' ? '' : `<div class="st-chips">${ch('r', 'h', 'Heute')}${ch('r', 'g', 'Gestern')}${ch('r', '7', '7 Tage')}${ch('r', '30', '30 Tage')}${ch('r', 'a', 'Alle')}${ST.r === 'd' ? ch('r', 'd', esc(sLong(ST.d))) : ''}<button type="button" id="stPick">📅</button></div>`}`;
+    }
+    $('stHead').innerHTML = h;
+    statCalDraw();
+  }
+  function statCalDraw() {
+    const c = $('stCal'); if (!c) return;
+    c.hidden = !ST.cal; if (!ST.cal) { c.innerHTML = ''; return; }
+    const m = ST.calM || ST.d.slice(0, 7), y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1;
+    const first = new Date(y, mo, 1, 12), start = (first.getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate();
+    const has = new Set(ST.days || []), today = sToday();
+    const MN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    let h = `<div class="st-cm"><button type="button" data-cm="-1" aria-label="Monat zurück">‹</button><b>${MN[mo]} ${y}</b><button type="button" data-cm="1" aria-label="Monat vor"${(y + '-' + sP2(mo + 1)) >= today.slice(0, 7) ? ' disabled' : ''}>›</button></div>
+      <div class="st-cg st-wd"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div><div class="st-cg">`;
+    for (let i = 0; i < start; i++) h += '<span></span>';
+    for (let d = 1; d <= dim; d++) {
+      const k = y + '-' + sP2(mo + 1) + '-' + sP2(d), fut = k > today;
+      h += `<button type="button" data-cd="${k}" class="${k === ST.d ? 'sel' : ''}${k === today ? ' tdy' : ''}${has.has(k) ? ' dot' : ''}"${fut ? ' disabled' : ''}>${d}</button>`;
+    }
+    h += '</div><div class="st-hint">• Punkt = an diesem Tag wurde gearbeitet</div>';
+    c.innerHTML = h;
+  }
+  function statClick(e) {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.tab) { ST.tab = b.dataset.tab; ST.cal = false; statHead(); statLoad(); return; }
+    if (b.dataset.day) { statDay(+b.dataset.day); return; }
+    if (b.id === 'stToday') { ST.d = sToday(); ST.cal = false; statHead(); statLoad(); return; }
+    if (b.id === 'stDt' || b.id === 'stPick') { ST.cal = !ST.cal; ST.calM = ST.d.slice(0, 7); statCalDraw(); if (ST.cal && !ST.days) statDays(); return; }
+    if (b.dataset.cm) { const d = new Date(+ST.calM.slice(0, 4), +ST.calM.slice(5, 7) - 1 + (+b.dataset.cm), 1, 12); ST.calM = d.getFullYear() + '-' + sP2(d.getMonth() + 1); statCalDraw(); return; }
+    if (b.dataset.cd) { ST.d = b.dataset.cd; ST.cal = false; if (ST.tab === 'u') ST.r = 'd'; statHead(); statLoad(); return; }
+    if (b.dataset.sh) { ST.sh = b.dataset.sh; statHead(); statLoad(); return; }
+    if (b.dataset.f) { ST.f = b.dataset.f; statHead(); statLoad(); return; }
+    if (b.dataset.r) { ST.r = b.dataset.r; statHead(); statLoad(); return; }
+    if (b.dataset.w7) { ST.d = b.dataset.w7; statHead(); statLoad(); return; }
+    if (b.id === 'stMore') { statLoad(true); return; }
+    if (b.dataset.otr) { closeSheet(); openTr(+b.dataset.otr, null, b.dataset.ocode); return; }
+  }
+  async function statDays() {   // Kalender-Punkte: Tage mit Arbeit (kommen mit der Tagesauswertung)
+    try { const r = await statGet('d:' + ST.d, { k: 'day', d: ST.d }); ST.days = r.d.days || []; statCalDraw(); } catch (e) {}
+  }
+  async function statLoad(more) {
+    const body = $('stBody'); if (!body) return;
+    const seq = ++ST.seq;
+    if (!more) body.innerHTML = '<div class="msg">Lade vom PC …</div>';
+    try {
+      if (ST.tab === 'u') {
+        const a = { k: 'list', q: ST.q.trim(), f: ST.f, r: ST.f === 'act' ? 'a' : ST.r, d: ST.d, o: more ? ST.items.length : 0 };
+        const r = await statGet('u:' + [a.q, a.f, a.r, a.r === 'd' ? a.d : '', a.o].join('|'), a);
+        if (seq !== ST.seq || !$('stBody')) return;
+        ST.items = (more ? ST.items : []).concat(r.d.items || []); ST.n = r.d.n || 0;
+        statList(r);
+        return;
+      }
+      const r = await statGet('d:' + ST.d, { k: 'day', d: ST.d });
+      if (seq !== ST.seq || !$('stBody')) return;
+      ST.days = r.d.days || ST.days;
+      if (ST.cal) statCalDraw();
+      if (ST.tab === 's') statShift(r); else statHub(r);
+    } catch (e) { if (seq === ST.seq && $('stBody')) $('stBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+  }
+  function statShift(r) {
+    const d = r.d, isToday = d.d === sToday(), cur = sCurSh();
+    const card = (k, ico, name) => { const x = (d.sh && d.sh[k]) || { a: 0, b: 0, af: 0, bf: 0 }, now = isToday && cur === k;
+      return `<div class="st-card${now ? ' now' : ''}"><div class="st-ch">${ico} ${name}${now ? ' · jetzt' : ''}</div><div class="st-nums"><span><b>${x.a}</b><small>AUF</small></span><span><b>${x.b}</b><small>AB</small></span></div><div class="st-sub">davon FA/NA: ${x.af} / ${x.bf}</div></div>`; };
+    const w = d.w7 || [], mx = Math.max(1, ...w.map(x => Math.max(x.a, x.b)));
+    const bars = w.map(x => `<button type="button" class="st-bc${x.d === d.d ? ' sel' : ''}" data-w7="${x.d}" aria-label="${esc(sLong(x.d))}: ${x.a} AUF, ${x.b} AB"><span class="st-bs"><i class="a" style="height:${Math.round(x.a / mx * 100)}%"></i><i class="b" style="height:${Math.round(x.b / mx * 100)}%"></i></span><small>${sWD[sDate(x.d).getDay()]}</small><small class="st-bn">${x.a}/${x.b}</small></button>`).join('');
+    $('stBody').innerHTML = stStale(r) + `<div class="st-g2">${card('sun', '☀', 'Frühschicht')}${card('moon', '☾', 'Spätschicht')}</div>
+      <div class="st-lbl">Letzte 7 Tage · <span class="st-la">AUF</span> / <span class="st-lb">AB</span></div><div class="st-w7">${bars}</div>`;
+  }
+  function statHub(r) {
+    const d = r.d, rows = (d.hub && d.hub[ST.sh]) || [], mx = Math.max(1, ...rows.map(x => Math.max(x[1], x[2])));
+    const bar = (v, cls) => v ? `<span class="st-hb"><i class="${cls}" style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i></span><b>${v}</b>` : '<span class="st-hb"></span><b class="z">0</b>';
+    const sum = rows.reduce((s, x) => [s[0] + x[1], s[1] + x[2]], [0, 0]);
+    $('stBody').innerHTML = stStale(r) + (rows.length ? `<div class="st-hr st-hh"><span>Station</span><span>aufgehängt</span><span>abgehängt</span></div>` + rows.map(x => `<div class="st-hr"><b class="st-hs">${x[0]}</b><span>${bar(x[1], 'a')}</span><span>${bar(x[2], 'b')}</span></div>`).join('') +
+      `<div class="st-hr st-hsum"><span>Summe</span><span><b>${sum[0]}</b></span><span><b>${sum[1]}</b></span></div><div class="st-hint">Stationen ohne Bewegung sind ausgeblendet.</div>`
+      : `<div class="msg">Keine Bewegung in der ${ST.sh === 'sun' ? 'Frühschicht' : 'Spätschicht'}.</div>`);
+  }
+  function statList(r) {
+    const stT = v => v == null ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'St ?' : 'St ' + esc(v);
+    const h = ST.items.map(x => `<button type="button" class="st-it"${x.b ? '' : ` data-otr="${x.t}" data-ocode="${esc(x.c)}"`}><div class="st-ih"><b>${esc(x.c)}</b><span>T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
+      <div class="st-ii"><span class="up">↑ ${esc(sHm(x.a))}${x.as ? ' · ' + stT(x.as) : ''}</span>${x.b ? `<span class="dn">↓ ${esc(sHm(x.b))}${x.bs ? ' · ' + stT(x.bs) : ''}</span>` : '<span class="act">hängt noch</span>'}</div></button>`).join('');
+    $('stBody').innerHTML = stStale(r) + (ST.items.length ? `<div class="st-cnt">${ST.n} ${ST.n === 1 ? 'Auftrag' : 'Aufträge'}</div>` + h + (ST.items.length < ST.n ? '<button type="button" class="big soft" id="stMore">Mehr laden</button>' : '') : '<div class="msg">Nichts gefunden.</div>');
+  }
+  $('statBtn').addEventListener('click', () => statOpen());
+
   /* ---------- App installieren (Startbildschirm) ---------- */
   let instEv = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; });
@@ -2984,7 +3195,7 @@ header{padding-left:12px;padding-right:12px}
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
-    $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false;
+    $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; $('statBtn').hidden = false;
     { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
     renderHome(); renderPend();
     kGet(kId()).then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
