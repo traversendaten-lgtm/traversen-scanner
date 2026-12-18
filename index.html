@@ -338,6 +338,13 @@ html.dark .st-today{color:#9cc0ff}
 .st-ii .up{color:var(--green)}.st-ii .dn{color:var(--red)}.st-ii .act{color:var(--sel);font-weight:700}
 html.dark .st-ii .act{color:#9cc0ff}
 #stBody{min-height:200px}
+/* Hub-Tabelle (2026-12-18) */
+#stBody b.a{color:#1d4fa8}#stBody b.b{color:#16803c}html.dark #stBody b.a{color:#8fb4ff}html.dark #stBody b.b{color:#6fe0a4}#stBody b.z{color:var(--mut) !important;font-weight:400}
+.ha-r{display:grid;grid-template-columns:62px 1fr 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ha-h{font-size:12.5px;color:var(--mut);padding-top:2px}
+.ha-st{display:inline-flex;align-items:center;justify-content:center;width:46px;height:38px;border-radius:10px;background:var(--bg);font-size:20px;font-weight:800}
+.ha-c{display:flex;align-items:center;gap:8px}.ha-c b{font-size:21px;width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.ha-s{border-bottom:0;font-weight:800}.ha-s b{font-size:20px;padding-left:8px}
 .st-back{height:38px;padding:0 12px;border-radius:10px;border:0;background:var(--bg);color:var(--ink);font-size:15.5px;font-weight:700;cursor:pointer}
 #viewer.vro #vMark,#viewer.vro #vJoin,#viewer.vro .vsep,#viewer.vro #vEdit,#viewer.vro #vDel{display:none !important}
 .sd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:12px 0 4px}
@@ -2918,7 +2925,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-17 s';
+  const APP_VER = 'Version 2026-12-18 t';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3179,12 +3186,13 @@ header{padding-left:12px;padding-right:12px}
     $('stBody').innerHTML = stStale(r) + `<div class="st-g2">${card('sun', '☀', 'Frühschicht')}${card('moon', '☾', 'Spätschicht')}</div>
       <div class="st-lbl">Letzte 7 Tage · <span class="st-la">AUF</span> / <span class="st-lb">AB</span></div><div class="st-w7">${bars}</div>`;
   }
-  function statHub(r) {
+  function statHub(r) {   // Station links als Schild, Zahl farbig vor dem eigenen Balken (blau = auf, grün = ab)
     const d = r.d, rows = (d.hub && d.hub[ST.sh]) || [], mx = Math.max(1, ...rows.map(x => Math.max(x[1], x[2])));
-    const bar = (v, cls) => v ? `<span class="st-hb"><i class="${cls}" style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i></span><b>${v}</b>` : '<span class="st-hb"></span><b class="z">0</b>';
     const sum = rows.reduce((s, x) => [s[0] + x[1], s[1] + x[2]], [0, 0]);
-    $('stBody').innerHTML = stStale(r) + (rows.length ? `<div class="st-hr st-hh"><span>Station</span><span>aufgehängt</span><span>abgehängt</span></div>` + rows.map(x => `<div class="st-hr"><b class="st-hs">${x[0]}</b><span>${bar(x[1], 'a')}</span><span>${bar(x[2], 'b')}</span></div>`).join('') +
-      `<div class="st-hr st-hsum"><span>Summe</span><span><b>${sum[0]}</b></span><span><b>${sum[1]}</b></span></div><div class="st-hint">Stationen ohne Bewegung sind ausgeblendet.</div>`
+    const cell = (v, c) => `<span class="ha-c"><b class="${c}${v ? '' : ' z'}">${v}</b><span class="st-hb">${v ? `<i class="${c}" style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i>` : ''}</span></span>`;
+    $('stBody').innerHTML = stStale(r) + (rows.length
+      ? `<div class="ha-r ha-h"><span>Station</span><span>↑ aufgehängt</span><span>↓ abgehängt</span></div>` + rows.map(x => `<div class="ha-r"><span class="ha-st">${x[0]}</span>${cell(x[1], 'a')}${cell(x[2], 'b')}</div>`).join('') +
+        `<div class="ha-r ha-s"><span>Summe</span><b class="a">${sum[0]}</b><b class="b">${sum[1]}</b></div><div class="st-hint">Stationen ohne Bewegung sind ausgeblendet.</div>`
       : `<div class="msg">Keine Bewegung in der ${ST.sh === 'sun' ? 'Frühschicht' : 'Spätschicht'}.</div>`);
   }
   function statList(r) {
