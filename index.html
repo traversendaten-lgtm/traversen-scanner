@@ -261,6 +261,9 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #monPill[hidden]{display:none}
 /* Foto kopieren nach … */
 #sheet.over{z-index:45}
+#viewer #vCopy.on{background:#2563eb;color:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.4)}
+#vFlash{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%) translateY(-6px);z-index:5;max-width:92%;background:rgba(15,23,42,.94);border:1.5px solid #3b5bdb;color:#fff;font-weight:700;font-size:15px;padding:10px 14px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#vFlash.show{opacity:1;transform:translateX(-50%)}
 #clipPill{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:59;display:flex;align-items:center;gap:10px;background:#1e3a8a;border:1.5px solid #3b5bdb;border-radius:16px;padding:8px 8px 8px 10px;box-shadow:0 10px 26px rgba(0,0,0,.28);color:#e0e7ff;font-size:15px;line-height:1.3}
 #clipPill[hidden]{display:none}
 body.mon-on #clipPill{bottom:calc(env(safe-area-inset-bottom) + 148px)}
@@ -2774,6 +2777,7 @@ header{padding-left:12px;padding-right:12px}
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
+    clipMark();
     if (monSame()) monSend();   // läuft am Hallenmonitor: dort mitblättern (nur derselbe Auftrag)
     else hallCheck(false);
     $('vTitle').textContent = `${gal.it.code} · ${gal.idx + 1} / ${n}`;
@@ -2805,13 +2809,23 @@ header{padding-left:12px;padding-right:12px}
     if (view.tr) renderList();   // Einfügen-Knöpfe ein-/ausblenden
   }
   function clipBarOnly() { const pl = $('clipPill'); if (pl) pl.hidden = !(clip && $('viewer').hidden && $('sheet').hidden && devSt !== 'ro'); }
+  function clipMark() {   // Kopier-Knopf im Foto blau, wenn dieses Foto in der Zwischenablage ist
+    const p = gal && gal.list[gal.idx], on = !!(clip && p && clip.pids.indexOf(p.pid) >= 0);
+    $('vCopy').classList.toggle('on', on); $('vCopy').title = on ? 'In der Zwischenablage' : 'Kopieren';
+  }
+  function vFlash(text) {   // kurze Meldung direkt im Foto (über allem)
+    let f = $('vFlash'); if (!f) { f = document.createElement('div'); f.id = 'vFlash'; $('viewer').appendChild(f); }
+    f.textContent = text; f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+    clearTimeout(vFlash.t); vFlash.t = setTimeout(() => f.classList.remove('show'), 2200);
+  }
   function clipSet(pids) {
     if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
     const g = gal; if (!g || !pids.length) return;
     const p0 = g.list.find(p => p.pid === pids[0]) || g.list[0];
     clip = { pids: pids.slice(), th: p0 && p0.th, code: g.it.code, kd: (g.it.etk && g.it.etk.f) || '', fromId: g.it.id, at: Date.now() };
     ls.set(LS_CLIP, clip); buzz(40);
-    toast(`📋 ${pids.length > 1 ? pids.length + ' Fotos' : 'Foto'} kopiert – jetzt beim Ziel-Auftrag „Hier einfügen“`);
+    if (!$('viewer').hidden) { vFlash('📋 Foto kopiert – jetzt beim Ziel-Auftrag „Hier einfügen“'); clipMark(); }
+    else toast(`📋 ${pids.length > 1 ? pids.length + ' Fotos' : 'Foto'} kopiert – jetzt beim Ziel-Auftrag „Hier einfügen“`);
     clipUi();
   }
   function clipClear() { clip = null; ls.set(LS_CLIP, null); clipUi(); }
@@ -3074,7 +3088,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-20 d';
+  const APP_VER = 'Version 2026-12-20 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
