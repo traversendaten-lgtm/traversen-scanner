@@ -259,6 +259,26 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #viewer .vcap{padding-bottom:12px}
 #monPill{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:60;display:flex;align-items:center;gap:10px;background:#123a26;border:1.5px solid #1f7a48;border-radius:16px;padding:8px 8px 8px 12px;box-shadow:0 10px 26px rgba(0,0,0,.28);color:#d1fae5;font-size:15px;line-height:1.3}
 #monPill[hidden]{display:none}
+/* Foto kopieren nach … */
+#sheet.over{z-index:45}
+#sheet .cpall{margin-top:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+#sheet .cpsrc{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin:2px 0 10px}
+#sheet .cpsrc img{width:56px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#000}
+#sheet .cpsrc b{display:block;font-size:15px}#sheet .cpsrc small{display:block;color:var(--mut);font-size:12.5px}
+#sheet #cpQ{width:100%;height:46px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
+#sheet .cpchk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:10px 0 6px}#sheet .cpchk input{width:20px;height:20px}
+#sheet .cplist{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+#sheet .cpg{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mut);margin-top:4px}
+#sheet .cpt{display:flex;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+#sheet .cpt .n{width:46px;flex:none;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
+#sheet .cpt .r{flex:1;min-width:0;padding:5px 8px;display:flex;flex-direction:column;gap:3px}
+#sheet .cpa{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:10px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;width:100%}
+#sheet .cpa::before{content:"";width:5px;align-self:stretch;border-radius:3px;background:var(--c,transparent);flex:none;border:1px dashed transparent}
+#sheet .cpa.nc::before{border-color:var(--mut);width:0}
+#sheet .cpa .x{flex:1;min-width:0}#sheet .cpa b{display:block;font-size:15.5px}#sheet .cpa small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .cpa .go{color:var(--mut);font-size:18px}
+#sheet .cpa.on{background:rgba(29,91,214,.10);outline:2px solid var(--sel)}#sheet .cpa.on .go{color:var(--sel)}
+#sheet .cpa.self{opacity:.45;cursor:default}
 #monPill .mpd{width:11px;height:11px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 5px rgba(74,222,128,.25);flex:none}
 #monPill .mpt{flex:1;min-width:0;font-weight:700;cursor:pointer}#monPill .mpt small{display:block;font-weight:500;color:#86efac;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #monPill button{height:40px;padding:0 14px;border-radius:11px;border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:750;font-size:15px;cursor:pointer}
@@ -388,7 +408,7 @@ html.dark .st-ii .act{color:#9cc0ff}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 #roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
 html.ro #roHint{display:flex}
-html.ro #vMark,html.ro #vJoin,html.ro .vsep,html.ro #gJoin,html.ro #gTip,html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
+html.ro #vMark,html.ro #vJoin,html.ro #vCopy,html.ro #gCopyAll,html.ro .vsep,html.ro #gJoin,html.ro #gTip,html.ro .card .pen,html.ro #scanBtn,html.ro #dClear,html.ro .card .acts,html.ro .card .ccopy,html.ro .card .cdot.empty,html.ro #vEdit,html.ro #vDel,html.ro .setrow[data-set="undo"],html.ro #lastEtk{display:none !important}
 html.ro .card .firm,html.ro .card .nt,html.ro .card .pcap,html.ro .card .cdot{cursor:default}
 html.dark #verBar{background:#3a1218;color:#fecaca;border-color:#7f1d1d}
 /* Suche */
@@ -643,7 +663,7 @@ header{padding-left:12px;padding-right:12px}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="undoBar" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Rückgängig</button></div>
 <div id="viewer" hidden>
-<div class="vtop"><b id="vTitle"></b><button type="button" class="vb ic" id="vMark" aria-label="Markieren" title="Markieren (Kreis, Pfeil, Text)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><button type="button" class="vb ic" id="vJoin" aria-label="Mit einem anderen Foto verbinden" title="Mit einem anderen Foto verbinden"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><span class="vsep" aria-hidden="true"></span><button type="button" class="vb ic del" id="vDel" aria-label="Foto löschen" title="Foto löschen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button><button type="button" class="vb ic" id="vClose" aria-label="Schließen" title="Schließen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="vtop"><b id="vTitle"></b><button type="button" class="vb ic" id="vMark" aria-label="Markieren" title="Markieren (Kreis, Pfeil, Text)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><button type="button" class="vb ic" id="vJoin" aria-label="Mit einem anderen Foto verbinden" title="Mit einem anderen Foto verbinden"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><button type="button" class="vb ic" id="vCopy" aria-label="Kopieren nach …" title="Kopieren nach …"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><span class="vsep" aria-hidden="true"></span><button type="button" class="vb ic del" id="vDel" aria-label="Foto löschen" title="Foto löschen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button><button type="button" class="vb ic" id="vClose" aria-label="Schließen" title="Schließen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
 <div class="vcap"><p id="vCap"></p><button type="button" class="vb ic" id="vEdit" aria-label="Bildtext ändern" title="Bildtext ändern"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button></div>
 <div class="vmon" id="vMonBar"><button type="button" class="vmb" id="vMon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Am Hallenmonitor zeigen</button><div class="vlive" id="vLive" hidden><span class="vdot"></span><span class="vlt">Läuft am Hallenmonitor<small>Weiterblättern = nächstes Foto auch dort</small></span><button type="button" id="vLiveEnd">Beenden</button></div></div>
@@ -1578,7 +1598,7 @@ header{padding-left:12px;padding-right:12px}
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
-  function closeSheet() { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
+  function closeSheet() { $('sheet').hidden = true; $('sheet').classList.remove('over'); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
   function stationSheet(tr, text, done) {
     const sts = stationsShown(tr);
@@ -2593,6 +2613,7 @@ header{padding-left:12px;padding-right:12px}
       }
       return;
     }
+    if (ev.target.closest('#gCopyAll')) { photoCopySheet(gal.list.map(p => p.pid)); return; }
     if (ev.target.closest('#gJoin')) { if (devSt === 'ro') return; gJoin = { sel: gal.list.length === 2 ? [0, 1] : [], mode: 'side' }; renderGal(); return; }
     const b = ev.target.closest('[data-i]'); if (b) openViewer(+b.dataset.i);
   }
@@ -2632,7 +2653,8 @@ header{padding-left:12px;padding-right:12px}
         <div class="two"><button type="button" class="big blue" id="gJoinOk" disabled>Verbinden</button><button type="button" class="big plain" id="gJoinNo">Abbrechen</button></div></div>`;
       gJoinPrev(); return;
     }
-    $('gBody').innerHTML = gal.list.length ? '<div class="pgrid">' + gal.list.map((p, i) => `<button type="button" data-i="${i}"><img alt="" src="${safeImg(p.th)}"><div class="cap${p.cap ? '' : ' none'}">${p.cap ? esc(p.cap) : 'ohne Bildtext'}</div></button>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
+    $('gBody').innerHTML = gal.list.length ? '<div class="pgrid">' + gal.list.map((p, i) => `<button type="button" data-i="${i}"><img alt="" src="${safeImg(p.th)}"><div class="cap${p.cap ? '' : ' none'}">${p.cap ? esc(p.cap) : 'ohne Bildtext'}</div></button>`).join('') + '</div>'
+      + (gal.list.length > 1 ? '<button type="button" class="big soft cpall" id="gCopyAll"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Alle Fotos kopieren nach …</button>' : '') : '<div class="msg">Keine Fotos.</div>';
   }
   /* Vollbild-Ansicht mit Zoom (zwei Finger / Doppeltipp) und Wischen */
   const V = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
@@ -2755,6 +2777,56 @@ header{padding-left:12px;padding-right:12px}
   }
   $('vClose').addEventListener('click', () => history.back());
   $('vJoin').hidden = false;
+  /* Foto(s) zu einem anderen Auftrag kopieren – der PC kopiert, das Original bleibt (2026-12-20 c) */
+  async function photoCopySheet(pids) {
+    if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
+    const g = gal; if (!g || !pids || !pids.length) return;
+    const one = pids.length === 1, p0 = g.list.find(p => p.pid === pids[0]) || g.list[0];
+    const kd = (g.it.etk && g.it.etk.f) || '';
+    const fromViewer = !$('viewer').hidden;
+    const box = sheet(`<h3>${one ? 'Foto' : pids.length + ' Fotos'} kopieren nach …</h3><p>${one ? 'Das Foto bleibt' : 'Die Fotos bleiben'} auch beim alten Auftrag.</p>
+      <div class="cpsrc"><img alt="" src="${safeImg(p0 && p0.th)}"><div><b>${esc(g.it.code)}</b><small>${kd ? esc(kd) + ' · ' : ''}${one ? 'Foto ' + (g.list.indexOf(p0) + 1) + ' von ' + g.list.length : pids.length + ' Fotos'}</small></div></div>
+      <input id="cpQ" type="search" placeholder="Auftrag oder Kunde suchen …" autocomplete="off">
+      <label class="cpchk"><input type="checkbox" id="cpCap" checked>Bildtext mitnehmen</label>
+      <div class="cplist" id="cpList"><div class="msg">Lade Aufträge …</div></div>
+      <div class="two"><button type="button" class="big plain" id="cpNo">Abbrechen</button><button type="button" class="big blue" id="cpOk" disabled>Kopieren</button></div>`);
+    if (fromViewer) $('sheet').classList.add('over');   // über der Foto-Ansicht
+    let data = [], sel = null;
+    const fromCache = () => { const out = []; for (let t = 1; t <= 28; t++) { const l = (lists[t] && lists[t].list) || []; const a = l.filter(x => !x.q).map(x => ({ id: x.id, c: x.code, f: (x.etk && x.etk.f) || '', col: x.col || '' })); if (a.length) out.push({ tr: t, a }); } return out; };
+    const draw = () => {
+      const q = ($('cpQ') && $('cpQ').value || '').trim().toLowerCase();
+      let h = '', last = 0;
+      data.forEach(t => {
+        const a = t.a.filter(x => !q || String(x.c).toLowerCase().includes(q) || String(x.f).toLowerCase().includes(q) || String(t.tr) === q);
+        if (!a.length) return;
+        const grp = t.tr <= 16 ? 1 : 2; if (grp !== last) { h += `<div class="cpg">TRAVERSEN ${grp === 1 ? '1–16' : '17–28'}</div>`; last = grp; }
+        h += `<div class="cpt"><div class="n">${t.tr}</div><div class="r">` + a.map(x => {
+          const self = x.id === g.it.id, on = sel && sel.tr === t.tr && sel.id === x.id;
+          return `<button type="button" class="cpa${x.col ? '' : ' nc'}${self ? ' self' : ''}${on ? ' on' : ''}" data-tr="${t.tr}" data-id="${esc(String(x.id))}" style="${x.col ? '--c:' + esc(x.col) : ''}"${self ? ' disabled' : ''}><span class="x"><b>${esc(x.c)}</b><small>${esc(x.f || '')}${self ? (x.f ? ' · ' : '') + 'von hier' : ''}</small></span><span class="go">${on ? '✓' : '›'}</span></button>`;
+        }).join('') + '</div></div>';
+      });
+      $('cpList').innerHTML = h || '<div class="msg">Keine passenden Aufträge.</div>';
+    };
+    data = fromCache(); if (data.length) draw();
+    call('targets', {}, 30000).then(r => { if (!$('cpList')) return; if (r && Array.isArray(r.data)) { data = r.data; draw(); } }, e => { if ($('cpList') && !data.length) $('cpList').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; });
+    $('cpQ').addEventListener('input', draw);
+    $('cpNo').addEventListener('click', closeSheet);
+    $('cpList').addEventListener('click', e => {
+      const b = e.target.closest('.cpa'); if (!b || b.disabled) return;
+      const id = isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id;
+      sel = { tr: +b.dataset.tr, id, code: b.querySelector('b').textContent }; $('cpOk').disabled = false; draw();
+    });
+    $('cpOk').addEventListener('click', async () => {
+      if (!sel) return; const ok = $('cpOk'); ok.disabled = true; ok.textContent = 'Wird kopiert …';
+      try {
+        const r = await call('photoCopy', { pids, to: sel.tr, toId: sel.id, cap: $('cpCap').checked }, 90000);
+        closeSheet(); buzz(60);
+        toast(`✓ ${r && r.n > 1 ? r.n + ' Fotos' : 'Foto'} kopiert nach T${sel.tr} · ${sel.code}`);
+      } catch (e) { toast(errText(e), true); if ($('cpOk')) { ok.disabled = false; ok.textContent = 'Kopieren'; } }
+    });
+    void box;
+  }
+  $('vCopy').addEventListener('click', () => { const p = gal && gal.list[gal.idx]; if (p) photoCopySheet([p.pid]); });
   $('vJoin').addEventListener('click', () => {
     if (!gal) return;
     if (devSt === 'ro') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
@@ -3000,7 +3072,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-20 b';
+  const APP_VER = 'Version 2026-12-20 c';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
