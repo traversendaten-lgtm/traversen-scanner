@@ -269,7 +269,6 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 /* Foto kopieren nach … */
 #sheet.over{z-index:45}
 /* 2026-12-20 f: Zwischenablage und Hallenmonitor als kleine Knöpfe oben statt Leisten unten */
-#clipPill,#monPill{display:none !important}
 .hchips{display:flex;gap:6px;flex:none}.hchips:not(:has(.hchip:not([hidden]))){display:none}
 .hchip{height:38px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;padding:0 9px 0 5px;font-weight:800;font-size:15px;color:#fff;cursor:pointer;flex:none}
 .hchip[hidden]{display:none}
@@ -643,6 +642,18 @@ header{padding-left:12px;padding-right:12px}
 .dock #dNav .ghost[hidden]{display:none}
 .big{font-size:18px}
 .dock{padding-left:10px;padding-right:10px}
+
+/* 2026-12-20 h: Zwischenablage / Hallenmonitor als Streifen unten im Seitenfluss (verdeckt nichts) */
+.hchips{display:none !important}
+#clipPill,#monPill{position:static !important;left:auto;right:auto;bottom:auto !important;z-index:auto;box-shadow:none;border-radius:12px;padding:6px 6px 6px 8px;margin:10px 0 0;font-size:14px;gap:9px;flex:none}
+#clipPill[hidden],#monPill[hidden]{display:none !important}
+.dock #clipPill,.dock #monPill{order:-1;margin:0 0 12px}
+.dock #monPill + #clipPill,.dock #clipPill + #monPill{margin-top:-4px}
+#clipPill img{width:34px;height:26px;border-radius:6px}
+#clipPill .cpt2 b{font-size:14px}#clipPill .cpt2 small{font-size:12px}
+#monPill .mpt{font-size:14px}#monPill .mpt small{font-size:12px}
+#clipPill button,#monPill button{height:34px;min-width:34px;font-size:15px}
+#monPill .mpd{width:9px;height:9px;box-shadow:0 0 0 4px rgba(74,222,128,.25);margin-left:4px}
 </style>
 </head>
 <body>
@@ -2834,9 +2845,19 @@ header{padding-left:12px;padding-right:12px}
     cc.hidden = !showC; if (showC) { $('clipChipImg').src = safeImg(clip.th); $('clipChipN').textContent = '📋 ' + clip.pids.length; }
     mc.hidden = !mon;
     if (mon) { const left = Math.max(0, monUntil - Date.now()); $('monChipT').textContent = Math.floor(left / 60000) + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0'); }
-    document.body.classList.toggle('chips-on', showC || mon);
+    document.body.classList.remove('chips-on');
+    // 2026-12-20 h: als Streifen unten (Startseite: unter den Traversen, Traverse: über den Knöpfen) – nichts wird verdeckt
+    const cp = $('clipPill'), mp = $('monPill');
+    if (cp) cp.hidden = !showC; if (mp) mp.hidden = !mon;
+    placeBars();
   }
   function clipBarOnly() { chipsUi(); }
+  function placeBars() {
+    const inTr = document.body.classList.contains('in-tr'), dock = document.querySelector('#vTr .dock') || document.querySelector('.dock');
+    const box = inTr && dock ? dock : $('vHome'); if (!box) return;
+    ['monPill', 'clipPill'].forEach(id => { const el = $(id); if (el && el.parentNode !== box) { if (box === dock) box.insertBefore(el, box.firstChild); else box.appendChild(el); } });
+  }
+  new MutationObserver(() => placeBars()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   function clipMark() {   // Kopier-Knopf im Foto blau, wenn dieses Foto in der Zwischenablage ist
     const p = gal && gal.list[gal.idx], on = !!(clip && p && clip.pids.indexOf(p.pid) >= 0);
     $('vCopy').classList.toggle('on', on); $('vCopy').title = on ? 'In der Zwischenablage' : 'Kopieren';
@@ -3155,7 +3176,7 @@ header{padding-left:12px;padding-right:12px}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-20 g';
+  const APP_VER = 'Version 2026-12-20 h';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
