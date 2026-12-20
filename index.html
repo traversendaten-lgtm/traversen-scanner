@@ -41,6 +41,13 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 #sec1,#sec2{display:flex;flex-direction:column}
 #sec1{flex:4 1 auto}#sec2{flex:3 1 auto}
 #sec1[hidden],#sec2[hidden]{display:none}
+.pgh{display:flex;align-items:center;gap:8px}.pgh span{flex:1;min-width:0}
+.pga{display:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;font-weight:700;line-height:1;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0 0 3px}
+.pga:disabled{opacity:.3;cursor:default}
+body.pages .pga{display:flex}body.pages .pgh span{text-align:center}
+html.dark .pga{background:rgba(255,255,255,.08)}
+@keyframes pgL{from{opacity:.2;transform:translateX(40px)}to{opacity:1;transform:none}}@keyframes pgR{from{opacity:.2;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.pg-in-l{animation:pgL .22s ease-out}.pg-in-r{animation:pgR .22s ease-out}
 #vHome .grid{flex:1;grid-auto-rows:minmax(72px,1fr)}
 #pendSec{flex:none}
 #undoList .row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #eef1f6}
@@ -656,8 +663,8 @@ header{padding-left:12px;padding-right:12px}
 <!-- Startseite: alle Traversen -->
 <div id="vHome">
 <div id="hMsg"></div>
-<section id="sec1"><h2>Traversen 1–16 · Hub &amp; Senkstation 5–8</h2><div class="grid g4" id="g1"></div></section>
-<section id="sec2"><h2>Traversen 17–28 · Hub &amp; Senkstation 1–4</h2><div class="grid g4" id="g2"></div></section>
+<section id="sec1"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Vorherige Seite" disabled>‹</button><span>Traversen 1–16 · Hub &amp; Senkstation 5–8</span><button type="button" class="pga" data-pg="2" aria-label="Traversen 17–28">›</button></h2><div class="grid g4" id="g1"></div></section>
+<section id="sec2"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Traversen 1–16">‹</button><span>Traversen 17–28 · Hub &amp; Senkstation 1–4</span><button type="button" class="pga" data-pg="2" aria-label="Nächste Seite" disabled>›</button></h2><div class="grid g4" id="g2"></div></section>
 <section id="pendSec" hidden><h2>Noch nicht am PC eingetragen</h2><div id="pendList"></div></section>
 </div>
 
@@ -3124,10 +3131,31 @@ header{padding-left:12px;padding-right:12px}
   const LS_AREA = 'tds_bereiche_v1';
   let area = ls.get(LS_AREA, { g1: true, g2: true });
   if (!area || (!area.g1 && !area.g2)) area = { g1: true, g2: true };
-  const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
+  // 2026-12-20 g: sind beide Bereiche an, je eine eigene Seite (Pfeile ‹ › am Titel oder seitlich wischen)
+  let pg = ls.get('tds_pg_v1', 1) === 2 ? 2 : 1;
+  const applyArea = () => {
+    const both = area.g1 && area.g2;
+    document.body.classList.toggle('pages', both);
+    $('sec1').hidden = !area.g1 || (both && pg !== 1); $('sec2').hidden = !area.g2 || (both && pg !== 2);
+  };
+  function goPage(n, dir) {
+    if (!(area.g1 && area.g2) || n === pg || (n !== 1 && n !== 2)) return;
+    pg = n; ls.set('tds_pg_v1', pg); applyArea();
+    const sec = $(pg === 1 ? 'sec1' : 'sec2'); sec.classList.remove('pg-in-l', 'pg-in-r'); void sec.offsetWidth; sec.classList.add(dir === 'r' ? 'pg-in-r' : 'pg-in-l');
+  }
+  $('vHome').addEventListener('click', e => { const b = e.target.closest('.pga'); if (b && !b.disabled) goPage(+b.dataset.pg, +b.dataset.pg > pg ? 'l' : 'r'); });
+  (() => {   // seitlich wischen
+    let sx = 0, sy = 0, st = 0;
+    $('vHome').addEventListener('touchstart', e => { if (e.touches.length !== 1) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+    $('vHome').addEventListener('touchend', e => {
+      if (!st || Date.now() - st > 700) return; st = 0;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) goPage(dx < 0 ? 2 : 1, dx < 0 ? 'l' : 'r');
+    }, { passive: true });
+  })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-20 f';
+  const APP_VER = 'Version 2026-12-20 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
