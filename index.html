@@ -257,6 +257,11 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #viewer .vlive button{height:42px;padding:0 16px;border-radius:10px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:750;cursor:pointer}
 #viewer .vdot{width:12px;height:12px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 5px rgba(74,222,128,.25);flex:none}
 #viewer .vcap{padding-bottom:12px}
+#monPill{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:60;display:flex;align-items:center;gap:10px;background:#123a26;border:1.5px solid #1f7a48;border-radius:16px;padding:8px 8px 8px 12px;box-shadow:0 10px 26px rgba(0,0,0,.28);color:#d1fae5;font-size:15px;line-height:1.3}
+#monPill[hidden]{display:none}
+#monPill .mpd{width:11px;height:11px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 5px rgba(74,222,128,.25);flex:none}
+#monPill .mpt{flex:1;min-width:0;font-weight:700;cursor:pointer}#monPill .mpt small{display:block;font-weight:500;color:#86efac;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#monPill button{height:40px;padding:0 14px;border-radius:11px;border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:750;font-size:15px;cursor:pointer}
 #viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer}
 #viewer .nav.l{left:6px}#viewer .nav.r{right:6px}
 #setBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -644,6 +649,7 @@ header{padding-left:12px;padding-right:12px}
 <div class="vmon" id="vMonBar"><button type="button" class="vmb" id="vMon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Am Hallenmonitor zeigen</button><div class="vlive" id="vLive" hidden><span class="vdot"></span><span class="vlt">Läuft am Hallenmonitor<small>Weiterblättern = nächstes Foto auch dort</small></span><button type="button" id="vLiveEnd">Beenden</button></div></div>
 </div>
 
+<div id="monPill" hidden><span class="mpd"></span><span class="mpt" id="monPillOpen">📺 Foto am Hallenmonitor<small id="monPillSub"></small></span><button type="button" id="monPillEnd">Beenden</button></div>
 <script>
 {
   const LS = 'tds_cfg_v1', LS_LOG = 'tds_log_v1', LS_OV = 'tds_ov_v1';
@@ -2645,8 +2651,33 @@ header{padding-left:12px;padding-right:12px}
     showPhoto(i);
   }
   /* Foto groß am Hallenmonitor zeigen (PC-Fenster „Hallenansicht“) */
-  let mon = false, monSeq = 0, hallOpen = false, hallChk = 0;
-  function monUi() { $('vMon').hidden = mon || !hallOpen; $('vLive').hidden = !mon; $('vMonBar').hidden = !mon && !hallOpen; }
+  let mon = false, monSeq = 0, hallOpen = false, hallChk = 0, monGal = null, monUntil = 0, monTick = 0, monPoll = 0;
+  const MON_MS = 5 * 60000;   // wie am PC: Foto schließt sich nach 5 Minuten
+  const monSame = () => !!(mon && monGal && gal && gal.it && monGal.it.id === gal.it.id);   // zeigt der Viewer gerade das Auftrag-Foto vom Monitor?
+  function monUi() {
+    const live = monSame();
+    $('vMon').hidden = live || !hallOpen; $('vLive').hidden = !live; $('vMonBar').hidden = !live && !hallOpen;
+    pillUi();
+  }
+  // Leiste unten in der App, solange ein Foto am Hallenmonitor läuft (auch nach dem Schließen des Fotos)
+  function pillUi() {
+    const pl = $('monPill'); if (!pl) return;
+    const show = mon && $('viewer').hidden;
+    pl.hidden = !show; document.body.classList.toggle('mon-on', show);
+    if (!mon) { clearInterval(monTick); clearInterval(monPoll); return; }
+    const left = Math.max(0, monUntil - Date.now()), m = Math.floor(left / 60000), sx = Math.floor(left / 1000) % 60;
+    const g = monGal, p = g && g.list[g.idx];
+    $('monPillSub').textContent = (g ? 'T' + g.tr + ' · ' + (g.it.code || '') + (g.list.length > 1 ? ' · Foto ' + (g.idx + 1) + '/' + g.list.length : '') + ' · ' : '') + 'noch ' + m + ':' + String(sx).padStart(2, '0');
+    if (monUntil && left <= 0) { mon = false; monGal = null; monUntil = 0; monUi(); }
+  }
+  function monStart() {
+    monUntil = Date.now() + MON_MS; monGal = gal;
+    clearInterval(monTick); monTick = setInterval(pillUi, 1000);
+    clearInterval(monPoll); monPoll = setInterval(() => {   // am PC geschlossen? -> Leiste weg
+      if (!mon || !$('viewer').hidden) return;
+      call('hallState', {}, 15000).then(r => { if (mon && r && (!r.open || !r.ph)) { mon = false; monGal = null; monUi(); } }, () => {});
+    }, 10000);
+  }
   // Knopf nur anbieten, wenn am PC die Hallenansicht offen ist
   function hallCheck(force) {
     const now = Date.now(); if (!force && now - hallChk < 8000) return; hallChk = now;
@@ -2655,21 +2686,26 @@ header{padding-left:12px;padding-right:12px}
   async function monSend() {
     const g = gal, p = g && g.list[g.idx]; if (!p) return;
     const my = ++monSeq;
-    try { await call('hallShow', { tr: g.tr, id: g.it.id, pid: p.pid }, 25000); }
-    catch (e) { if (my === monSeq) { mon = false; if (e && e.reason === 'nohall') hallOpen = false; monUi(); toast(errText(e), true); } }
+    try { await call('hallShow', { tr: g.tr, id: g.it.id, pid: p.pid }, 25000); if (my === monSeq && mon) { monStart(); pillUi(); } }
+    catch (e) { if (my === monSeq) { mon = false; monGal = null; if (e && e.reason === 'nohall') hallOpen = false; monUi(); toast(errText(e), true); } }
   }
   function monEnd(quiet) {
-    const was = mon; mon = false; monSeq++; monUi();
+    const was = mon; mon = false; monGal = null; monUntil = 0; monSeq++; monUi();
     if (was) call('hallHide', {}, 20000).then(() => { if (!quiet) toast('✓ Am Hallenmonitor beendet'); }, e => { if (!quiet) toast(errText(e), true); });
   }
   $('vMon').addEventListener('click', async () => {
     const b = $('vMon'); b.disabled = true;
-    mon = true; monUi();
+    mon = true; monGal = gal; monUntil = Date.now() + MON_MS; monUi();   // neues Foto ersetzt ein laufendes
     await monSend();
     b.disabled = false; if (mon) buzz(40);
   });
   $('vLiveEnd').addEventListener('click', () => monEnd(false));
-  function closeViewer() { if (mon) monEnd(true); $('viewer').hidden = true; $('viewer').classList.remove('vro'); vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
+  $('monPillEnd').addEventListener('click', () => monEnd(false));
+  $('monPillOpen').addEventListener('click', () => {   // zurück zum Foto, das am Monitor läuft
+    if (!monGal) return; gal = monGal; $('viewer').classList.toggle('vro', !!gal.ro); openViewer(gal.idx);
+  });
+  // Foto bleibt beim Schließen am Monitor – unten erscheint die Leiste zum Beenden
+  function closeViewer() { $('viewer').hidden = true; pillUi(); $('viewer').classList.remove('vro'); vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
   async function loadFull(p) {   // volles Foto vom PC (zwischengespeichert)
     const g = gal;
     if (g.full[p.pid]) return g.full[p.pid];
@@ -2703,7 +2739,7 @@ header{padding-left:12px;padding-right:12px}
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
-    if (mon) monSend();   // läuft am Hallenmonitor: dort mitblättern
+    if (monSame()) monSend();   // läuft am Hallenmonitor: dort mitblättern (nur derselbe Auftrag)
     else hallCheck(false);
     $('vTitle').textContent = `${gal.it.code} · ${gal.idx + 1} / ${n}`;
     $('vCap').textContent = p.cap || 'ohne Bildtext'; $('vCap').className = p.cap ? '' : 'none';
@@ -2964,7 +3000,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-20 a';
+  const APP_VER = 'Version 2026-12-20 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
