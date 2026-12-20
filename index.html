@@ -248,6 +248,15 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #viewer .vcap{padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);background:#0d1626;display:flex;gap:10px;align-items:flex-start}
 #viewer .vcap p{flex:1;margin:0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
 #viewer .vcap p.none{color:#94a3b8;font-style:italic}
+#viewer .vmon{background:#0d1626;padding:0 14px calc(env(safe-area-inset-bottom) + 14px)}
+#viewer .vmb{width:100%;height:52px;border-radius:14px;border:1.5px solid #46597a;background:#2c3a50;color:#fff;font-size:17px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+#viewer .vmb:disabled{opacity:.6}
+#viewer .vlive{border-radius:14px;background:#123a26;border:1.5px solid #1f7a48;padding:10px 12px;display:flex;align-items:center;gap:10px}
+#viewer .vlive[hidden],#viewer .vmb[hidden]{display:none}
+#viewer .vlt{flex:1;font-size:15px;font-weight:700;color:#d1fae5;line-height:1.3}#viewer .vlt small{display:block;font-weight:500;color:#86efac;font-size:13px}
+#viewer .vlive button{height:42px;padding:0 16px;border-radius:10px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:750;cursor:pointer}
+#viewer .vdot{width:12px;height:12px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 5px rgba(74,222,128,.25);flex:none}
+#viewer .vcap{padding-bottom:12px}
 #viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer}
 #viewer .nav.l{left:6px}#viewer .nav.r{right:6px}
 #setBtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -632,6 +641,7 @@ header{padding-left:12px;padding-right:12px}
 <div class="vtop"><b id="vTitle"></b><button type="button" class="vb ic" id="vMark" aria-label="Markieren" title="Markieren (Kreis, Pfeil, Text)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><button type="button" class="vb ic" id="vJoin" aria-label="Mit einem anderen Foto verbinden" title="Mit einem anderen Foto verbinden"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><span class="vsep" aria-hidden="true"></span><button type="button" class="vb ic del" id="vDel" aria-label="Foto löschen" title="Foto löschen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button><button type="button" class="vb ic" id="vClose" aria-label="Schließen" title="Schließen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="stage" id="vStage"><img id="vImg" alt=""><button type="button" class="nav l" id="vPrev" aria-label="Vorheriges">‹</button><button type="button" class="nav r" id="vNext" aria-label="Nächstes">›</button><div class="vload" id="vLoad"></div></div>
 <div class="vcap"><p id="vCap"></p><button type="button" class="vb ic" id="vEdit" aria-label="Bildtext ändern" title="Bildtext ändern"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button></div>
+<div class="vmon" id="vMonBar"><button type="button" class="vmb" id="vMon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Am Hallenmonitor zeigen</button><div class="vlive" id="vLive" hidden><span class="vdot"></span><span class="vlt">Läuft am Hallenmonitor<small>Weiterblättern = nächstes Foto auch dort</small></span><button type="button" id="vLiveEnd">Beenden</button></div></div>
 </div>
 
 <script>
@@ -804,7 +814,8 @@ header{padding-left:12px;padding-right:12px}
     dialog: 'Am PC ist gerade ein Fenster offen – bitte dort schließen und nochmal versuchen.',
     abgelaufen: 'Diese Löschung gibt es nicht mehr.', doppelt: 'Nicht möglich: Dieser Auftrag ist inzwischen wieder auf der Traverse eingetragen.',
     farbe: 'Diese Farbe gibt es am PC nicht.', weg: 'Diesen Auftrag gibt es am PC nicht mehr.', leer_tr: 'Die Traverse ist bereits leer.',
-    regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.'
+    regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.',
+    nohall: 'Die Hallenansicht ist am PC nicht geöffnet (Menü → Hallenansicht).'
   };
   const errText = e => ERR[(e && (e.reason || e.message)) || ''] || ('Fehler: ' + ((e && (e.reason || e.message)) || '?'));
 
@@ -2632,7 +2643,27 @@ header{padding-left:12px;padding-right:12px}
     $('viewer').hidden = false; hpush({ v: 1 }, location.hash || '#v');
     showPhoto(i);
   }
-  function closeViewer() { $('viewer').hidden = true; $('viewer').classList.remove('vro'); vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
+  /* Foto groß am Hallenmonitor zeigen (PC-Fenster „Hallenansicht“) */
+  let mon = false, monSeq = 0;
+  function monUi() { $('vMon').hidden = mon; $('vLive').hidden = !mon; }
+  async function monSend() {
+    const g = gal, p = g && g.list[g.idx]; if (!p) return;
+    const my = ++monSeq;
+    try { await call('hallShow', { tr: g.tr, id: g.it.id, pid: p.pid }, 25000); }
+    catch (e) { if (my === monSeq) { mon = false; monUi(); toast(errText(e), true); } }
+  }
+  function monEnd(quiet) {
+    const was = mon; mon = false; monSeq++; monUi();
+    if (was) call('hallHide', {}, 20000).then(() => { if (!quiet) toast('✓ Am Hallenmonitor beendet'); }, e => { if (!quiet) toast(errText(e), true); });
+  }
+  $('vMon').addEventListener('click', async () => {
+    const b = $('vMon'); b.disabled = true;
+    mon = true; monUi();
+    await monSend();
+    b.disabled = false; if (mon) buzz(40);
+  });
+  $('vLiveEnd').addEventListener('click', () => monEnd(false));
+  function closeViewer() { if (mon) monEnd(true); $('viewer').hidden = true; $('viewer').classList.remove('vro'); vReset(); if ($('sheet').hidden && gal && view.tr === gal.tr) galShow(); }
   async function loadFull(p) {   // volles Foto vom PC (zwischengespeichert)
     const g = gal;
     if (g.full[p.pid]) return g.full[p.pid];
@@ -2666,6 +2697,7 @@ header{padding-left:12px;padding-right:12px}
   async function showPhoto(i) {
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
+    if (mon) monSend();   // läuft am Hallenmonitor: dort mitblättern
     $('vTitle').textContent = `${gal.it.code} · ${gal.idx + 1} / ${n}`;
     $('vCap').textContent = p.cap || 'ohne Bildtext'; $('vCap').className = p.cap ? '' : 'none';
     $('vPrev').hidden = $('vNext').hidden = n < 2; $('vJoin').hidden = n < 2;
@@ -2925,7 +2957,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-18 t';
+  const APP_VER = 'Version 2026-12-18 u';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
