@@ -252,7 +252,7 @@ html.dark #sheet .seg2 button.on{color:#93c5fd}
 #viewer .vmb{width:100%;height:52px;border-radius:14px;border:1.5px solid #46597a;background:#2c3a50;color:#fff;font-size:17px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
 #viewer .vmb:disabled{opacity:.6}
 #viewer .vlive{border-radius:14px;background:#123a26;border:1.5px solid #1f7a48;padding:10px 12px;display:flex;align-items:center;gap:10px}
-#viewer .vlive[hidden],#viewer .vmb[hidden]{display:none}
+#viewer .vlive[hidden],#viewer .vmb[hidden],#viewer .vmon[hidden]{display:none}
 #viewer .vlt{flex:1;font-size:15px;font-weight:700;color:#d1fae5;line-height:1.3}#viewer .vlt small{display:block;font-weight:500;color:#86efac;font-size:13px}
 #viewer .vlive button{height:42px;padding:0 16px;border-radius:10px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:750;cursor:pointer}
 #viewer .vdot{width:12px;height:12px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 5px rgba(74,222,128,.25);flex:none}
@@ -2641,16 +2641,22 @@ header{padding-left:12px;padding-right:12px}
   function openViewer(i) {
     if (!gal) return;
     $('viewer').hidden = false; hpush({ v: 1 }, location.hash || '#v');
+    monUi(); hallCheck(true);
     showPhoto(i);
   }
   /* Foto groß am Hallenmonitor zeigen (PC-Fenster „Hallenansicht“) */
-  let mon = false, monSeq = 0;
-  function monUi() { $('vMon').hidden = mon; $('vLive').hidden = !mon; }
+  let mon = false, monSeq = 0, hallOpen = false, hallChk = 0;
+  function monUi() { $('vMon').hidden = mon || !hallOpen; $('vLive').hidden = !mon; $('vMonBar').hidden = !mon && !hallOpen; }
+  // Knopf nur anbieten, wenn am PC die Hallenansicht offen ist
+  function hallCheck(force) {
+    const now = Date.now(); if (!force && now - hallChk < 8000) return; hallChk = now;
+    call('hallState', {}, 15000).then(r => { hallOpen = !!(r && r.open); monUi(); }, () => { hallOpen = false; monUi(); });
+  }
   async function monSend() {
     const g = gal, p = g && g.list[g.idx]; if (!p) return;
     const my = ++monSeq;
     try { await call('hallShow', { tr: g.tr, id: g.it.id, pid: p.pid }, 25000); }
-    catch (e) { if (my === monSeq) { mon = false; monUi(); toast(errText(e), true); } }
+    catch (e) { if (my === monSeq) { mon = false; if (e && e.reason === 'nohall') hallOpen = false; monUi(); toast(errText(e), true); } }
   }
   function monEnd(quiet) {
     const was = mon; mon = false; monSeq++; monUi();
@@ -2698,6 +2704,7 @@ header{padding-left:12px;padding-right:12px}
     const n = gal.list.length; if (!n) return;
     gal.idx = (i + n) % n; const p = gal.list[gal.idx];
     if (mon) monSend();   // läuft am Hallenmonitor: dort mitblättern
+    else hallCheck(false);
     $('vTitle').textContent = `${gal.it.code} · ${gal.idx + 1} / ${n}`;
     $('vCap').textContent = p.cap || 'ohne Bildtext'; $('vCap').className = p.cap ? '' : 'none';
     $('vPrev').hidden = $('vNext').hidden = n < 2; $('vJoin').hidden = n < 2;
@@ -2957,7 +2964,7 @@ header{padding-left:12px;padding-right:12px}
   const applyArea = () => { $('sec1').hidden = !area.g1; $('sec2').hidden = !area.g2; };
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-18 u';
+  const APP_VER = 'Version 2026-12-20 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
