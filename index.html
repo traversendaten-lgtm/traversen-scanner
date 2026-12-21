@@ -713,6 +713,7 @@ html.dark .dock{border-top:1px solid #2b3038}
 .fres2 small.nt{color:#b45309}html.dark .fres2 small.nt{color:#fcd34d}
 .fres2 .why{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;color:#1b3f7a;background:#e8effb}
 html.dark .fres2 .why{color:#c7d7f5;background:#17243a}
+.fres2.arch{cursor:default;opacity:.8}.fres2.arch .trn2{background:#6b7280}
 .fres2 .others{display:block;font-size:12px;color:var(--mut);margin-top:3px}
 .fres2 mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .fres2 .multi{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
@@ -1497,6 +1498,7 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
   }
 
   /* ---------- Eine Traverse (wie im Programm: Inhalt + Scannen) ---------- */
+  const fmtS = d => { const x = new Date(d); if (isNaN(x)) return ''; const p = n => String(n).padStart(2, '0'); return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][x.getDay()] + ' ' + p(x.getDate()) + '.' + p(x.getMonth() + 1) + '.' + String(x.getFullYear()).slice(2) + ' ' + p(x.getHours()) + ':' + p(x.getMinutes()); };   // 2026-12-21d: „Mo 21.12.26 17:17“
   const fmt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   let hitNav = null;   // 2026-12-21b: Suchtreffer auf mehreren Traversen – Leiste zum Wechseln
   function hitBarHtml() {
@@ -3261,7 +3263,7 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-21 c';
+  const APP_VER = 'Version 2026-12-21 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3386,15 +3388,19 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
       h += act.map(x => {   // 2026-12-21c: jede Traverse eine eigene Karte (wie vorher)
         const gi = groups.findIndex(g => g.it.includes(x)), fi = groups[gi].it.indexOf(x), col = okHex(x.col);
         const firma = x.etk && x.etk.f ? `<span class="k">${mk(x.etk.f)}</span>` : '';
-        const meta = `<small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>`;
+        const meta = `<small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmtS(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>`;
         const why = x.why && x.why.l ? `<span class="why">${esc(x.why.l)}: ${mk(x.why.v)}</span>` : '';
         const note = x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : '';
         const oth = x.n > 1 ? `<span class="others">+ ${x.n - 1} weitere${x.n - 1 > 1 ? '' : 'r'} Auftr${x.n - 1 > 1 ? 'äge' : 'ag'} auf Traverse ${x.tr}</span>` : '';
         return `<button type="button" class="fres2" data-fg="${gi}" data-fi="${fi}"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span>` +
           `<span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}${meta}${why}${note}${oth}</span></button>`;
       }).join('');
-      if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
+      if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => {   // 2026-12-21d: wie die aktuellen Treffer, nur grau
+        const col = okHex(x.col), firma = x.etk && x.etk.f ? `<span class="k">${mk(x.etk.f)}</span>` : '';
+        const why = x.why && x.why.l ? `<span class="why">${esc(x.why.l)}: ${mk(x.why.v)}</span>` : '';
+        return `<div class="fres2 arch"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span><span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}` +
+          `<small>aufgehängt ${esc(fmtS(x.d))}${x.st ? ' · St ' + esc(x.st) : ''}</small><small>abgehängt ${esc(fmtS(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small>${why}</span></div>`;
+      }).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
       else if (!act.length) h = `<div class="msg" style="padding-bottom:0">Hängt zurzeit auf keiner Traverse.</div>` + h;
       $('fRes').innerHTML = h;
