@@ -726,6 +726,13 @@ html.dark .fres2 .why{color:#c7d7f5;background:#17243a}
 html.dark #hitBar{background:#17243a;border-color:#2f4a78;color:#c7d7f5}html.dark #hitBar b{color:#fff}
 html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html.dark #hitBar button.x{background:transparent;border-color:transparent;color:#c7d7f5}
 .card.hl{animation-duration:3.2s!important}
+
+/* 2026-12-21e: besser lesbar – Nebentexte kräftiger, „TRAVERSE“ weiß */
+.fres2 .trn2 small{color:#fff!important;opacity:.9;font-size:10px!important}
+html:not(.dark){--mut:#3a4049}
+html.dark{--mut:#c3c9d2}
+.fres2 small{font-size:13.5px!important}
+.fres2 .others{font-size:13px!important}
 </style>
 </head>
 <body>
@@ -3263,7 +3270,7 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-21 d';
+  const APP_VER = 'Version 2026-12-21 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
