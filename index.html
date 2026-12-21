@@ -3261,7 +3261,7 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-21 b';
+  const APP_VER = 'Version 2026-12-21 c';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3377,24 +3377,21 @@ html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html
       const act = r.act || [], arch = r.arch || [];
       const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
       let h = '';
-      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${new Set(act.map(y => normCode(y.code).toUpperCase())).size + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
+      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${act.length + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
       // 2026-12-21b: Treffer wie am PC – Kunde, Farbe, Markierung, Grund; ein Auftrag auf mehreren Traversen = eine Karte mit Auswahl
       const hq = String(r.q || q || '').trim(), hre = hq ? new RegExp(hq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
       const mk = t => { t = String(t == null ? '' : t); if (!hre) return esc(t); let o = '', p = 0; t.replace(hre, (m, at) => { o += esc(t.slice(p, at)) + '<mark>' + esc(m) + '</mark>'; p = at + m.length; return m; }); return o + esc(t.slice(p)); };
       const groups = []; act.forEach(x => { const k = normCode(x.code).toUpperCase(); const g = groups.find(y => y.k === k); if (g) g.it.push(x); else groups.push({ k, it: [x] }); });
       findGroups = groups;
-      h += groups.map((g, gi) => {
-        const x = g.it[0], many = g.it.length > 1, col = okHex(x.col);
+      h += act.map(x => {   // 2026-12-21c: jede Traverse eine eigene Karte (wie vorher)
+        const gi = groups.findIndex(g => g.it.includes(x)), fi = groups[gi].it.indexOf(x), col = okHex(x.col);
         const firma = x.etk && x.etk.f ? `<span class="k">${mk(x.etk.f)}</span>` : '';
-        const meta = many ? `<small>hängt auf ${g.it.length} Traversen – antippen zum Öffnen:</small>`
-          : `<small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>`;
+        const meta = `<small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>`;
         const why = x.why && x.why.l ? `<span class="why">${esc(x.why.l)}: ${mk(x.why.v)}</span>` : '';
-        const note = !many && x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : '';
-        const oth = !many && x.n > 1 ? `<span class="others">+ ${x.n - 1} weitere${x.n - 1 > 1 ? '' : 'r'} Auftr${x.n - 1 > 1 ? 'äge' : 'ag'} auf Traverse ${x.tr}</span>` : '';
-        const multi = many ? `<span class="multi">${g.it.map((y, yi) => `<span role="button" tabindex="0" data-fg="${gi}" data-fi="${yi}">Traverse ${y.tr}${y.st ? ' · St ' + esc(y.st) : ''}</span>`).join('')}</span>` : '';
-        const attrs = many ? `data-fg="${gi}" data-fi="0"` : `data-fg="${gi}" data-fi="0"`;
-        return `<button type="button" class="fres2" ${attrs}><span class="trn2${many ? ' many' : ''}"><small>TRAVERSE</small><b>${g.it.map(y => y.tr).join('<br>')}</b></span>` +
-          `<span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}${meta}${why}${note}${oth}${multi}</span></button>`;
+        const note = x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : '';
+        const oth = x.n > 1 ? `<span class="others">+ ${x.n - 1} weitere${x.n - 1 > 1 ? '' : 'r'} Auftr${x.n - 1 > 1 ? 'äge' : 'ag'} auf Traverse ${x.tr}</span>` : '';
+        return `<button type="button" class="fres2" data-fg="${gi}" data-fi="${fi}"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span>` +
+          `<span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}${meta}${why}${note}${oth}</span></button>`;
       }).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
