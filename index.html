@@ -698,6 +698,33 @@ html.dark .card .pastebtn{background:transparent!important}
 html.dark #clipPill{background:#1c2a44!important;border-left:4px solid #5b8def!important}
 html.dark #monPill{background:#16301f!important;border-left:4px solid #4ade80!important}
 html.dark .dock{border-top:1px solid #2b3038}
+
+/* 2026-12-21b: Suche – Treffer-Karten und Leiste zum Wechseln zwischen Traversen */
+.fres2{display:flex;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0;margin-top:10px;overflow:hidden;color:var(--ink);font:inherit;cursor:pointer}
+.fres2 .trn2{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#24528f;color:#fff;padding:8px 0}
+.fres2 .trn2 small{font-size:10px;letter-spacing:.08em;opacity:.8;font-weight:700}.fres2 .trn2 b{font-size:28px;line-height:1;font-weight:800}
+.fres2 .trn2.many b{font-size:17px;line-height:1.2;text-align:center}
+.fres2 .c2{flex:1;min-width:0;padding:9px 11px}
+.fres2 .code{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.fres2 .code i{flex:none;width:5px;align-self:stretch;min-height:18px;border-radius:3px;background:var(--col)}
+.fres2 .code i.nc{width:0;border-left:1.5px dashed #8a93a0;background:none}
+.fres2 .k{display:block;font-size:14px;font-weight:600;margin-top:1px;overflow-wrap:anywhere}
+.fres2 small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.fres2 small.nt{color:#b45309}html.dark .fres2 small.nt{color:#fcd34d}
+.fres2 .why{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;color:#1b3f7a;background:#e8effb}
+html.dark .fres2 .why{color:#c7d7f5;background:#17243a}
+.fres2 .others{display:block;font-size:12px;color:var(--mut);margin-top:3px}
+.fres2 mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
+.fres2 .multi{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.fres2 .multi span{font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);background:var(--card)}
+.fres2 .multi span{border-color:#24528f;color:#1b3f7a}html.dark .fres2 .multi span{border-color:#2f63a8;color:#c7d7f5;background:#17243a}
+#hitBar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 6px 6px 12px;border-radius:8px;font-size:14px;background:#e8effb;border:1px solid #b7c8e8;color:#1b3f7a}
+#hitBar b{color:#0d1626}#hitBar .sp{flex:1;min-width:0}
+#hitBar button{flex:none;height:38px;min-width:38px;border-radius:6px;border:1px solid #b7c8e8;background:#fff;color:#1b3f7a;font:700 14px inherit;font-family:inherit;padding:0 10px;cursor:pointer}
+#hitBar button.x{background:transparent;border-color:transparent;font-size:18px}
+html.dark #hitBar{background:#17243a;border-color:#2f4a78;color:#c7d7f5}html.dark #hitBar b{color:#fff}
+html.dark #hitBar button{background:#1d2f4d;border-color:#2f4a78;color:#fff}html.dark #hitBar button.x{background:transparent;border-color:transparent;color:#c7d7f5}
+.card.hl{animation-duration:3.2s!important}
 </style>
 </head>
 <body>
@@ -1463,7 +1490,7 @@ html.dark .dock{border-top:1px solid #2b3038}
   $('pill').addEventListener('click', () => { if (!$('vHome').hidden) loadHome(); });   // Antippen von "PC online" lädt neu (Reserve – sonst aktualisiert sich alles selbst)
 
   function goHome() {
-    stopCam(); view.tr = null; view.list = null;
+    stopCam(); view.tr = null; view.list = null; hitNav = null;
     $('vTr').hidden = true; $('vHome').hidden = false; $('hTitle').textContent = 'Traversen'; document.body.classList.remove('in-tr');
     renderHome(); renderPend(); if (!ov || Date.now() - ov.at > 60000) loadHome(true); scrollTo(0, 0);
     if (location.hash) history.replaceState(null, '', location.pathname);
@@ -1471,6 +1498,15 @@ html.dark .dock{border-top:1px solid #2b3038}
 
   /* ---------- Eine Traverse (wie im Programm: Inhalt + Scannen) ---------- */
   const fmt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+  let hitNav = null;   // 2026-12-21b: Suchtreffer auf mehreren Traversen – Leiste zum Wechseln
+  function hitBarHtml() {
+    const h = hitNav; if (!h || !view.tr) return '';
+    const i = h.list.findIndex(y => +y.tr === +view.tr); if (i < 0) return '';
+    h.i = i; const pv = h.list[i - 1], nx = h.list[i + 1];
+    return `<div id="hitBar"><span class="sp"><b>${esc(h.code)}</b> · Traverse ${h.list[i].tr} (${i + 1} von ${h.list.length})</span>` +
+      (pv ? `<button type="button" data-hit="${i - 1}">‹ T ${pv.tr}</button>` : '') + (nx ? `<button type="button" data-hit="${i + 1}">T ${nx.tr} ›</button>` : '') +
+      `<button type="button" class="x" data-hit="x" aria-label="Leiste schließen">✕</button></div>`;
+  }
   function openTr(tr, hl, hlCode) {
     view.tr = tr; view.list = null; view.hl = hl || null; view.hlCode = hlCode || null;
     const o = ov && ov.data && ov.data.find(x => x.tr === tr);
@@ -1532,7 +1568,7 @@ html.dark .dock{border-top:1px solid #2b3038}
     }
     const pendHtml = pend.map(it => `<div class="card pend"><div class="code">${esc(it.code)}</div><div class="info">Station ${it.st} · ${it.sent ? 'gesendet, wartet auf PC' : 'wird gesendet …'}</div></div>`).join('');
     if (!view.list) { if (pendHtml) $('dList').innerHTML = pendHtml; return; }
-    $('dList').innerHTML = pendHtml + (view.list.length ? view.list.map(x => `
+    $('dList').innerHTML = hitBarHtml() + pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card" data-id="${esc(x.id)}">
         <button type="button" class="ccopy" data-act="copy" aria-label="Auf andere Traverse kopieren" title="Auf andere Traverse kopieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
         <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}>${okHex(x.col) ? '' : PALETTE_SVG}</button>
@@ -1559,6 +1595,11 @@ html.dark .dock{border-top:1px solid #2b3038}
     }   // bleibt auch, wenn die Liste kurz danach neu gezeichnet wird
   }
   $('dBack').addEventListener('click', () => history.back());
+  $('dList').addEventListener('click', e => {
+    const b = e.target.closest('[data-hit]'); if (!b || !hitNav) return;
+    if (b.dataset.hit === 'x') { hitNav = null; const bar = $('hitBar'); if (bar) bar.remove(); return; }
+    const y = hitNav.list[+b.dataset.hit]; if (y) openTr(+y.tr, y.id);
+  });
   /* Zurück-Taste / Wisch-Geste des Handys: jedes offene Fenster hat einen eigenen Eintrag im Verlauf.
      hpush/hback warten aufeinander, damit sich „zurück“ und ein neues Fenster nicht in die Quere kommen. */
   let backPending = false, pushQ = [];
@@ -3220,7 +3261,7 @@ html.dark .dock{border-top:1px solid #2b3038}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-21 a';
+  const APP_VER = 'Version 2026-12-21 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3319,12 +3360,12 @@ html.dark .dock{border-top:1px solid #2b3038}
     $('ff').addEventListener('submit', e => { e.preventDefault(); doFind($('fIn').value); });
     $('fGo').addEventListener('click', () => doFind($('fIn').value));
     $('fScan').addEventListener('click', () => { closeSheet(); startCam('find'); });
-    $('fRes').addEventListener('click', e => { const b = e.target.closest('[data-ftr]'); if (b) { closeSheet(); openTr(+b.dataset.ftr, b.dataset.fid); } });
+    $('fRes').addEventListener('click', e => { const b = e.target.closest('[data-fg]'); if (!b) return; const g = findGroups[+b.dataset.fg]; if (!g) return; const i = +b.dataset.fi || 0; hitNav = g.it.length > 1 ? { code: g.it[0].code, list: g.it.map(y => ({ tr: y.tr, id: y.id })), i } : null; closeSheet(); openTr(+g.it[i].tr, g.it[i].id); });
     let fT = 0;   // Suche schon beim Tippen (kurz warten, damit nicht jeder Buchstabe eine Anfrage ist)
     $('fIn').addEventListener('input', () => { clearTimeout(fT); const v = $('fIn').value.trim(); if (!v) { $('fRes').innerHTML = ''; return; } fT = setTimeout(() => doFind(v, true), 600); });
     if (pref) { $('fIn').value = pref; doFind(pref); } else setTimeout(() => { const i = $('fIn'); if (i) i.focus(); }, 60);
   }
-  let findSeq = 0;
+  let findSeq = 0, findGroups = [];
   async function doFind(q, live) {
     q = normCode(q).toUpperCase(); if (!q || !$('fRes')) return;
     const seq = ++findSeq;
@@ -3336,9 +3377,25 @@ html.dark .dock{border-top:1px solid #2b3038}
       const act = r.act || [], arch = r.arch || [];
       const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
       let h = '';
-      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${act.length + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
-      h += act.map(x => `<button type="button" class="fres" data-ftr="${x.tr}" data-fid="${esc(x.id)}"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
-        <span class="c"><b>${esc(x.code)}</b><small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>${x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : ''}${x.etk && x.etk.f ? `<small>${esc(x.etk.f)}${x.etk.k ? ' · ' + esc(x.etk.k) : ''}</small>` : ''}${x.etk && x.etk.a ? `<small>${esc(x.etk.a)}</small>` : ''}${x.etk && x.etk.b ? `<small>${esc(x.etk.b)}</small>` : ''}</span><span aria-hidden="true">›</span></button>`).join('');
+      if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${new Set(act.map(y => normCode(y.code).toUpperCase())).size + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
+      // 2026-12-21b: Treffer wie am PC – Kunde, Farbe, Markierung, Grund; ein Auftrag auf mehreren Traversen = eine Karte mit Auswahl
+      const hq = String(r.q || q || '').trim(), hre = hq ? new RegExp(hq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+      const mk = t => { t = String(t == null ? '' : t); if (!hre) return esc(t); let o = '', p = 0; t.replace(hre, (m, at) => { o += esc(t.slice(p, at)) + '<mark>' + esc(m) + '</mark>'; p = at + m.length; return m; }); return o + esc(t.slice(p)); };
+      const groups = []; act.forEach(x => { const k = normCode(x.code).toUpperCase(); const g = groups.find(y => y.k === k); if (g) g.it.push(x); else groups.push({ k, it: [x] }); });
+      findGroups = groups;
+      h += groups.map((g, gi) => {
+        const x = g.it[0], many = g.it.length > 1, col = okHex(x.col);
+        const firma = x.etk && x.etk.f ? `<span class="k">${mk(x.etk.f)}</span>` : '';
+        const meta = many ? `<small>hängt auf ${g.it.length} Traversen – antippen zum Öffnen:</small>`
+          : `<small>${x.st ? stTxt(x.st) + ' · ' : ''}seit ${esc(fmt(x.d))}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}</small>`;
+        const why = x.why && x.why.l ? `<span class="why">${esc(x.why.l)}: ${mk(x.why.v)}</span>` : '';
+        const note = !many && x.note && x.note.trim() ? `<small class="nt">Notiz: ${esc(x.note)}</small>` : '';
+        const oth = !many && x.n > 1 ? `<span class="others">+ ${x.n - 1} weitere${x.n - 1 > 1 ? '' : 'r'} Auftr${x.n - 1 > 1 ? 'äge' : 'ag'} auf Traverse ${x.tr}</span>` : '';
+        const multi = many ? `<span class="multi">${g.it.map((y, yi) => `<span role="button" tabindex="0" data-fg="${gi}" data-fi="${yi}">Traverse ${y.tr}${y.st ? ' · St ' + esc(y.st) : ''}</span>`).join('')}</span>` : '';
+        const attrs = many ? `data-fg="${gi}" data-fi="0"` : `data-fg="${gi}" data-fi="0"`;
+        return `<button type="button" class="fres2" ${attrs}><span class="trn2${many ? ' many' : ''}"><small>TRAVERSE</small><b>${g.it.map(y => y.tr).join('<br>')}</b></span>` +
+          `<span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}${meta}${why}${note}${oth}${multi}</span></button>`;
+      }).join('');
       if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => `<div class="fres arch"><span class="trn"><small>TRAVERSE</small><b>${x.tr}</b></span>
         <span class="c"><b>${esc(x.code)}</b><small>aufgehängt ${esc(fmt(x.d))}</small><small>abgehängt ${esc(fmt(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small></span></div>`).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
