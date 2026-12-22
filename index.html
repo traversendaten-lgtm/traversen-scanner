@@ -742,8 +742,19 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
 #sheet label.sw.imp input:checked + .tr{background:#b4232f!important;border-color:#b4232f!important}
 
 /* 2026-12-22b: Statistik – AB rot statt grün (wie am PC) */
-#stBody b.b,.st-lb{color:#b4232f!important}html.dark #stBody b.b,html.dark .st-lb{color:#f87171!important}
+#stBody b.b:not(.z),.st-lb{color:#b4232f!important}html.dark #stBody b.b:not(.z),html.dark .st-lb{color:#f87171!important}
 .st-bs i.b,.st-hb i.b{background:#dc2626!important}html.dark .st-bs i.b,html.dark .st-hb i.b{background:#e05252!important}
+
+/* 2026-12-22b: Statistik-Fenster im Werks-Stil (gedämpftes Blau, dunkel = Graphit) */
+html:not(.dark) .st-box{--sel:#24528f;--bg:#f1f3f6;--line:#d3d7dc}
+html.dark .st-box{background:#15181c!important;--bg:#1f242b;--line:#343b45;--sel:#24528f;--card:#1a1e24}
+.st-tabs button.on,.st-chips button.on{color:#fff!important}
+html.dark .st-la,html.dark .st-ii .act{color:#8fb0e3!important}
+html.dark .st-bs i.a,html.dark .st-hb i.a{background:#5b8bd0!important}
+html.dark .st-card.now{box-shadow:inset 0 0 0 2px #5b8bd0!important}
+html.dark .st-hb{background:#2b323c}
+.st-tabs,.st-dt,.st-ar,.st-card,.st-it,.st-chips button,.st-seg button,.st-x{border-radius:8px!important}.st-tabs button{border-radius:6px!important}
+html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!important}
 </style>
 </head>
 <body>
@@ -3282,7 +3293,7 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-22 a';
+  const APP_VER = 'Version 2026-12-22 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3483,7 +3494,7 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
     let h = '';
     if (ST.tab !== 'u') {
       const today = ST.d === sToday();
-      h += `<div class="st-date"><button type="button" class="st-ar" data-day="-1" aria-label="Tag zurück">‹</button><button type="button" class="st-dt" id="stDt">📅 ${esc(sLong(ST.d))}</button><button type="button" class="st-ar" data-day="1" aria-label="Tag vor"${today ? ' disabled' : ''}>›</button>${today ? '' : '<button type="button" class="st-today" id="stToday">Heute</button>'}</div>`;
+      h += `<div class="st-date"><button type="button" class="st-ar" data-day="-1" aria-label="Tag zurück">‹</button><button type="button" class="st-dt" id="stDt">${esc(sLong(ST.d))}</button><button type="button" class="st-ar" data-day="1" aria-label="Tag vor"${today ? ' disabled' : ''}>›</button>${today ? '' : '<button type="button" class="st-today" id="stToday">Heute</button>'}</div>`;
       if (ST.tab === 'h') h += `<div class="st-seg"><button type="button" data-sh="sun" class="${ST.sh === 'sun' ? 'on' : ''}">☀ Frühschicht</button><button type="button" data-sh="moon" class="${ST.sh === 'moon' ? 'on' : ''}">☾ Spätschicht</button></div>`;
     } else {
       const ch = (k, v, t) => `<button type="button" data-${k}="${v}" class="${ST[k] === v ? 'on' : ''}">${t}</button>`;
@@ -3554,7 +3565,7 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
   function statShift(r) {
     const d = r.d, isToday = d.d === sToday(), cur = sCurSh();
     const card = (k, ico, name) => { const x = (d.sh && d.sh[k]) || { a: 0, b: 0, af: 0, bf: 0 }, now = isToday && cur === k;
-      return `<div class="st-card${now ? ' now' : ''}"><div class="st-ch">${ico} ${name}${now ? ' · jetzt' : ''}</div><div class="st-nums"><span><b>${x.a}</b><small>AUF</small></span><span><b>${x.b}</b><small>AB</small></span></div><div class="st-sub">davon FA/NA: ${x.af} / ${x.bf}</div></div>`; };
+      return `<div class="st-card${now ? ' now' : ''}"><div class="st-ch">${ico} ${name}${now ? ' · jetzt' : ''}</div><div class="st-nums"><span><b class="${x.a ? 'a' : 'z'}">${x.a}</b><small>AUF</small></span><span><b class="${x.b ? 'b' : 'z'}">${x.b}</b><small>AB</small></span></div><div class="st-sub">davon FA/NA: ${x.af} / ${x.bf}</div></div>`; };
     const w = d.w7 || [], mx = Math.max(1, ...w.map(x => Math.max(x.a, x.b)));
     const bars = w.map(x => `<button type="button" class="st-bc${x.d === d.d ? ' sel' : ''}" data-w7="${x.d}" aria-label="${esc(sLong(x.d))}: ${x.a} AUF, ${x.b} AB"><span class="st-bs"><i class="a" style="height:${Math.round(x.a / mx * 100)}%"></i><i class="b" style="height:${Math.round(x.b / mx * 100)}%"></i></span><small>${sWD[sDate(x.d).getDay()]}</small><small class="st-bn">${x.a}/${x.b}</small></button>`).join('');
     $('stBody').innerHTML = stStale(r) + `<div class="st-g2">${card('sun', '☀', 'Frühschicht')}${card('moon', '☾', 'Spätschicht')}</div>
