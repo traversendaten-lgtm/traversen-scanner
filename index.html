@@ -740,6 +740,10 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
 .card .nt.imp > span::before{content:"WICHTIG";display:inline-block;background:#b4232f;color:#fff;border-radius:5px;padding:0 6px;margin-right:6px;font-size:11px;font-weight:800;letter-spacing:.04em;vertical-align:1px}
 #sheet label.sw.imp{margin-top:10px}
 #sheet label.sw.imp input:checked + .tr{background:#b4232f!important;border-color:#b4232f!important}
+
+/* 2026-12-22b: Statistik – AB rot statt grün (wie am PC) */
+#stBody b.b,.st-lb{color:#b4232f!important}html.dark #stBody b.b,html.dark .st-lb{color:#f87171!important}
+.st-bs i.b,.st-hb i.b{background:#dc2626!important}html.dark .st-bs i.b,html.dark .st-hb i.b{background:#e05252!important}
 </style>
 </head>
 <body>
@@ -3278,7 +3282,7 @@ html.dark .card .nt.imp{background:#2a1518!important;border-color:#6b2a30!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-21 f';
+  const APP_VER = 'Version 2026-12-22 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
