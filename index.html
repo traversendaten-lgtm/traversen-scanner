@@ -1089,6 +1089,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     else bar.classList.remove('show');
   }
   setInterval(renderPill, 20000);
+  let pillWas = null; setInterval(() => { const st = pcState(); if (st !== pillWas) { pillWas = st; if (outbox.length) renderPend(); } }, 2000);
   function listenAlive() {
     try { if (esAlive) esAlive.close(); } catch (e) {}
     esAlive = new EventSource(fbPath('alive') + '.json');
@@ -1361,7 +1362,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     const a = o.a || {}, k = keyOf(a);
     if ((o.op === 'del' || o.op === 'purge') && a.tr === tr) return list.filter(x => x.id !== k);
     if ((o.op === 'clear' || o.op === 'purgeTraverse') && a.tr === tr) return list.filter(x => x.q && x.at > o.at);
-    if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === k ? Object.assign({}, x, { note: a.text }) : x);
+    if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === k ? Object.assign({}, x, { note: a.text }, a.imp !== undefined ? { imp: a.imp && String(a.text || '').trim() ? 1 : undefined } : {}) : x);
     if (o.op === 'setColor') return list.map(x => x.code === a.code ? Object.assign({}, x, { col: a.hex || undefined }) : x);
     if (o.op === 'setEtk') return list.map(x => (x.id === k || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
     if (o.op === 'copy' && a.to === tr && !list.some(x => x.id === 'q-' + o.id || (x.code === a.code && !x.q))) {
@@ -1387,7 +1388,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     for (let tr = 1; tr <= 28; tr++) {
       const c = lists[tr]; if (!c || !Array.isArray(c.list)) { if (!(o.op === 'copy' && o.a.to === tr)) continue; }
       const before = (c && c.list) || [], after = localOp(o, tr, before);
-      if (after !== before && JSON.stringify(after) !== JSON.stringify(before)) { lists[tr] = { at: (c && c.at) || Date.now(), list: after }; applyList(tr, after, true); }
+      if (after !== before && JSON.stringify(after) !== JSON.stringify(before)) { (o.bf = o.bf || {})[tr] = c ? before : null; lists[tr] = { at: (c && c.at) || Date.now(), list: after }; applyList(tr, after, true); }
     }
     saveLists(); if (!$('vHome').hidden) renderHome();
   }
@@ -1395,9 +1396,59 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     try {
       const body = await enc(Object.assign({ t: 'req', id: o.id, op: o.op, a: o.a, ts: o.at, q: 1 }, devInfo()));
       const r = await sendRaw(body); if (!r.ok) throw new Error('senden');
+      if (isFb()) { try { const j = await r.json(); if (j && j.name) o.k = j.name; } catch (e) {} }
       o.sent = true;
     } catch (e) { o.sent = false; }
+    o.ls = Date.now();
+    if (!outbox.includes(o)) { outDrop(o); return; }   // inzwischen zurückgezogen
     saveOut(); renderPend();
+  }
+  // 2026-12-22c: Antwort des PCs ging verloren (App war zu, Verbindung weg) -> bei „PC online“ nachfragen.
+  // Der PC erkennt die Kennung wieder: schon Eingetragenes wird nur bestätigt, nicht doppelt ausgeführt.
+  const OUT_MAX = 6.5 * 864e5;
+  let pcOnAt = 0, outBusy = false;
+  async function retryOut() {
+    if (!cfg || !isFb() || conn !== 'on' || pcState() !== 'on' || !navigator.onLine || devSt !== 'ok') { pcOnAt = 0; return; }
+    const now = Date.now(); if (!pcOnAt) pcOnAt = now;
+    if (outBusy || now - pcOnAt < 8000) return;   // dem PC erst Zeit geben, die wartenden Nachrichten selbst abzuarbeiten
+    const wait = x => [15000, 45000, 120000][x.tr2 || 0] || 300000;
+    const due = x => now - (x.ls || x.at) > wait(x) && now - x.at < OUT_MAX;
+    const todo = outbox.filter(due).map(o => ({ at: o.at, o })).concat(log.filter(it => it.s === 'wait' && due(it)).map(it => ({ at: it.at, it }))).sort((a, b) => a.at - b.at);
+    if (!todo.length) return;
+    outBusy = true;
+    try {
+      await keyReady();
+      for (const t of todo) {   // in der Reihenfolge, in der sie gemacht wurden
+        const x = t.o || t.it; x.tr2 = (x.tr2 || 0) + 1;
+        if (t.o) { if (outbox.includes(t.o)) await sendOut(t.o); }
+        else {
+          x.ls = Date.now();
+          try { const r = await sendRaw(await enc(Object.assign({ t: 'scan', id: x.id, code: x.code, tr: x.tr, st: x.st, ts: x.at }, devInfo()))); if (r.ok) x.sent = true; } catch (e) {}
+          saveLog();
+        }
+      }
+    } finally { outBusy = false; }
+  }
+  setInterval(retryOut, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryOut, 1500); });
+  function outDrop(o) { if (o.k && isFb()) fetch(fbPath('in') + '/' + encodeURIComponent(o.k) + '.json', { method: 'DELETE' }).catch(() => {}); }
+  function outCancel(o) {   // wartende Offline-Änderung zurückziehen
+    outDrop(o); outbox = outbox.filter(x => x !== o); saveOut(); closeSheet();
+    const bf = o.bf || {};
+    Object.keys(bf).forEach(k => {
+      const tr = +k, c = lists[tr]; if (c && c.at > o.at) return;   // schon ein neuerer Stand vom PC da
+      const list = overlayAll(tr, bf[k] || []); lists[tr] = { at: (c && c.at) || Date.now(), list }; applyList(tr, list, true);
+    });
+    saveLists(); renderPend(); if (!$('vHome').hidden) renderHome();
+    if (!offlineNow()) { if (view.tr) loadTr(view.tr, true); else loadHome(true); }
+    toast('Aus der Warteliste entfernt'); buzz(60);
+  }
+  function outCancelSheet(o) {
+    const on = !offlineNow();
+    sheet(`<h3>Änderung zurückziehen?</h3><p><b>${esc(o.label)}</b><br>Traverse ${esc(o.tr)}</p><p>${on ? 'Der PC ist online. Falls er die Änderung schon übernommen hat, bleibt sie dort bestehen – hier verschwindet nur der Eintrag.' : 'Der PC hat die Änderung noch nicht bekommen. Sie wird dann nicht eingetragen.'}</p>
+      <button type="button" class="big red" id="ocYes">Zurückziehen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('ocYes').addEventListener('click', () => outCancel(o));
+    const c = $('shCancel'); if (c) c.addEventListener('click', closeSheet);
   }
   function queueOffline(op, a, label) {
     const at = Date.now(), aa = Object.assign({}, a, { at });
@@ -1412,7 +1463,9 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     if (parts.filter(x => x != null).length < a.n) return true;
     delete outParts[a.id];
     let r = null; try { r = JSON.parse(parts.join('')); } catch (e) {}
+    if (r && !r.ok && r.reason === 'dialog') { o.ls = Date.now(); o.wd = 1; saveOut(); renderPend(); return true; }   // am PC ist ein Fenster offen: nicht verwerfen, später nochmal
     outbox = outbox.filter(x => x !== o); saveOut(); renderPend();
+    if (r && r.ok && !r.data) { if (view.tr === o.tr) loadTr(o.tr, true); else if (!$('vHome').hidden) loadHome(true); }
     if (r && !r.ok) toast(`Offline-Änderung nicht übernommen: ${o.label} – ${ERR[r.reason] || REASON[r.reason] || r.reason || 'Fehler'}`, true);
     if (r && r.data && o.tr) applyList(o.tr, r.data);
     return true;
@@ -1478,10 +1531,11 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   function renderPend() {
     const p = log.filter(x => x.s !== 'ok');
     $('pendSec').hidden = !p.length && !outbox.length;
-    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${o.sent ? 'offline gespeichert, wartet auf PC' : 'wird gesendet, sobald Internet da ist'}</small></span></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${it.st} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
+    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${Date.now() - o.at > OUT_MAX ? 'keine Antwort vom PC – bitte dort prüfen' : !o.sent ? 'wird gesendet, sobald Internet da ist' : o.wd ? 'am PC ist ein Fenster offen – wird wiederholt' : pcState() === 'on' ? 'wird am PC eingetragen …' : 'offline gespeichert, wartet auf PC'}</small></span><button type="button" data-oc="${esc(o.id)}" aria-label="Zurückziehen">✕</button></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${it.st} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
   }
   $('pendList').addEventListener('click', e => {
-    const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]');
+    const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
+    if (oc) { const o = outbox.find(x => x.id === oc.dataset.oc); if (o) outCancelSheet(o); return; }
     if (re) { const it = log.find(x => x.id === re.dataset.re); if (it) { it.s = 'wait'; renderPend(); post(it); } }
     if (rm) { log = log.filter(x => x.id !== rm.dataset.rm); saveLog(); renderPend(); }
   });
@@ -3293,7 +3347,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-22 b';
+  const APP_VER = 'Version 2026-12-22 c';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
