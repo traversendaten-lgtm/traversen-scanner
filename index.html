@@ -2371,51 +2371,193 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     return `<div class="etk" data-act="etk" role="button" tabindex="0" title="Etikett ändern">${k.f ? '<b>' + esc(k.f) + '</b>' : ''}${k.k ? '<span class="eb">Kunden-Nr. ' + esc(k.k) + '</span>' : ''}${k.a ? '<b>' + esc(k.a) + '</b>' : ''}${k.b ? '<span class="eb">' + esc(k.b) + '</span>' : ''}${l2 ? '<small>' + l2 + '</small>' : ''}</div>`;
   };
   /* ---------- Etikett (Palettenanhänger): Foto -> Texterkennung auf dem Handy -> prüfen -> am PC speichern ---------- */
-  const TJS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-  let tjsLoad = null, ocrWorker = null, ocrProg = null, etTok = 0;
-  function loadTjs() {
-    if (window.Tesseract) return Promise.resolve();
-    return tjsLoad || (tjsLoad = new Promise((res, rej) => {
-      const sc = document.createElement('script'); sc.src = TJS_URL; sc.onload = () => res(); sc.onerror = () => { tjsLoad = null; rej(new Error('ocrlib')); };
-      document.head.appendChild(sc);
-    }));
+  /* ---------- Texterkennung (PaddleOCR PP-OCRv6 auf dem Handy, Apache-2.0) ----------
+     Läuft in einem eigenen Worker, Fotos verlassen das Handy nicht. Modelle: ocr-suchen.onnx (wo steht Text) und ocr-lesen.onnx
+     (was steht da) liegen neben der index.html; die Laufzeit (onnxruntime-web, MIT) kommt von jsdelivr. Alles wird per SHA-256 geprüft. */
+  const OCR_FILES = {
+    ort: ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.bundle.min.mjs', '51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd', 0.1],
+    wasm: ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm', '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d', 3.9],
+    det: ['ocr-suchen.onnx', 'd8b858452b4ab10acb4d551e9f967b0e75551dcd9467e3ea8f33a339963e36a5', 4.9],
+    rec: ['ocr-lesen.onnx', '250626db9cf8e7ee313ebcfd67c4556aff63fa23c4b48602ad47fb02e3900307', 6]
+  };
+  const OCR_CHARS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz§°±²³µ·¼½ÁÄÉÍÓÖ×ØÚÜßàáâäçèéíñóöúüŐőŰű–€ ";
+  function ocrWorkerMain() {
+    const S = {}; let CH = null;
+    const say = (id, o) => self.postMessage(Object.assign({ id }, o));
+    async function getFile(f, on) {
+      const [url, sha] = f; let c = null;
+      try { c = await caches.open('td-ocr-v1'); const h = await c.match(url); if (h) return await h.arrayBuffer(); } catch (e) {}
+      const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error('ocrlib');
+      const rd = r.body.getReader(), parts = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; }
+      const buf = await new Blob(parts).arrayBuffer();
+      const d = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (d !== sha) throw new Error('ocrlib');   // beschädigt oder verändert: nicht verwenden
+      if (c) { try { await c.put(url, new Response(buf.slice(0))); } catch (e) {} }
+      on(); return buf;
+    }
+    async function load(id, files, chars, only) {
+      if (S.rec) return;
+      const tot = Object.values(files).reduce((a, f) => a + f[2], 0); let got = 0;
+      const need = async k => { const b = await getFile(files[k], () => {}); got += files[k][2]; say(id, { load: got / tot }); return b; };
+      let b;
+      try { b = {}; for (const k of ['ort', 'wasm', 'det', 'rec']) b[k] = await need(k); } catch (e) { throw new Error('ocrlib'); }
+      if (only) return;
+      const u = URL.createObjectURL(new Blob([b.ort], { type: 'text/javascript' })), ort = await import(u);
+      ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = b.wasm; ort.env.logLevel = 'error';
+      const o = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+      S.ort = ort; S.det = await ort.InferenceSession.create(new Uint8Array(b.det), o); S.rec = await ort.InferenceSession.create(new Uint8Array(b.rec), o);
+      CH = Array.from(chars);
+    }
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    function hull(p) {
+      p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const lo = [], up = [];
+      for (const q of p) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+      lo.pop(); up.pop(); return lo.concat(up);
+    }
+    // kleinstes gedrehtes Rechteck: Mitte, Richtung (cos, sin), Länge, Höhe
+    function minRect(pts) {
+      const h = hull(pts); let best = null;
+      if (h.length < 3) return null;
+      for (let i = 0; i < h.length; i++) {
+        const a = h[i], b = h[(i + 1) % h.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue;
+        const c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+        for (const q of h) { const u = q[0] * c + q[1] * s, v = -q[0] * s + q[1] * c; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+        const A = (u1 - u0) * (v1 - v0); if (!best || A < best.A) { const u = (u0 + u1) / 2, v = (v0 + v1) / 2; best = { A, c, s, w: u1 - u0, h: v1 - v0, x: u * c - v * s, y: u * s + v * c }; }
+      }
+      return best;
+    }
+    async function detect(im) {   // im: { w, h, d } (RGBA), Seiten durch 32 teilbar
+      const { w, h, d } = im, n = w * h, t = new Float32Array(3 * n);
+      for (let i = 0; i < n; i++) { t[i] = d[i * 4 + 2] / 127.5 - 1; t[n + i] = d[i * 4 + 1] / 127.5 - 1; t[2 * n + i] = d[i * 4] / 127.5 - 1; }
+      const r = await S.det.run({ [S.det.inputNames[0]]: new S.ort.Tensor('float32', t, [1, 3, h, w]) }), p = r[S.det.outputNames[0]].data;
+      const m = new Uint8Array(n);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (p[i] > 0.3) { m[i] = 1; if (x + 1 < w) m[i + 1] = 1; if (y + 1 < h) { m[i + w] = 1; if (x + 1 < w) m[i + w + 1] = 1; } } }
+      const st = new Int32Array(n), out = [];
+      for (let s = 0; s < n; s++) {
+        if (m[s] !== 1) continue; let sp = 0, sum = 0, cnt = 0; const row = new Map(); st[sp++] = s; m[s] = 2;
+        while (sp) {
+          const i = st[--sp], x = i % w, y = (i / w) | 0; if (p[i] > 0.3) { sum += p[i]; cnt++; }
+          const e = row.get(y); if (!e) row.set(y, [x, x]); else { if (x < e[0]) e[0] = x; if (x > e[1]) e[1] = x; }
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (m[j] === 1) { m[j] = 2; st[sp++] = j; } }
+        }
+        if (cnt < 12 || sum / cnt < 0.5) continue;
+        const pts = []; row.forEach((e, y) => { pts.push([e[0], y], [e[1], y]); if (e[1] === e[0]) pts.push([e[0], y + 0.5]); });
+        const q = minRect(pts); if (!q || Math.min(q.w, q.h) < 3) continue;
+        const g = q.w * q.h * 1.6 / (2 * (q.w + q.h)); q.w += 2 * g; q.h += 2 * g; out.push(q);
+      }
+      return out;
+    }
+    // Textzeile gerade ausschneiden (Höhe 48) und lesen
+    async function read(im, b, flip) {
+      const H = 48, W0 = Math.max(16, Math.min(2400, Math.ceil(H * b.w / b.h))), W = Math.max(W0, 160), t = new Float32Array(3 * H * W), N = H * W, d = im.d, iw = im.w, ih = im.h;
+      const f = flip ? -1 : 1, c = b.c * f, s = b.s * f, sx = b.w / W0, sy = b.h / H, k = Math.max(1, Math.min(3, Math.round(sy)));
+      for (let y = 0; y < H; y++) for (let x = 0; x < W0; x++) {
+        let R = 0, G = 0, B = 0;
+        for (let a = 0; a < k; a++) for (let e = 0; e < k; e++) {
+          const u = (x + (e + 0.5) / k) * sx - b.w / 2, v = (y + (a + 0.5) / k) * sy - b.h / 2;
+          let X = b.x + u * c - v * s - 0.5, Y = b.y + u * s + v * c - 0.5; X = X < 0 ? 0 : X > iw - 1.001 ? iw - 1.001 : X; Y = Y < 0 ? 0 : Y > ih - 1.001 ? ih - 1.001 : Y;
+          const xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, i = (yi * iw + xi) * 4, j = i + iw * 4, p = (1 - fx) * (1 - fy), q = fx * (1 - fy), r = (1 - fx) * fy, z = fx * fy;
+          R += d[i] * p + d[i + 4] * q + d[j] * r + d[j + 4] * z; G += d[i + 1] * p + d[i + 5] * q + d[j + 1] * r + d[j + 5] * z; B += d[i + 2] * p + d[i + 6] * q + d[j + 2] * r + d[j + 6] * z;
+        }
+        const i = y * W + x, q = k * k * 127.5; t[i] = B / q - 1; t[N + i] = G / q - 1; t[2 * N + i] = R / q - 1;
+      }
+      const r = await S.rec.run({ [S.rec.inputNames[0]]: new S.ort.Tensor('float32', t, [1, 3, H, W]) }), o = r[S.rec.outputNames[0]], T = o.dims[1], C = o.dims[2], v = o.data;
+      let txt = '', last = 0, sum = 0, n = 0;
+      for (let i = 0; i < T; i++) { let m = 0, mv = -1; for (let j = 0; j < C; j++) { const z = v[i * C + j]; if (z > mv) { mv = z; m = j; } } if (m && m !== last) { txt += CH[m - 1]; sum += mv; n++; } last = m; }
+      return { t: txt.trim(), p: n ? sum / n : 0 };
+    }
+    async function run(id, small, big, stop) {
+      const bx = await detect(small), kx = big.w / small.w, ky = big.h / small.h; say(id, { prog: 0.3 });
+      bx.forEach(b => { b.x = (b.x + 0.5) * kx; b.y = (b.y + 0.5) * ky; b.w *= kx; b.h *= kx; if (b.h > b.w) { const w = b.w; b.w = b.h; b.h = w; const c = b.c; b.c = -b.s; b.s = c; } if (b.c < 0 || (b.c < 1e-6 && b.s < 0)) { b.c = -b.c; b.s = -b.s; } });
+      if (!bx.length) return [];
+      // Hauptrichtung aus den langen Zeilen; kurze Stücke (fast quadratisch) danach ausrichten
+      const long = bx.filter(b => b.w > 2.5 * b.h).sort((a, b) => b.w / b.h - a.w / a.h);
+      let vx = 0, vy = 0; long.forEach(b => { vx += b.w * (b.c * b.c - b.s * b.s); vy += b.w * 2 * b.c * b.s; });
+      let ang = long.length ? Math.atan2(vy, vx) / 2 : 0;
+      const fit = b => { let best = null; for (let i = 0; i < 4; i++) { const c = [b.c, -b.s, -b.c, b.s][i], s = [b.s, b.c, -b.s, -b.c][i], v = c * Math.cos(ang) + s * Math.sin(ang); if (!best || v > best.v) best = { v, c, s, sw: i % 2 }; } if (best.sw) { const w = b.w; b.w = b.h; b.h = w; } b.c = best.c; b.s = best.s; };
+      bx.forEach(fit);
+      // steht das Foto auf dem Kopf / quer? Ein paar Zeilen in beide Richtungen probieren
+      const probe = long.slice(0, 12).sort((a, b) => b.h - a.h).slice(0, 3); let up = 0, dn = 0;
+      for (const b of probe) { b.r = await read(big, b, false); up += b.r.p * Math.min(12, b.r.t.length); }
+      if (up < 0.93 * probe.reduce((n, b) => n + Math.min(12, b.r.t.length), 0)) for (const b of probe) { const z = await read(big, b, true); dn += z.p * Math.min(12, z.t.length); }
+      if (dn > up * 1.08) { ang += Math.PI; bx.forEach(b => { b.c = -b.c; b.s = -b.s; b.r = null; }); }
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      bx.forEach(b => { const u = b.x * ca + b.y * sa, v = -b.x * sa + b.y * ca, c = b.c * ca + b.s * sa, s = -b.c * sa + b.s * ca; b.x0 = u - b.w / 2 * c; b.x1 = u + b.w / 2 * c; b.yl = v - b.w / 2 * s; b.yr = v + b.w / 2 * s; b.cy = v; });
+      bx.sort((a, b) => a.cy - b.cy);
+      const out = [], re = stop ? new RegExp(stop[0]) : null, all = stop ? stop.slice(1).map(x => new RegExp(x)) : []; let end = Infinity;   // stop: [Ende bei diesem Text, oder sobald alle übrigen Muster gelesen sind]
+      for (let i = 0; i < bx.length; i++) {
+        const b = bx[i]; if (b.cy > end) break;
+        const r = b.r || await read(big, b, false); if (r.t && r.p > 0.5) { out.push({ t: r.t, p: r.p, x0: b.x0, x1: b.x1, yl: b.yl, yr: b.yr, cy: b.cy, h: b.h }); if (re && end === Infinity && re.test(r.t)) end = b.cy + 3 * b.h;
+          for (let j = all.length - 1; j >= 0; j--) if (all[j].test(r.t)) { all.splice(j, 1); if (!all.length) end = Math.min(end, b.cy + 1.5 * b.h); } }
+        if (i % 3 === 2) say(id, { prog: 0.3 + 0.7 * i / bx.length });
+      }
+      return out;
+    }
+    self.onmessage = async e => {
+      const m = e.data;
+      try {
+        await load(m.id, m.files, m.chars, m.only);
+        say(m.id, { ok: true, res: m.only ? true : await run(m.id, m.small, m.big, m.stop) });
+      } catch (x) { say(m.id, { err: String((x && x.message) || x) }); }
+    };
   }
-  async function getOcr() {
-    if (ocrWorker) return ocrWorker;
-    await loadTjs();
-    const w = await window.Tesseract.createWorker('deu', 1, { logger: m => { if (ocrProg) ocrProg(m); } });
-    ocrWorker = w; return w;
+  let ocrW = null, ocrSeq = 0, ocrIdle = null, etTok = 0; const ocrWait = new Map();
+  function ocrKill(err) { clearTimeout(ocrIdle); if (ocrW) { try { ocrW.terminate(); } catch (e) {} ocrW = null; } ocrWait.forEach(w => w.rej(new Error(err || 'ocr'))); ocrWait.clear(); }
+  function ocrCall(msg, tr, prog) {
+    clearTimeout(ocrIdle);
+    if (!ocrW) {
+      ocrW = new Worker(URL.createObjectURL(new Blob(['(' + ocrWorkerMain.toString() + ')()'], { type: 'text/javascript' })), { type: 'module' });
+      ocrW.onmessage = e => {
+        const m = e.data, w = ocrWait.get(m.id); if (!w) return;
+        if ('load' in m || 'prog' in m) { if (w.prog) w.prog(m); return; }
+        ocrWait.delete(m.id); if (m.err) w.rej(new Error(m.err)); else w.res(m.res);
+        if (!ocrWait.size) ocrIdle = setTimeout(() => ocrKill(), 120000);   // nach 2 Minuten Pause Speicher freigeben
+      };
+      ocrW.onerror = () => ocrKill('ocr');
+    }
+    const files = {}; Object.keys(OCR_FILES).forEach(k => { const f = OCR_FILES[k]; files[k] = [new URL(f[0], location.href.split(/[?#]/)[0]).href, f[1], f[2]]; });
+    return new Promise((res, rej) => { const id = ++ocrSeq; ocrWait.set(id, { res, rej, prog }); ocrW.postMessage(Object.assign({ id, files, chars: OCR_CHARS }, msg), tr || []); });
+  }
+  // Foto -> gelesene Textstücke mit Position
+  async function ocrRead(canvas, det, stop, prog) {
+    const px = (w, h) => { let c = canvas; if (w !== canvas.width || h !== canvas.height) { c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, w, h); } return { w, h, d: c.getContext('2d').getImageData(0, 0, w, h).data }; };
+    const k = Math.min(1.6, det / Math.max(canvas.width, canvas.height)), r32 = v => Math.max(32, Math.round(v * k / 32) * 32);
+    const small = px(r32(canvas.width), r32(canvas.height)), big = px(canvas.width, canvas.height);
+    const r = await ocrCall({ small, big, stop }, [small.d.buffer, big.d.buffer], prog); ocrMark(); return r;
+  }
+  // Stücke zu Zeilen verbinden: gap = erlaubte Lücke in Schrifthöhen
+  function ocrRows(it, gap) {
+    const L = []; it.slice().sort((a, b) => a.x0 - b.x0).forEach(q => {
+      let c = null, bd = 1e9; L.forEach(l => { const p = l[l.length - 1], h = Math.min(p.h, q.h), dx = q.x0 - p.x1; if (Math.abs(p.yr - q.yl) < 0.5 * h && dx > -0.6 * h && dx < gap * Math.max(p.h, q.h) && dx < bd) { bd = dx; c = l; } });
+      if (c) c.push(q); else L.push([q]);
+    });
+    return L.map(l => ({ t: l.map(q => q.t).join(' '), x0: l[0].x0, x1: l[l.length - 1].x1, y: l[0].yl, h: Math.max(...l.map(q => q.h)), cy: l[0].cy })).sort((a, b) => a.y - b.y);
+  }
+  // Zeilen, die linksbündig direkt untereinander stehen, zu Blöcken zusammenfassen (Adresse, „Kunde: …“)
+  function ocrBlocks(seg) {
+    const used = new Set(), out = [];
+    seg.forEach(s => {
+      if (used.has(s)) return; const b = [s]; used.add(s);
+      for (;;) { const p = b[b.length - 1]; let n = null; seg.forEach(q => { const dy = q.y - p.y, h = Math.max(p.h, q.h); if (used.has(q) || dy < 0.4 * h || dy > 3.2 * h || Math.abs(q.x0 - p.x0) > 1.5 * h) return; if (!n || q.y < n.y) n = q; }); if (!n) break; b.push(n); used.add(n); }
+      out.push(b);
+    });
+    return out;
   }
   async function etkCanvas(file, max) {
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, M = Math.max(w, h), sc = (max && max > 2000) ? Math.min(4, max / M) : Math.min(1, (max || 2000) / M);   // Laufzettel/Anhänger: kleine Fotos vergrößern (kleine Schrift)
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, M = Math.max(w, h), sc = (max && max > 2000) ? Math.min(2.5, max / M) : Math.min(1, (max || 2000) / M);   // Laufzettel/Anhänger: kleine Fotos vergrößern (kleine Schrift)
     const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     try { src.close && src.close(); } catch (_) {}
     return c;
   }
   async function ocrEtikett(canvas, prog) {
-    ocrProg = prog;
-    const wk = await getOcr();
-    await wk.setParameters({ tessedit_pageseg_mode: '3' });
-    const d1 = (await wk.recognize(canvas)).data || {};
-    const lines = d1.lines || (d1.blocks ? d1.blocks.flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || [])) : []);
-    let qtxt = '';
-    // 2. Durchgang: nur die Zeile mit Liefereinheit / Gesamt-Menge nochmal (zuverlässiger bei Zahlen)
-    const ql = lines.find(l => /Gesamt|Menge/i.test(l.text || '') && l.bbox);
-    if (ql) {
-      try {
-        const b = ql.bbox, x0 = Math.max(0, b.x0 - 20), y0 = Math.max(0, b.y0 - 8), w = Math.min(canvas.width - x0, b.x1 - b.x0 + 40), h = Math.min(canvas.height - y0, b.y1 - b.y0 + 16);
-        if (w > 20 && h > 8) {
-          const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, x0, y0, w, h, 0, 0, w, h);
-          await wk.setParameters({ tessedit_pageseg_mode: '7' });
-          qtxt = ((await wk.recognize(c)).data || {}).text || '';
-        }
-      } catch (e) {}
-    }
-    return parseEtk(d1.text || '', qtxt);
+    const it = await ocrRead(canvas, 1280, null, prog);
+    return parseEtk(ocrRows(it, 60).map(l => l.t).join('\n'), '');
   }
 
   const LZ_SKIP = /LEHMANN|NEUTRAUBLING|BERLINER|LAUFZETTEL|Kunden|Beleg|Bestell|Versand|Stichtag|Sachbearbeiter|Datum|BAUARTIKEL|FEUER|Teilenummer|Bezeichnung|\bPos\b|Menge|Ihre/i;
@@ -2450,33 +2592,21 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     });
     return best;
   }
-  // Ausschnitt vergrößern, in Graustufen und mit gestrecktem Kontrast (hilft bei kleiner Schrift / schlechtem Licht)
-  function cropUp(src, x0, y0, x1, y1, sc) {
-    const w = Math.round((x1 - x0) * sc), h = Math.round((y1 - y0) * sc), c = document.createElement('canvas'); c.width = w + 40; c.height = h + 40;
-    const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.imageSmoothingQuality = 'high'; cx.drawImage(src, x0, y0, x1 - x0, y1 - y0, 20, 20, w, h);
-    try {
-      const im = cx.getImageData(20, 20, w, h), d = im.data, n = w * h, g = new Uint8Array(n), hist = new Uint32Array(256);
-      for (let i = 0; i < n; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; g[i] = v; hist[v]++; }
-      let lo = 0, hi = 255, acc = 0; for (; lo < 255; lo++) { acc += hist[lo]; if (acc > n * 0.01) break; } acc = 0; for (; hi > 0; hi--) { acc += hist[hi]; if (acc > n * 0.08) break; }
-      const span = Math.max(30, hi - lo);
-      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (g[i] - lo) * 255 / span)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; }
-      cx.putImageData(im, 20, 20);
+  // Texterkennung vorab laden (im WLAN automatisch): Programm + Modelle landen im Speicher des Browsers
+  const LS_OCR = 'tds_ocr_v2', OCR_MB = '15 MB';
+  const ocrReady = () => { try { return !!localStorage.getItem(LS_OCR); } catch (e) { return false; } };
+  function ocrMark() {
+    if (ocrReady()) return;
+    try { localStorage.setItem(LS_OCR, String(Date.now())); localStorage.removeItem('tds_ocr_v1'); } catch (e) {}
+    try {   // Sprachdaten der alten Texterkennung (Tesseract) vom Handy entfernen
+      const o = indexedDB.open('keyval-store'); let neu = false;
+      o.onupgradeneeded = () => { neu = true; };
+      o.onsuccess = () => { const d = o.result; if (neu) { d.close(); indexedDB.deleteDatabase('keyval-store'); return; } if (d.objectStoreNames.contains('keyval')) { const t = d.transaction('keyval', 'readwrite'); t.objectStore('keyval').delete('./deu.traineddata'); t.oncomplete = () => d.close(); } else d.close(); };
     } catch (e) {}
-    return c;
   }
-  // Texterkennung vorab laden (im WLAN automatisch): Programm + deutsche Sprachdaten landen im Speicher des Browsers
-  const LS_OCR = 'tds_ocr_v1';
-  const ocrReady = () => { try { return Date.now() - (+localStorage.getItem(LS_OCR) || 0) < 7 * 864e5; } catch (e) { return false; } };
-  async function ocrPreload(force) {
-    if (ocrWorker) { try { localStorage.setItem(LS_OCR, String(Date.now())); } catch (e) {} return true; }
+  async function ocrPreload(force, prog) {
     if (!force && ocrReady()) return true;
-    try {
-      await loadTjs();
-      const w = await window.Tesseract.createWorker('deu', 1);
-      try { await w.terminate(); } catch (e) {}   // nur zum Herunterladen – Speicher am Handy gleich wieder frei
-      try { localStorage.setItem(LS_OCR, String(Date.now())); } catch (e) {}
-      return true;
-    } catch (e) { return false; }
+    try { await ocrCall({ only: true }, null, prog); ocrMark(); return true; } catch (e) { return false; }
   }
   function ocrAuto() {
     const c = navigator.connection;
@@ -2484,74 +2614,26 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     const go = () => ocrPreload(false);
     if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(go, 2000), { timeout: 15000 }); else setTimeout(go, 8000);
   }
-  const wordsOf = d => (d && d.words) || ((d && d.lines) || []).flatMap(l => l.words || []);
-  async function ocrLaufzettel(canvas, prog, known) {
+  async function ocrLaufzettel(canvas, prog, known, code) {
     known = known || [];
-    ocrProg = prog;
-    const wk = await getOcr();
-    await wk.setParameters({ tessedit_pageseg_mode: '3' });
-    const d1 = (await wk.recognize(canvas)).data || {};
-    { const tg = parseTag(d1.text || ''); if (tg) return { f: tg, k: '', fa: '', tag: true }; }
-    let r = parseLz(d1.text || ''), words = wordsOf(d1);
-    if (!r.f || !r.k) {   // 2. Durchgang: Text einzeln suchen (Schrägaufnahmen)
-      try {
-        await wk.setParameters({ tessedit_pageseg_mode: '11' });
-        const d2 = (await wk.recognize(canvas)).data || {}, r2 = parseLz(d2.text || '');
-        { const tg = parseTag(d2.text || ''); if (tg) return { f: tg, k: '', fa: '', tag: true }; }
-        if (!r.f) r.f = r2.f; if (!r.k) r.k = r2.k; if (!r.fa) r.fa = r2.fa; words = words.concat(wordsOf(d2));
-      } catch (e) {}
+    const it = await ocrRead(canvas, 1600, ['Teilenummer|^\\s*L\\s?A\\s?U\\s?F\\s?Z\\s?E\\s?T\\s?T\\s?E\\s?L', '\\b\\d{7}\\s?\\d{3}\\b', '^\\d{5}\\s+(?!NEUTR)[A-ZÄÖÜ]', 'LV\\s?\\d{2}\\s?/\\s?\\d{6}'], prog);
+    const seg = ocrRows(it, 1.6), bl = ocrBlocks(seg), all = seg.map(s => s.t).join('\n');
+    // Kunden-Anhänger („Kunde: …“): bei mehreren Anhängern auf dem Foto den mit der passenden LV-Nummer nehmen
+    const tags = seg.filter(s => /\bKunde\b/i.test(s.t) && !/Kunden/i.test(s.t)).map(s => { const b = bl.find(b => b.includes(s)); return { s, t: parseTag(b.slice(b.indexOf(s)).map(q => q.t).join('\n')) }; }).filter(x => x.t);
+    if (tags.length) {
+      const nr = normFa(code).replace(/^[A-Z]+/, '');
+      const hit = tags.length > 1 && nr && tags.find((x, i) => seg.some(q => q.y > x.s.y && (!tags[i + 1] || q.y < tags[i + 1].s.y) && normFa(q.t).includes(nr)));
+      return { f: (hit || tags[0]).t, k: '', fa: '', tag: true };
     }
-    // Firma: Adressblock gezielt ausschneiden, vergrößern, kontrastreicher machen und nochmal lesen.
-    // Anker: (1) PLZ + Ort, (2) Kunden-Nr. (Adresse steht links daneben/darunter). Der beste Kandidat gewinnt.
-    const cands = [r.f];
-    const blockFirma = txt => {
-      const bl = String(txt || '').split(/\r?\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => /[A-Za-zÄÖÜäöü]{3,}/.test(t) && !LZ_SKIP.test(t));
-      const si = bl.findIndex((t, i) => i > 0 && LZ_STREET.test(t));
-      let fl = si > 0 ? bl[si - 1] : (bl.find(t => LZ_LEGAL.test(t)) || '');   // nur sichere Treffer (vor der Straße oder mit Rechtsform)
-      return lzClean(fl);
-    };
-    const readBlock = async (x0, y0, x1, y1) => {
-      x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0)); x1 = Math.min(canvas.width, Math.round(x1)); y1 = Math.min(canvas.height, Math.round(y1));
-      if (x1 - x0 < 30 || y1 - y0 < 15) return '';
-      const c = cropUp(canvas, x0, y0, x1, y1, Math.min(4, Math.max(2, 2400 / (x1 - x0))));
-      await wk.setParameters({ tessedit_pageseg_mode: '6' });
-      return blockFirma((((await wk.recognize(c)).data) || {}).text || '');
-    };
-    const wt = w => String((w && w.text) || '').trim();
-    try {
-      const pw = words.findIndex((w, j) => { const n = words[j + 1], b = w.bbox; if (!b || !/^\d{5}$/.test(wt(w))) return false; if (!n || !n.bbox) return false; const h = b.y1 - b.y0; return /^[A-ZÄÖÜ][A-Za-zäöüß.\-]{3,}$/.test(wt(n)) && !/neutraubling/i.test(wt(n)) && n.bbox.x0 > b.x1 - 5 && n.bbox.x0 - b.x1 < 4 * h && Math.abs(n.bbox.y0 - b.y0) < 0.8 * h; });
-      if (pw >= 0) { const b = words[pw].bbox, h = Math.max(6, b.y1 - b.y0), pt = 1.7 * h; cands.push(await readBlock(b.x0 - 40, b.y0 - 2.8 * pt, b.x0 + 36 * h, b.y1 + 0.3 * pt)); }
-    } catch (e) {}
-    try {
-      const kw = words.find(w => /^\d{7}$/.test(wt(w)) && w.bbox) || words.find(w => /^Kunden/i.test(wt(w)) && w.bbox);
-      if (kw) { const b = kw.bbox, h = Math.max(6, b.y1 - b.y0); cands.push(await readBlock(b.x0 - 62 * h, b.y0 - 1.5 * h, b.x0 - 2 * h, b.y1 + 9 * h)); }
-    } catch (e) {}
-    if (!bestFirma(cands, known)) {   // nichts gefunden (Foto von weiter weg): obere linke Ecke des Blatts vergrößert lesen
-      for (const [a, b, c, d] of [[0.12, 0.27, 0.03, 0.58], [0.08, 0.32, 0.03, 0.62]]) {
-        try {
-          const W = canvas.width, H = canvas.height, x0 = W * c, x1 = W * d, cr = cropUp(canvas, Math.round(x0), Math.round(H * a), Math.round(x1), Math.round(H * b), Math.min(3, Math.max(1.5, 2600 / (x1 - x0))));
-          await wk.setParameters({ tessedit_pageseg_mode: '3' });
-          const t = String((((await wk.recognize(cr)).data) || {}).text || '');
-          cands.push(blockFirma(t));
-          if (!r.k) { const m = /\b(\d{7})\s?(\d{3})\b/.exec(t); if (m) r.k = m[1] + ' ' + m[2]; }
-          if (bestFirma(cands, known)) break;
-        } catch (e) {}
-      }
-    }
-    r.f = bestFirma(cands, known);
-    // Kunden-Nr. nochmal nur als Ziffern lesen (Verwechslungen wie 6/8 vermeiden)
-    try {
-      const i = words.findIndex((w, j) => /^\d{7}$/.test(String(w.text || '').trim()) && words[j + 1] && /^\d{3}$/.test(String(words[j + 1].text || '').trim()) && w.bbox && words[j + 1].bbox);
-      if (i >= 0) {
-        const a = words[i].bbox, b = words[i + 1].bbox, x0 = Math.max(0, Math.min(a.x0, b.x0) - 8), y0 = Math.max(0, Math.min(a.y0, b.y0) - 8), x1 = Math.min(canvas.width, Math.max(a.x1, b.x1) + 8), y1 = Math.min(canvas.height, Math.max(a.y1, b.y1) + 8);
-        const sc = 3, c = document.createElement('canvas'); c.width = (x1 - x0) * sc + 40; c.height = (y1 - y0) * sc + 40;
-        const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(canvas, x0, y0, x1 - x0, y1 - y0, 20, 20, (x1 - x0) * sc, (y1 - y0) * sc);
-        await wk.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789 ' });
-        const t = String((((await wk.recognize(c)).data) || {}).text || '').trim().replace(/\s+/g, ' ');
-        const m = /^(\d{7}) ?(\d{3})$/.exec(t); if (m) r.k = m[1] + ' ' + m[2];
-      }
-    } catch (e) {}
-    try { await wk.setParameters({ tessedit_char_whitelist: '' }); } catch (e) {}
+    const r = parseLz(all), cands = [];
+    bl.forEach(b => {
+      const t = b.map(s => s.t).filter(x => /[A-Za-zÄÖÜäöü]{2,}/.test(x) && !LZ_SKIP.test(x)), si = t.findIndex(x => LZ_STREET.test(x) || /^\d{5}\s+[A-ZÄÖÜ]/.test(x)), up = si > 0 ? t.slice(0, si) : si < 0 ? t : [];
+      const li = up.findIndex(x => LZ_LEGAL.test(x));
+      if (li > 0 && (up[li].replace(new RegExp(LZ_LEGAL.source, 'g'), '').match(/[A-Za-zÄÖÜäöü]/g) || []).length < 4) cands.push(up[li - 1] + ' ' + up[li]);   // „GmbH & Co. KG“ steht allein in der 2. Zeile
+      else if (li >= 0) cands.push(up[li]);
+      else if (si > 0) cands.push(up[0]);
+    });
+    r.f = bestFirma(cands.length ? cands : [r.f], known);
     return r;
   }
   const normFa = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2584,24 +2666,25 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     const first = lz ? 'etF' : 'etA';
     const alive = () => tok === etTok && $('etStat');
     const stat = t => { if (!alive()) return; const e = $('etStat'); e.hidden = !t; e.textContent = t || ''; };
+    if (ocrReady()) ocrCall({ only: 'warm' }).catch(() => {});   // Modelle schon laden, während fotografiert wird
     const showForm = () => { $('etForm').hidden = false; $('etSave').hidden = false; $('etManual').hidden = true; };
     const lock = on => ['etCam', 'etGal', 'etSave', 'etDel', 'etManual'].forEach(i => { const b = $(i); if (b) b.disabled = on; });
     $('etCam').addEventListener('click', () => $('etInCam').click());
     $('etGal').addEventListener('click', () => $('etInGal').click());
     $('etManual').addEventListener('click', () => { showForm(); setTimeout(() => $(first).focus(), 50); });
     $('shCancel').addEventListener('click', () => { etTok++; closeSheet(); });
-    const prog = m => { if (m && m.status === 'recognizing text' && typeof m.progress === 'number') stat(word + ' wird gelesen … ' + Math.round(m.progress * 100) + ' %'); else if (m && m.status && /load|initial/i.test(m.status)) stat('Texterkennung wird geladen …'); };
+    const prog = m => { if ('load' in m) { if (!ocrReady()) stat('Texterkennung wird geladen … ' + Math.round(m.load * 100) + ' %'); } else stat(word + ' wird gelesen … ' + Math.round(m.prog * 100) + ' %'); };
     const onFile = async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
       lock(true); stat('Foto wird vorbereitet …');
       try {
-        const cv = await etkCanvas(f, lz ? 2600 : 2000);
+        const cv = await etkCanvas(f, lz ? 3000 : 2000);
         if (!alive()) return;
         const img = $('etImg'); img.src = cv.toDataURL('image/jpeg', 0.7); img.hidden = false;
-        stat('Texterkennung wird geladen … (beim ersten Mal ca. 10 MB, dauert etwas)');
+        stat(ocrReady() ? word + ' wird gelesen …' : 'Texterkennung wird geladen … (einmalig ca. ' + OCR_MB + ')');
         const warn = [];
         if (lz) {
-          const r = await ocrLaufzettel(cv, prog, known);
+          const r = await ocrLaufzettel(cv, prog, known, it.code);
           { const km = r.f && knownMatch(r.f, known); if (km && km.f !== r.f) { r.f = km.f; if (!r.k && km.k) r.k = km.k; warn.push('Name an bekannte Firma angeglichen.'); } }
           if (!alive()) return;
           if (r.f) $('etF').value = r.f; if (r.k) $('etK').value = r.k;
@@ -3347,7 +3430,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-22 c';
+  const APP_VER = 'Version 2026-12-22 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -3410,13 +3493,13 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   }
   function setScan() {
     sheet(`${subHead('Texterkennung')}
-      <p>Liest Etikett und Laufzettel vom Foto. Wird im WLAN automatisch geladen (ca. 10 MB), damit das erste Foto schneller geht.</p>
-      <button type="button" class="big soft" id="ocrPre" style="margin-top:0">${ocrReady() ? '✓ Geladen – erneut laden' : 'Jetzt herunterladen (ca. 10 MB)'}</button>
+      <p>Liest Etikett und Laufzettel vom Foto. Wird im WLAN automatisch geladen (einmalig ca. ${OCR_MB}). Die Fotos bleiben dabei auf dem Handy.</p>
+      <button type="button" class="big soft" id="ocrPre" style="margin-top:0">${ocrReady() ? '✓ Geladen – erneut laden' : 'Jetzt herunterladen (ca. ' + OCR_MB + ')'}</button>
       <button type="button" class="big plain" id="shCancel">Fertig</button>`);
     subWire();
     $('ocrPre').addEventListener('click', async e => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Wird geladen …';
-      const ok = await ocrPreload(true);
+      const ok = await ocrPreload(true, m => { if (b.isConnected && 'load' in m) b.textContent = 'Wird geladen … ' + Math.round(m.load * 100) + ' %'; });
       if (b.isConnected) { b.disabled = false; b.textContent = ok ? '✓ Geladen – erneut laden' : '✗ Fehler (Internet?) – nochmal'; }
     });
     $('shCancel').addEventListener('click', closeSheet);

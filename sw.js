@@ -11,6 +11,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   try { if (new URL(req.url).origin !== self.location.origin) return; } catch (x) { return; }
+  if (/\.onnx$/.test(new URL(req.url).pathname)) return;   // Texterkennung: speichert die App selbst
   if ((req.headers.get('accept') || '').indexOf('text/event-stream') >= 0) return;
   e.respondWith(
     fetch(req).then(res => {
