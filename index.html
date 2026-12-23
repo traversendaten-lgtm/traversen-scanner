@@ -46,8 +46,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,64px));
 .pga:disabled{opacity:.3;cursor:default}
 body.pages .pga{display:flex}body.pages .pgh span{text-align:center}
 html.dark .pga{background:rgba(255,255,255,.08)}
-@keyframes pgL{from{opacity:.2;transform:translateX(40px)}to{opacity:1;transform:none}}@keyframes pgR{from{opacity:.2;transform:translateX(-40px)}to{opacity:1;transform:none}}
-.pg-in-l{animation:pgL .22s ease-out}.pg-in-r{animation:pgR .22s ease-out}
+main{overflow-x:clip}#vHome{position:relative}.pg-ghost{position:absolute;pointer-events:none;box-sizing:border-box}
 #vHome .grid{flex:1;grid-auto-rows:minmax(72px,1fr)}
 #pendSec{flex:none}
 #undoList .row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #eef1f6}
@@ -3646,24 +3645,41 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
     document.body.classList.toggle('pages', both);
     $('sec1').hidden = !area.g1 || (both && pg !== 1); $('sec2').hidden = !area.g2 || (both && pg !== 2);
   };
-  function goPage(n, dir) {
+  // 2026-12-23 g: beide Seiten gleiten zusammen (die alte hinaus, die neue herein); Titelzeile bleibt stehen
+  let pgFx = null;
+  function goPage(n) {
     if (!(area.g1 && area.g2) || n === pg || (n !== 1 && n !== 2)) return;
+    if (pgFx) pgFx();
+    const home = $('vHome'), old = $('g' + pg), r = old.getBoundingClientRect(), h = home.getBoundingClientRect(), s = n > pg ? 1 : -1;
+    const move = !!old.animate && r.width > 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let gh = null;
+    if (move) {
+      gh = old.cloneNode(true); gh.removeAttribute('id'); gh.setAttribute('aria-hidden', 'true'); gh.classList.add('pg-ghost');
+      gh.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+      gh.style.cssText = `left:${r.left - h.left}px;top:${r.top - h.top}px;width:${r.width}px;height:${r.height}px`;
+    }
     pg = n; ls.set('tds_pg_v1', pg); applyArea();
-    const sec = $(pg === 1 ? 'sec1' : 'sec2'); sec.classList.remove('pg-in-l', 'pg-in-r'); void sec.offsetWidth; sec.classList.add(dir === 'r' ? 'pg-in-r' : 'pg-in-l');
+    if (!move) return;
+    home.appendChild(gh);
+    const w = $('app').parentElement.clientWidth, o = { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)' };
+    const A = gh.animate([{ transform: 'none' }, { transform: `translateX(${-s * w}px)` }], { ...o, fill: 'forwards' });
+    const B = $('g' + pg).animate([{ transform: `translateX(${s * w}px)` }, { transform: 'none' }], o);
+    pgFx = () => { pgFx = null; gh.remove(); A.cancel(); B.cancel(); };
+    B.onfinish = () => pgFx && pgFx();
   }
-  $('vHome').addEventListener('click', e => { const b = e.target.closest('.pga'); if (b && !b.disabled) goPage(+b.dataset.pg, +b.dataset.pg > pg ? 'l' : 'r'); });
+  $('vHome').addEventListener('click', e => { const b = e.target.closest('.pga'); if (b && !b.disabled) goPage(+b.dataset.pg); });
   (() => {   // seitlich wischen
     let sx = 0, sy = 0, st = 0;
     $('vHome').addEventListener('touchstart', e => { if (e.touches.length !== 1) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
     $('vHome').addEventListener('touchend', e => {
       if (!st || Date.now() - st > 700) return; st = 0;
       const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) goPage(dx < 0 ? 2 : 1, dx < 0 ? 'l' : 'r');
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) goPage(dx < 0 ? 2 : 1);
     }, { passive: true });
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-23 f';
+  const APP_VER = 'Version 2026-12-23 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
