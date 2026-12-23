@@ -770,6 +770,22 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
 #cam.zet .hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 128px);width:max-content}
 #sheet .box #etN{font-weight:800;font-size:20px}
 #sheet .two[hidden]{display:none}
+/* 2026-12-23 a: Auftrag ändern */
+.card .code[data-act]{cursor:pointer}
+.card .code svg.pen{margin-left:9px;vertical-align:-1px;opacity:.75}
+html.ro .card .code[data-act]{cursor:default}
+#sheet .edst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#sheet .edst button{height:54px;margin:0;border-radius:16px;font-size:21px;font-weight:800;background:#eef2f8;color:#16181c;border:1.5px solid #b4c4dc}
+#sheet .edst button.on{background:#24528f;color:#fff;border-color:#1d4373}
+html.dark #sheet .edst button{background:#16233a;color:#eef2f8;border-color:#2b4a78}
+html.dark #sheet .edst button.on{background:#24528f;color:#fff;border-color:#5f8fd0}
+#sheet .edall{font-size:14.5px;margin:7px 2px 2px;color:#3d4857}
+html.dark #sheet .edall{color:#c3cbd6}
+#sheet .edfoot{margin-top:14px}
+#sheet .edfoot button{margin:0!important;height:56px}
+#sheet #edOth{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;font-size:15.5px;font-weight:600}
+#sheet #edOth[hidden]{display:none}
+#sheet #edOth input{width:22px;height:22px;margin:0;flex:none;accent-color:#24528f}
 </style>
 </head>
 <body>
@@ -1004,6 +1020,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     regeln: 'Firebase verweigert den Zugriff – bitte die Regeln in Firebase prüfen (Anleitung).', antwort: 'Antwort vom PC war fehlerhaft.',
     dialog: 'Am PC ist gerade ein Fenster offen – bitte dort schließen und nochmal versuchen.',
     abgelaufen: 'Diese Löschung gibt es nicht mehr.', doppelt: 'Nicht möglich: Dieser Auftrag ist inzwischen wieder auf der Traverse eingetragen.',
+    doppelt2: 'Nichts geändert: Diese Auftragsnummer hängt dort schon auf der Traverse.',
     farbe: 'Diese Farbe gibt es am PC nicht.', weg: 'Diesen Auftrag gibt es am PC nicht mehr.', leer_tr: 'Die Traverse ist bereits leer.',
     regel: 'Diese Station darf diese Traverse nicht bedienen.', fehler: 'Fehler am PC.', op: 'Bitte das Programm am PC aktualisieren.',
     nohall: 'Die Hallenansicht ist am PC nicht geöffnet (Menü → Hallenansicht).'
@@ -1379,7 +1396,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   const LS_OUTB = 'tds_outbox_v1';
   let outbox = ls.get(LS_LOCK, '') ? [] : ls.get(LS_OUTB, []);
   const outParts = {};
-  const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, copy: 1 };
+  const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, edit: 1, copy: 1 };
   const saveOut = () => ls.set(LS_OUTB, outbox);
   const offlineNow = () => !!cfg && isFb() && (pcState() === 'off' || !navigator.onLine);
   const keyOf = a => a.qid != null ? 'q-' + a.qid : a.id;
@@ -1390,6 +1407,16 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === k ? Object.assign({}, x, { note: a.text }, a.imp !== undefined ? { imp: a.imp && String(a.text || '').trim() ? 1 : undefined } : {}) : x);
     if (o.op === 'setColor') return list.map(x => x.code === a.code ? Object.assign({}, x, { col: a.hex || undefined }) : x);
     if (o.op === 'setEtk') return list.map(x => (x.id === k || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
+    if (o.op === 'edit') {
+      const here = a.tr === tr, oth = (a.others || []).includes(tr);
+      return list.map(x => {
+        let y = x;
+        if (a.code && ((here && x.id === k) || (oth && x.code === a.old))) y = Object.assign({}, y, { code: a.code });
+        if (here && a.st) y = Object.assign({}, y, { st: String(a.st) });
+        if (a.e && ((here && x.id === k) || y.code === (a.code || a.old))) y = Object.assign({}, y, { etk: a.e });
+        return y;
+      });
+    }
     if (o.op === 'copy' && a.to === tr && !list.some(x => x.id === 'q-' + o.id || (x.code === a.code && !x.q))) {
       const src = ((lists[a.tr] && lists[a.tr].list) || []).find(x => x.id === k) || { code: a.code };
       return [Object.assign({}, src, { id: 'q-' + o.id, st: String(a.st), d: new Date(o.at).toISOString(), note: a.note ? src.note || '' : '', ph: 0, cap: undefined, cpid: undefined, q: 1, at: o.at })].concat(list);
@@ -1682,7 +1709,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
       <div class="card" data-id="${esc(x.id)}">
         <button type="button" class="ccopy" data-act="copy" aria-label="Auf andere Traverse kopieren" title="Auf andere Traverse kopieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
         <button type="button" class="cdot${okHex(x.col) ? '' : ' empty'}" data-act="col" aria-label="Farbe wählen" title="Farbe wählen"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}>${okHex(x.col) ? '' : PALETTE_SVG}</button>
-        <div class="code">${esc(x.code)}</div>
+        <div class="code" data-act="edit" role="button" tabindex="0" title="Auftrag ändern">${esc(x.code)}<svg class="pen" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>
         ${x.etk && x.etk.f ? `<div class="firm" data-act="etk" role="button" tabindex="0" title="Laufzettel ändern">${esc(x.etk.f)}</div>` : ''}
         <div class="info">${shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'csh') : ''}${x.st && +x.st !== +view.st ? 'Station ' + esc(x.st) + ' · ' : ''}${esc(fmt(x.d))}</div>
         ${etkHtml(x.etk, true)}
@@ -1805,6 +1832,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     const it = (view.list || []).find(x => String(x.id) === b.closest('.card').dataset.id); if (!it) return;
     if (devSt === 'ro' && b.dataset.act !== 'gal') { toast('Nur ansehen – dieses Handy darf nichts ändern.'); return; }
     if (String(it.id).startsWith('q-') && (b.dataset.act === 'photo' || b.dataset.act === 'gal')) { toast('Fotos gehen erst, wenn der PC den Auftrag übernommen hat.'); return; }
+    if (b.dataset.act === 'edit') { editSheet(it); return; }
     if (b.dataset.act === 'cap') capSheet(it, +b.dataset.k);
     else if (b.dataset.act === 'col') colorSheet(it);
     else if (b.dataset.act === 'copy') copySheet(it);
@@ -1872,7 +1900,10 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
       const it = log.find(x => 'q-' + x.id === a.id && x.etk);
       if (it) { it.etk = a.e; saveLog(); closeSheet(); refreshLocal(a.tr); toast('✓ ' + okText); return; }
     }
-    if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code ? ' – ' + a.code : '')); return; }
+    if (op === 'edit' && a.e && typeof a.id === 'string' && a.id.startsWith('q-')) {   // dito: gelesene Zettel-Daten hängen noch am Scan
+      const it = log.find(x => 'q-' + x.id === a.id && x.etk); if (it) { it.etk = a.e; saveLog(); a = Object.assign({}, a); delete a.e; if (!a.code && !a.st) { closeSheet(); refreshLocal(a.tr); toast('✓ ' + okText); return; } }
+    }
+    if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code || a.old ? ' – ' + (a.code || a.old) : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
     busyBtn(btn);
@@ -2673,6 +2704,47 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     return r;
   }
   const normFa = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  /* ---------- Auftrag ändern (2026-12-23a): Auftragsnummer, Zusatzdaten, Hub & Senkstation – wie am PC ---------- */
+  function editSheet(it) {
+    const tr = view.tr, cur = it.etk || {}, list = view.list || [], n = list.length;
+    const lz = /^LV/i.test(it.code) || !!(cur.f || cur.k) || !/^(FA|NA)/i.test(it.code);
+    const F = lz ? [['f', 'Firma', 100], ['k', 'Kunden-Nr.', 30]] : [['a', 'Artikel-Nr.', 30], ['b', 'Bezeichnung', 100], ['l', 'Liefereinheit', 30], ['g', 'Gesamt-Menge', 30]];
+    const inp = x => `<div class="lbl">${x[1]}</div><input data-k="${x[0]}" maxlength="${x[2]}" autocomplete="off" autocorrect="off" spellcheck="false"${x[0] === 'k' ? ' inputmode="numeric"' : x[0] === 'f' ? ' list="edFirmen"' : ''}>`;
+    const st0 = it.st == null ? '' : String(it.st), sts = stationsShown(tr).map(String); if (st0 && !sts.includes(st0) && allowed(+st0, tr)) sts.push(st0);
+    const others = Object.keys(lists).map(Number).filter(t => t !== tr && lists[t] && Array.isArray(lists[t].list) && lists[t].list.some(x => x.code === it.code)).sort((a, b) => a - b);
+    const box = sheet(`<h3>Auftrag ändern</h3><p>Traverse ${tr}</p>
+      <div id="etHint" role="alert" hidden></div>
+      <div class="lbl">Auftragsnummer</div><input id="etN" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters">
+      <label id="edOth" hidden><input type="checkbox" checked><span>Nummer auch auf Traverse ${others.join(', ')} ändern</span></label>
+      ${lz ? F.map(inp).join('') : inp(F[0]) + inp(F[1]) + `<div class="two"><div>${inp(F[2])}</div><div>${inp(F[3])}</div></div>`}
+      <div class="lbl">Hub &amp; Senkstation</div><div class="edst">${sts.map(s => `<button type="button" data-edst="${s}" class="${s === st0 ? 'on' : ''}" aria-pressed="${s === st0}">${s}</button>`).join('')}</div>
+      ${n > 1 ? `<div class="edall">Gilt für alle ${n} Aufträge auf Traverse ${tr}</div>` : ''}
+      <div class="two edfoot"><button type="button" class="big plain" id="shCancel">Abbrechen</button><button type="button" class="big blue" id="edSave">Speichern</button></div><datalist id="edFirmen"></datalist>`);
+    const N = $('etN'), q = k => box.querySelector(`[data-k="${k}"]`); N.value = it.code; F.forEach(x => { q(x[0]).value = cur[x[0]] || ''; });
+    let known = []; const fill = () => { const d = $('edFirmen'); if (d) d.innerHTML = known.slice(0, 300).map(x => `<option value="${esc(x.f)}">`).join(''); };
+    if (lz) {
+      try { known = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; } catch (e) {} fill();
+      q('f').addEventListener('change', () => { const h = known.find(x => x.f.toLowerCase() === q('f').value.trim().toLowerCase()); if (h && h.k && !q('k').value.trim()) q('k').value = h.k; });
+    }
+    let st = st0; const code = () => { const c = normCode(N.value); return /^(FA|NA|LV)\d/i.test(c) ? c.toUpperCase() : c; };
+    const hint = t => { $('etHint').hidden = !t; $('etHint').textContent = t || ''; if (t) { box.scrollTop = 0; buzz([60, 60, 60]); } };
+    N.addEventListener('input', () => { hint(''); $('edOth').hidden = !(others.length && code() && code() !== it.code); });
+    box.querySelectorAll('[data-edst]').forEach(b => b.addEventListener('click', () => { st = b.dataset.edst; box.querySelectorAll('[data-edst]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); }));
+    $('shCancel').addEventListener('click', closeSheet);
+    $('edSave').addEventListener('click', e => {
+      const c = code(), chg = c !== it.code;
+      if (!c) { hint('Bitte die Auftragsnummer eintragen.'); return; }
+      if (chg && AUF_PART.test(c)) { hint('Auftragsnummer unvollständig – nach dem „/“ müssen 6 Ziffern stehen.'); return; }
+      if (chg && list.some(x => x.id !== it.id && String(x.code).toUpperCase() === c.toUpperCase())) { hint(c + ' hängt schon auf dieser Traverse.'); return; }
+      const a = { tr, id: it.id, old: it.code }, v = Object.assign({}, cur); let etk = false;
+      F.forEach(x => { const t = q(x[0]).value.trim(); if (t !== String(cur[x[0]] || '').trim()) etk = true; v[x[0]] = t; });
+      if (chg) { a.code = c; if (!$('edOth').hidden && $('edOth').querySelector('input').checked) a.others = others; }
+      if (st && st !== st0) a.st = +st;
+      if (etk) a.e = v;
+      if (!a.code && !a.st && !a.e) { closeSheet(); return; }
+      run('edit', a, 'Auftrag geändert', e.currentTarget);
+    });
+  }
   // gelesene Firma / Kunden-Nr. mit bekannten Firmen abgleichen
   async function lzFinish(r, known, warn) {
     const km = r.f && knownMatch(r.f, known);
@@ -3541,7 +3613,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-22 e';
+  const APP_VER = 'Version 2026-12-23 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
