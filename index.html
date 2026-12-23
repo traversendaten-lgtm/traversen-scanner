@@ -797,6 +797,11 @@ html.dark #sheet .edall{color:#c3cbd6}
 /* 2026-12-23 f: ein einheitliches Blau wie im PC-Programm und im Symbol */
 html:not(.dark){--blue:#24528f;--sel:#24528f}
 html.dark{--sel:#3a6fb8}
+/* 2026-12-23 h: Seitentitel bewusst zweizeilig (bricht nicht mehr mitten in „1–4“ um) */
+.pgh b,.pgh em{font-weight:inherit;font-style:normal;white-space:nowrap}.pgh i{font-style:normal}
+body.pages .pgh i{display:none}
+body.pages .pgh b{display:block;font-size:16px;line-height:20px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
+body.pages .pgh em{display:block;font-size:14px;line-height:18px;font-weight:600;text-transform:none;letter-spacing:0}
 html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{background:#e8effb;border-color:#9db4dc}
 </style>
 </head>
@@ -818,8 +823,8 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
 <!-- Startseite: alle Traversen -->
 <div id="vHome">
 <div id="hMsg"></div>
-<section id="sec1"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Vorherige Seite" disabled>‹</button><span>Traversen 1–16 · Hub &amp; Senkstation 5–8</span><button type="button" class="pga" data-pg="2" aria-label="Traversen 17–28">›</button></h2><div class="grid g4" id="g1"></div></section>
-<section id="sec2"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Traversen 1–16">‹</button><span>Traversen 17–28 · Hub &amp; Senkstation 1–4</span><button type="button" class="pga" data-pg="2" aria-label="Nächste Seite" disabled>›</button></h2><div class="grid g4" id="g2"></div></section>
+<section id="sec1"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Vorherige Seite" disabled>‹</button><span><b>Traversen 1–16</b><i> · </i><em>Hub &amp; Senkstation 5–8</em></span><button type="button" class="pga" data-pg="2" aria-label="Traversen 17–28">›</button></h2><div class="grid g4" id="g1"></div></section>
+<section id="sec2"><h2 class="pgh"><button type="button" class="pga" data-pg="1" aria-label="Traversen 1–16">‹</button><span><b>Traversen 17–28</b><i> · </i><em>Hub &amp; Senkstation 1–4</em></span><button type="button" class="pga" data-pg="2" aria-label="Nächste Seite" disabled>›</button></h2><div class="grid g4" id="g2"></div></section>
 <section id="pendSec" hidden><h2>Noch nicht am PC eingetragen</h2><div id="pendList"></div></section>
 </div>
 
@@ -3679,7 +3684,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-23 g';
+  const APP_VER = 'Version 2026-12-23 h';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
