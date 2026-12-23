@@ -755,6 +755,21 @@ html.dark .st-card.now{box-shadow:inset 0 0 0 2px #5b8bd0!important}
 html.dark .st-hb{background:#2b323c}
 .st-tabs,.st-dt,.st-ar,.st-card,.st-it,.st-chips button,.st-seg button,.st-x{border-radius:8px!important}.st-tabs button{border-radius:6px!important}
 html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!important}
+/* 2026-12-22 e: Zettel in der Scan-Kamera fotografieren */
+#cam #zetBtn,#cam #codeBtn{background:rgba(59,130,246,.2);color:#bfdbfe;border-color:rgba(96,165,250,.75);box-shadow:none}
+#cam #zetBtn:active,#cam #codeBtn:active{transform:scale(.97)}
+#cam #shotBtn{display:none;flex:none;width:78px;height:78px;margin:-7px 10px;border-radius:50%;background:#fff;background-clip:padding-box;border:5px solid rgba(255,255,255,.38)}
+#cam #shotBtn:active{transform:scale(.93)}
+#cam #shotBtn:disabled{opacity:.45}
+#cam #codeBtn,#cam.zet #zetBtn,#cam.zet #handBtn,#cam.find #zetBtn{display:none}
+#cam.zet #shotBtn{display:block}
+#cam.zet #codeBtn{display:flex}
+#cam.zet .bar button.hidden{display:flex;visibility:hidden}
+#cam.zet .frame{left:4%;right:4%;top:calc(env(safe-area-inset-top) + 112px);bottom:calc(env(safe-area-inset-bottom) + 186px);height:auto}
+#cam.zet .frame::after{display:none}
+#cam.zet .hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 128px);width:max-content}
+#sheet .box #etN{font-weight:800;font-size:20px}
+#sheet .two[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -800,10 +815,13 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
 <div id="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div id="flash"></div>
 <div class="ctop"><div class="t"><b id="camTitle">Traverse</b><span id="camSub">Station</span></div><button id="camX" type="button" aria-label="Schließen">✕</button></div>
 <div class="hint" id="camHint"></div>
+<input type="file" accept="image/*" capture="environment" id="zIn" hidden>
 <div class="bar">
 <button id="torchBtn" type="button" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6l-1 6h-4z"/><path d="M10 8h4v13a2 2 0 0 1-4 0z"/><path d="M12 12v2"/></svg><span>Licht</span></button>
+<button id="zetBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Zettel</span></button>
+<button id="shotBtn" type="button" aria-label="Zettel fotografieren"></button>
 <button id="handBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Von Hand</span></button>
-<button id="stopBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Abbrechen</span></button>
+<button id="codeBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12"/></svg><span>Code scannen</span></button>
 </div></div>
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1255,9 +1273,10 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   const saveLog = () => { log = log.slice(0, 40); ls.set(LS_LOG, log); };
   // Ein Zusatz wie „.05“ (Nummer des QR-Zettels) wird bei jedem Code abgeschnitten.
   // Auftragsnummern (2 Buchstaben + 2 Ziffern + „/“ + 6 Ziffern) werden auf Vollständigkeit geprüft.
+  const AUF_OK = /^(FA|NA|LV)\d{2}\/\d{6}$/i;
   const AUF_PART = /^[A-Za-z]{2}\d{2}\/\d{0,5}$/;
   const normCode = c => { c = String(c || '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); const m = c.match(/^(.*?[^.])\.\d*$/); return m ? m[1].trim() : c; };
-  async function sendScan(code, tr, st) {
+  async function sendScan(code, tr, st, etk) {   // etk: vom Zettel gelesene Daten, werden nach der Bestätigung des PCs nachgereicht
     code = normCode(code);
     if (!code) return;
     // Schon auf dieser Traverse (oder wartet schon auf den PC)? -> sofort melden, nicht senden
@@ -1270,6 +1289,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
       return;
     }
     const item = { id: uid(), code, tr, st, at: Date.now(), s: 'wait', r: '' };
+    if (etk && Object.values(etk).some(Boolean)) item.etk = etk;
     if (offlineNow()) item.off = 1;   // PC aus: gleich als (vorläufigen) Auftrag zeigen – Notiz, Farbe, Laufzettel gehen schon
     log.unshift(item); saveLog();
     if (item.off) refreshLocal(tr);
@@ -1299,6 +1319,11 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     it.s = a.ok ? 'ok' : 'no'; it.r = a.ok ? '' : (REASON[a.reason] || a.reason || 'abgelehnt'); it.rs = a.ok ? '' : (a.reason || ''); it.fromPc = !a.ok && a.reason !== 'freigabe';
     if (!a.ok && (a.reason === 'gesperrt' || a.reason === 'freigabe')) setDev(a.reason);
     if (!a.ok && a.reason === 'nurlesen') setDev('ro');
+    if (a.ok && it.etk) {   // Daten vom Zettel zum neuen Auftrag speichern (über die Warteschlange: geht auch bei schlechtem Netz nicht verloren)
+      const e = it.etk; delete it.etk;
+      const o = { id: uid(), op: 'setEtk', a: { tr: it.tr, qid: it.id, code: it.code, e, at: Date.now() }, at: Date.now(), label: 'Zettel-Daten – ' + it.code, tr: it.tr };
+      outbox.push(o); saveOut(); applyLocal(o); sendOut(o);
+    }
     saveLog(); renderPend();
     if (view.tr === it.tr) {
       showLast(it.s, a.ok ? `${it.code} eingetragen` : `${it.code}: ${it.r}`);
@@ -1374,7 +1399,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   function scanOverlay(tr, list) {
     log.filter(it => it.off && it.tr === tr && it.s !== 'ok' && it.s !== 'no').forEach(it => {
       if (list.some(x => x.id === 'q-' + it.id || (!x.q && x.code === it.code))) return;
-      list = [{ id: 'q-' + it.id, code: it.code, st: String(it.st), d: new Date(it.at).toISOString(), note: '', ph: 0, q: 1, at: it.at }].concat(list);
+      list = [{ id: 'q-' + it.id, code: it.code, st: String(it.st), d: new Date(it.at).toISOString(), note: '', ph: 0, q: 1, at: it.at, etk: it.etk || undefined }].concat(list);
     });
     return list;
   }
@@ -1843,6 +1868,10 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     if (btn) { btn.classList.add('busy'); if (!btn.querySelector('.bspin')) btn.insertAdjacentHTML('beforeend', '<span class="bspin" aria-hidden="true"></span>'); btn.setAttribute('aria-busy', 'true'); }
   }
   async function run(op, a, okText, btn) {
+    if (op === 'setEtk' && typeof a.id === 'string' && a.id.startsWith('q-')) {   // Auftrag wartet selbst noch auf den PC und bringt Zettel-Daten mit: dort ändern
+      const it = log.find(x => 'q-' + x.id === a.id && x.etk);
+      if (it) { it.etk = a.e; saveLog(); closeSheet(); refreshLocal(a.tr); toast('✓ ' + okText); return; }
+    }
     if (OFF_OPS[op] && offlineNow()) { closeSheet(); queueOffline(op, a, okText + (a.code ? ' – ' + a.code : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
@@ -2614,16 +2643,23 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     const go = () => ocrPreload(false);
     if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(go, 2000), { timeout: 15000 }); else setTimeout(go, 8000);
   }
-  async function ocrLaufzettel(canvas, prog, known, code) {
+  const LZ_STOP = ['Teilenummer|^\\s*L\\s?A\\s?U\\s?F\\s?Z\\s?E\\s?T\\s?T\\s?E\\s?L', '\\b\\d{7}\\s?\\d{3}\\b', '^\\d{5}\\s+(?!NEUTR)[A-ZÄÖÜ]', 'LV\\s?\\d{2}\\s?/\\s?\\d{6}'];
+  async function ocrLaufzettel(canvas, prog, known, code) { return lzFields(await ocrRead(canvas, 1600, LZ_STOP, prog), known, code); }
+  async function ocrZettel(canvas, prog, known, code) {   // Palettenanhänger, Laufzettel oder Kunden-Anhänger?
+    const it = await ocrRead(canvas, 1600, LZ_STOP, prog), txt = ocrRows(it, 60).map(l => l.t).join('\n');
+    if (/PALETTENANH|Artikel-?\s?Nr|Liefereinheit/i.test(txt)) { const r = parseEtk(txt, ''); return { lz: false, fa: r.fa, e: { a: r.art, b: r.bez, l: r.lie, g: r.ges } }; }
+    const r = lzFields(it, known, code); return Object.assign(r, { lz: true });
+  }
+  function lzFields(it, known, code) {
     known = known || [];
-    const it = await ocrRead(canvas, 1600, ['Teilenummer|^\\s*L\\s?A\\s?U\\s?F\\s?Z\\s?E\\s?T\\s?T\\s?E\\s?L', '\\b\\d{7}\\s?\\d{3}\\b', '^\\d{5}\\s+(?!NEUTR)[A-ZÄÖÜ]', 'LV\\s?\\d{2}\\s?/\\s?\\d{6}'], prog);
     const seg = ocrRows(it, 1.6), bl = ocrBlocks(seg), all = seg.map(s => s.t).join('\n');
     // Kunden-Anhänger („Kunde: …“): bei mehreren Anhängern auf dem Foto den mit der passenden LV-Nummer nehmen
     const tags = seg.filter(s => /\bKunde\b/i.test(s.t) && !/Kunden/i.test(s.t)).map(s => { const b = bl.find(b => b.includes(s)); return { s, t: parseTag(b.slice(b.indexOf(s)).map(q => q.t).join('\n')) }; }).filter(x => x.t);
     if (tags.length) {
       const nr = normFa(code).replace(/^[A-Z]+/, '');
       const hit = tags.length > 1 && nr && tags.find((x, i) => seg.some(q => q.y > x.s.y && (!tags[i + 1] || q.y < tags[i + 1].s.y) && normFa(q.t).includes(nr)));
-      return { f: (hit || tags[0]).t, k: '', fa: '', tag: true };
+      const tg = hit || tags[0], nx = tags[tags.indexOf(tg) + 1], ln = seg.filter(q => q.y > tg.s.y && (!nx || q.y < nx.s.y)).map(q => /\b(LV|FA|NA)\s?(\d{2})\s?\/\s?(\d{6})/.exec(q.t)).find(Boolean);
+      return { f: tg.t, k: '', fa: ln ? ln[1] + ln[2] + '/' + ln[3] : '', tag: true };
     }
     const r = parseLz(all), cands = [];
     bl.forEach(b => {
@@ -2637,10 +2673,52 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     return r;
   }
   const normFa = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  function etkSheet(it) {
-    const tr = view.tr, tok = ++etTok, cur = it.etk || {};
-    const lz = /^LV/i.test(it.code) || !!(cur.f || cur.k);   // LV-Auftrag = Laufzettel (Firma + Kunden-Nr.), sonst Palettenanhänger
-    const has = lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g);
+  // gelesene Firma / Kunden-Nr. mit bekannten Firmen abgleichen
+  async function lzFinish(r, known, warn) {
+    const km = r.f && knownMatch(r.f, known);
+    if (km && km.f !== r.f) { r.f = km.f; if (!r.k && km.k) r.k = km.k; warn.push('Name an bekannte Firma angeglichen.'); }
+    if (r.k) {   // bekannte Kunden-Nr. → Firma aus früherem Auftrag (korrigiert Lesefehler)
+      try { const kf = offlineNow() ? '' : ((await call('firmaFor', { k: r.k })).data || {}).f; if (kf && kf !== r.f) { r.f = kf; warn.push('Firma zur Kunden-Nr. aus einem früheren Auftrag übernommen.'); } } catch (e) {}
+    }
+    if (!r.f) warn.push('Firma nicht erkannt – bitte eintragen.');
+    if (r.tag && !r.k) { const h = known.find(x => x.f.toLowerCase() === String(r.f || '').toLowerCase()); if (h && h.k) r.k = h.k; }   // Anhänger hat keine Kunden-Nr.: bekannte Firma → Kunden-Nr. übernehmen
+    else if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
+  }
+  // Foto aus der Scan-Kamera lesen, danach Prüf-Fenster „Neuer Auftrag“
+  async function zettelSheet(file, live, tr, st) {
+    const tok = ++etTok, warn = [];
+    sheet(`<h3>Neuer Auftrag – Traverse ${tr}</h3><img id="etImg" alt="" hidden><div id="etStat">Foto wird vorbereitet …</div><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('shCancel').addEventListener('click', () => { etTok++; closeSheet(); });
+    const alive = () => tok === etTok && $('etStat'), stat = t => { if (alive()) $('etStat').textContent = t; };
+    let img = '', r = null, codes = [];
+    try {
+      const cv = await etkCanvas(file, 3000); if (!alive()) return;
+      img = cv.toDataURL('image/jpeg', 0.7); $('etImg').src = img; $('etImg').hidden = false;
+      stat(ocrReady() ? 'Zettel wird gelesen …' : 'Texterkennung wird geladen … (einmalig ca. ' + OCR_MB + ')');
+      try { detector = detector || await getDetector(); const d = await detector(cv); codes = [...new Set(((d && d.all) || []).map(normCode))].filter(Boolean); } catch (e) {}
+      if (live && !codes.some(c => AUF_OK.test(c))) codes.unshift(live);
+      let known = []; try { known = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; } catch (e) {}
+      if (!offlineNow()) { try { const l = (await call('firmen', {}, 4000)).data; if (Array.isArray(l)) { known = l; localStorage.setItem('td_firmen', JSON.stringify(l)); } } catch (e) {} }
+      if (!alive()) return;
+      r = await ocrZettel(cv, m => { if ('load' in m) { if (!ocrReady()) stat('Texterkennung wird geladen … ' + Math.round(m.load * 100) + ' %'); } else stat('Zettel wird gelesen … ' + Math.round(m.prog * 100) + ' %'); }, known, codes.find(c => AUF_OK.test(c)) || '');
+      if (!alive()) return;
+      if (r.lz) { if (!r.f && !r.k && !r.fa) { r = null; warn.push('Zettel nicht erkannt – näher und gerade fotografieren oder von Hand eintragen.'); } else await lzFinish(r, known, warn); }
+      else if (!r.e.a) warn.push('Artikel-Nr. nicht erkannt – bitte eintragen.');
+    } catch (e) { warn.push(e && e.message === 'ocrlib' ? 'Die Texterkennung konnte nicht geladen werden (Internet?). Bitte von Hand eintragen.' : 'Der Zettel konnte nicht gelesen werden. Bitte von Hand eintragen oder nochmal fotografieren.'); r = null; }
+    if (!alive()) return;
+    // Auftragsnummer: der Code ist am sichersten, die gelesene Nummer hilft bei schmutzigem Code
+    const ok = codes.filter(c => AUF_OK.test(c)), fa = (r && r.fa) || '', code = ok.find(c => normFa(c) === normFa(fa)) || ok[0] || fa || codes[0] || '';
+    if (ok.length && fa && normFa(code) !== normFa(fa)) warn.unshift(`Achtung: Der Code sagt ${code}, gelesen wurde ${fa}.`);
+    if (!code) warn.unshift('Auftragsnummer nicht erkannt – bitte eintragen.');
+    else if (!ok.length && fa) warn.unshift('Kein Code im Bild: Auftragsnummer wurde vom Text gelesen, bitte genau vergleichen.');
+    const lz = r ? r.lz : !/^(FA|NA)/i.test(code);
+    buzz(40);
+    etkSheet({ code, etk: r ? (r.lz ? { f: r.f, k: r.k } : r.e) : {} }, { tr, st, lz, img, warn });
+  }
+  function etkSheet(it, neu) {
+    const tr = neu ? neu.tr : view.tr, tok = ++etTok, cur = it.etk || {};
+    const lz = neu ? neu.lz : /^LV/i.test(it.code) || !!(cur.f || cur.k);   // LV-Auftrag = Laufzettel (Firma + Kunden-Nr.), sonst Palettenanhänger
+    const has = !!neu || (lz ? !!(cur.f || cur.k) : !!(cur.a || cur.b || cur.l || cur.g));
     const fields = lz
       ? `<div class="lbl">Firma</div><div class="fsug-wrap"><input id="etF" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false"><div id="etFs" class="fsug" hidden></div></div>
          <div class="lbl">Kunden-Nr.</div><input id="etK" maxlength="30" autocomplete="off" inputmode="numeric">`
@@ -2648,18 +2726,19 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
          <div class="lbl">Bezeichnung</div><input id="etB" maxlength="100" autocomplete="off" autocapitalize="characters">
          <div class="two"><div><div class="lbl">Liefereinheit</div><input id="etL" maxlength="30" autocomplete="off"></div><div><div class="lbl">Gesamt-Menge</div><input id="etG" maxlength="30" autocomplete="off"></div></div>`;
     const word = lz ? 'Laufzettel' : 'Etikett';
-    const box = sheet(`<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel (Adresse + Kunden-Nr.) aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>
-      <div class="two"><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
+    const box = sheet((neu ? `<h3>Neuer Auftrag – Traverse ${tr}</h3><p>${neu.warn.length ? 'Bitte die gelesenen Daten prüfen.' : 'Aus dem Foto gelesen. Bitte kurz prüfen.'}</p>` : `<h3>${word} – ${esc(it.code)}</h3><p>Traverse ${tr} · ${lz ? 'Laufzettel oder Kunden-Anhänger („Kunde: …“)' : 'Palettenanhänger'} fotografieren, die Daten werden gelesen.${lz ? '<br><small>Tipp: Beim Laufzettel nah ran – nur das obere Drittel (Adresse + Kunden-Nr.) aufs Bild, gerade von oben, gutes Licht.</small>' : ''}</p>`) + `
+      <div class="two"${neu ? ' hidden' : ''}><button type="button" class="big blue" id="etCam">${word} fotografieren</button><button type="button" class="big soft" id="etGal">Aus Galerie</button></div>
       <input type="file" accept="image/*" capture="environment" id="etInCam" hidden><input type="file" accept="image/*" id="etInGal" hidden>
       <div id="etStat" hidden></div>
       <img id="etImg" alt="" hidden>
       <div id="etForm"${has ? '' : ' hidden'}>
         <div id="etHint" hidden></div>
-        ${fields}
+        ${neu ? '<div class="lbl">Auftrag</div><input id="etN" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters">' : ''}${fields}
       </div>
       <button type="button" class="big soft" id="etManual"${has ? ' hidden' : ''}>Von Hand eintragen</button>
-      <button type="button" class="big blue" id="etSave"${has ? '' : ' hidden'}>Speichern</button>
-      <button type="button" class="big outline" id="etDel"${has ? '' : ' hidden'}>${word}-Daten entfernen</button>
+      <button type="button" class="big blue" id="etSave"${has ? '' : ' hidden'}>${neu ? `Auf Traverse ${tr} eintragen` : 'Speichern'}</button>
+      ${neu ? '<button type="button" class="big soft" id="etAgain">Nochmal fotografieren</button>' : ''}
+      <button type="button" class="big outline" id="etDel"${has && !neu ? '' : ' hidden'}>${word}-Daten entfernen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     if (lz) { $('etF').value = cur.f || ''; $('etK').value = cur.k || ''; }
     else { $('etA').value = cur.a || ''; $('etB').value = cur.b || ''; $('etL').value = cur.l || ''; $('etG').value = cur.g || ''; }
@@ -2685,22 +2764,10 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
         const warn = [];
         if (lz) {
           const r = await ocrLaufzettel(cv, prog, known, it.code);
-          { const km = r.f && knownMatch(r.f, known); if (km && km.f !== r.f) { r.f = km.f; if (!r.k && km.k) r.k = km.k; warn.push('Name an bekannte Firma angeglichen.'); } }
+          await lzFinish(r, known, warn);
           if (!alive()) return;
           if (r.f) $('etF').value = r.f; if (r.k) $('etK').value = r.k;
-          if (r.k) {   // bekannte Kunden-Nr. → Firma aus früherem Auftrag (korrigiert Lesefehler)
-            try {
-              const kf = ((await call('firmaFor', { k: r.k })).data || {}).f;
-              if (!alive()) return;
-              if (kf && kf !== r.f) { $('etF').value = kf; warn.push('Firma zur Kunden-Nr. aus einem früheren Auftrag übernommen.'); }
-            } catch (e) {}
-          }
           if (r.fa && normFa(r.fa) !== normFa(it.code)) warn.push(`Achtung: Auf dem Laufzettel steht ${r.fa}, der Auftrag ist ${it.code}.`);
-          if (!r.f) warn.push('Firma nicht erkannt – bitte eintragen.');
-          if (r.tag && !r.k) {   // Anhänger hat keine Kunden-Nr.: bekannte Firma → Kunden-Nr. übernehmen
-            const h = known.find(x => x.f.toLowerCase() === String(r.f || '').toLowerCase());
-            if (h && h.k) $('etK').value = h.k;
-          } else if (!r.k) warn.push('Kunden-Nr. nicht erkannt (kann leer bleiben).');
         } else {
           const r = await ocrEtikett(cv, prog);
           if (!alive()) return;
@@ -2755,6 +2822,22 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     $('etInCam').addEventListener('change', onFile); $('etInGal').addEventListener('change', onFile);
     const save = (v, okText, btn) => run('setEtk', { tr, id: it.id, code: it.code, e: v }, okText, btn);
     const vals = () => lz ? { f: $('etF').value.trim(), k: $('etK').value.trim() } : { a: $('etA').value.trim(), b: $('etB').value.trim(), l: $('etL').value.trim(), g: $('etG').value.trim() };
+    if (neu) {
+      $('etN').value = it.code; if (neu.img) { $('etImg').src = neu.img; $('etImg').hidden = false; }
+      const hint = t => { $('etHint').hidden = !t; $('etHint').textContent = t || ''; };
+      const dup = () => { const c = normCode($('etN').value).toUpperCase(); return c && (view.tr === tr && view.list || []).find(x => normCode(x.code).toUpperCase() === c); };
+      const upd = () => { const d = dup(); hint([d ? 'Dieser Auftrag hängt schon auf dieser Traverse. Es werden nur die Daten ergänzt.' : ''].concat(d ? neu.warn.filter(w => !/^Kein Code/.test(w)) : neu.warn).filter(Boolean).join(' ')); $('etSave').textContent = d ? 'Daten beim Auftrag speichern' : `Auf Traverse ${tr} eintragen`; };
+      upd(); $('etN').addEventListener('input', upd);
+      $('etAgain').addEventListener('click', () => { etTok++; closeSheet(); scanSt = neu.st; setTimeout(() => startCam('zettel'), 60); });
+      $('etSave').addEventListener('click', e => {
+        let c = normCode($('etN').value); if (/^(FA|NA|LV)\d/i.test(c)) c = c.toUpperCase();
+        if (!c || AUF_PART.test(c)) { hint(c ? 'Auftragsnummer unvollständig – nach dem „/“ müssen 6 Ziffern stehen.' : 'Bitte die Auftragsnummer eintragen.'); $('etN').focus(); return; }
+        const v = vals(), d = dup(); etTok++;
+        if (d) { if (Object.values(v).some(Boolean)) run('setEtk', { tr, id: d.id, code: d.code, e: Object.assign({}, d.etk || {}, v) }, word + ' gespeichert', e.currentTarget); else closeSheet(); return; }
+        closeSheet(); sendScan(c, tr, neu.st, v);
+      });
+      return;
+    }
     $('etSave').addEventListener('click', e => {
       const v = vals(); etTok++;
       save(v, Object.values(v).some(Boolean) ? word + ' gespeichert' : word + '-Daten entfernt', e.currentTarget);
@@ -3276,7 +3359,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
             if (!r.length) return null;
             r.sort((a, b) => b.rawValue.length - a.rawValue.length);   // bei mehreren: den längsten
             const x = r[0];
-            return { raw: x.rawValue, fmt: x.format, box: x.boundingBox || null, w: src.videoWidth, h: src.videoHeight };
+            return { raw: x.rawValue, fmt: x.format, box: x.boundingBox || null, w: src.videoWidth || src.width, h: src.videoHeight || src.height, all: r.map(y => y.rawValue) };
           };
         }
       } catch (e) {}
@@ -3284,21 +3367,23 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
     if (!window.jsQR) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     canvas = document.createElement('canvas'); ctx = canvas.getContext('2d', { willReadFrequently: true });
     return async src => {
-      const w = src.videoWidth, h = src.videoHeight; if (!w || !h) return null;
-      const sc = Math.min(1, 720 / Math.max(w, h)); canvas.width = Math.round(w * sc); canvas.height = Math.round(h * sc);
+      const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (!w || !h) return null;
+      const sc = Math.min(1, (src.videoWidth ? 720 : 1600) / Math.max(w, h)); canvas.width = Math.round(w * sc); canvas.height = Math.round(h * sc);
       ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
       if (!r || !r.data) return null;
       const L = r.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x].map(v => v / sc), ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y].map(v => v / sc);
       const x0 = Math.min(...xs), y0 = Math.min(...ys);
-      return { raw: r.data, fmt: 'qr_code', box: { x: x0, y: y0, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 }, w, h };
+      return { raw: r.data, fmt: 'qr_code', box: { x: x0, y: y0, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 }, w, h, all: [r.data] };
     };
   }
   let camMode = 'scan';
   async function startCam(mode) {
     if (stream) return;
     camMode = mode === 'find' ? 'find' : 'scan';
+    $('cam').classList.toggle('find', camMode === 'find'); $('cam').classList.remove('zet'); $('shotBtn').disabled = false; liveCode = null;
+    if (mode === 'zettel') zetMode(true);
     cand = null;
     if (camMode === 'find') { $('camTitle').textContent = 'Wo ist …?'; $('camSub').textContent = 'Auftrag scannen zum Suchen'; }
     else { $('camTitle').textContent = 'Traverse ' + view.tr; $('camSub').textContent = 'Hub & Senkstation ' + scanSt; }
@@ -3348,6 +3433,10 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
       if (!r || !stream) return;
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
+      if (camMode === 'zettel') {   // hier nichts automatisch übernehmen, Code nur merken
+        const a = (r.all || []).map(normCode).find(c => AUF_OK.test(c)); if (a) { liveCode = { code: a, t: now }; camHint('✓ ' + a + ' – jetzt auslösen', 'hint'); }
+        return;
+      }
       const accept = () => { cand = null; hit(); stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
       const isQR = r.fmt === 'qr_code' || r.fmt === 'data_matrix';
       // Nur Codes, die auf dem Bildschirm zu sehen sind: Mitte im Rahmen, Code ganz im sichtbaren Ausschnitt
@@ -3367,11 +3456,11 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
       if (cand.n >= 2) accept();   // auch QR: zweimal gleich gelesen (ca. 0,15 s), damit nichts „im Vorbeigehen“ übernommen wird
     }).catch(() => { busyDet = false; });
   }
-  let cand = null, hintT = 0;
+  let cand = null, hintT = 0, liveCode = null;
   let camPushed = false, skipPop = 0;
-  function camHintReset() { const h = $('camHint'); h.textContent = 'Auftrag in den Rahmen halten'; h.className = 'hint'; }
-  function camHint(t) {
-    const h = $('camHint'); h.textContent = t; h.className = 'hint warn';
+  function camHintReset() { const h = $('camHint'); h.textContent = camMode === 'zettel' ? 'Ganzen Zettel ins Bild, dann auslösen' : 'Auftrag in den Rahmen halten'; h.className = 'hint'; }
+  function camHint(t, cl) {
+    const h = $('camHint'); h.textContent = t; h.className = cl || 'hint warn';
     clearTimeout(hintT); hintT = setTimeout(camHintReset, 1600);
   }
   function camErr(t) { clearTimeout(hintT); const h = $('camHint'); h.textContent = t; h.className = 'hint err'; }
@@ -3380,7 +3469,29 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   function beep() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 1350; g.gain.value = .08; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .09); } catch (e) {} }
   $('torchBtn').addEventListener('click', async () => { if (!stream) return; torch = !torch; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch }] }); $('torchBtn').classList.toggle('on', torch); $('torchBtn').querySelector('span').textContent = torch ? 'Licht an' : 'Licht'; } catch (e) { torch = false; } });
   $('camX').addEventListener('click', stopCam);
-  $('stopBtn').addEventListener('click', stopCam);
+  /* ---------- Zettel fotografieren (in der Scan-Kamera): ein Foto -> Auftrag + Etikett-/Laufzettel-Daten ---------- */
+  function zetMode(on) {
+    camMode = on ? 'zettel' : 'scan'; cand = null; liveCode = null;
+    $('cam').classList.toggle('zet', on); clearTimeout(hintT);
+    if (stream || !$('camHint').classList.contains('err')) camHintReset();
+    if (on && ocrReady()) ocrCall({ only: 'warm' }).catch(() => {});   // Modelle schon laden, während gezielt wird
+  }
+  $('zetBtn').addEventListener('click', () => zetMode(true));
+  $('codeBtn').addEventListener('click', () => zetMode(false));
+  $('zIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const tr = view.tr, st = scanSt; stopCam(); if (tr) zettelSheet(f, null, tr, st); });
+  $('shotBtn').addEventListener('click', async () => {
+    if (!stream || !vid.videoWidth) { $('zIn').click(); return; }   // Kamera im Fenster geht nicht: Kamera-App des Handys
+    const b = $('shotBtn'), tr = view.tr, st = scanSt, live = liveCode && Date.now() - liveCode.t < 1500 ? liveCode.code : null; b.disabled = true;
+    const f = $('flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go'))); buzz(40);
+    const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; c.getContext('2d').drawImage(vid, 0, 0);
+    let img = null;
+    if (!torch && 'ImageCapture' in window) {   // volle Auflösung, sonst das Bild aus der Vorschau
+      try { img = await Promise.race([new ImageCapture(stream.getVideoTracks()[0]).takePhoto(), new Promise(r => setTimeout(() => r(null), 2500))]); if (img && img.size < 20000) img = null; } catch (e) { img = null; }
+    }
+    if (!img) img = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    if (camMode !== 'zettel' || !$('cam').classList.contains('show')) return;   // inzwischen geschlossen
+    stopCam(); zettelSheet(img, live, tr, st);
+  });
   $('handBtn').addEventListener('click', () => { if (camMode === 'find') { stopCam(); findSheet(); } else handSheet(); });
   // Chrome hält die Verbindung im Hintergrund an und meldet das nicht immer -> beim Zurückkommen frisch verbinden und neu laden
   let hiddenAt = 0, wakeAt = 0;
@@ -3430,7 +3541,7 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-22 d';
+  const APP_VER = 'Version 2026-12-22 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
