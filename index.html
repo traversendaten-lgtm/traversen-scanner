@@ -802,6 +802,14 @@ html.dark{--sel:#3a6fb8}
 body.pages .pgh i{display:none}
 body.pages .pgh b{display:block;font-size:16px;line-height:20px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
 body.pages .pgh em{display:block;font-size:14px;line-height:18px;font-weight:600;text-transform:none;letter-spacing:0}
+/* 2026-12-23 i: „Wichtig“ überall gleich wie am PC – gelb mit schwarzem „!“ */
+@keyframes wiPuls{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,212,0,.65)}50%{transform:scale(1.1);box-shadow:0 0 0 6px rgba(255,212,0,0)}}
+.tile .mimp{position:absolute;left:5px;top:5px;width:clamp(20px,17cqh,27px);height:clamp(20px,17cqh,27px);border-radius:50%;background:#ffd400 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111'%3E%3Crect x='10.1' y='3.5' width='3.8' height='11.5' rx='1.9'/%3E%3Ccircle cx='12' cy='19.4' r='2.2'/%3E%3C/svg%3E") center / 68% 68% no-repeat;animation:wiPuls 1.6s ease-in-out infinite}
+html:not(.dark) .card .nt.imp{background:#fff6c9!important;border-color:#e3bd00!important;color:#1a1a1a!important}html:not(.dark) .card .nt.imp svg{color:#1a1a1a!important}
+html.dark .card .nt.imp{background:#332c08!important;border-color:#7a6500!important;color:#ffe680!important}html.dark .card .nt.imp svg{color:#ffe680!important}
+.card .nt.imp > span::before{background:#ffd400;color:#111}
+#sheet label.sw.imp input:checked + .tr{background:#ffd400!important;border-color:#a88b00!important}#sheet label.sw.imp input:checked + .tr::after{background:#111!important}
+#sheet .row .pvimp{display:inline!important;background:#ffd400;color:#111;border-radius:4px;padding:1px 5px;font-size:11px!important;font-weight:800}
 html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{background:#e8effb;border-color:#9db4dc}
 </style>
 </head>
@@ -1579,7 +1587,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
       const x = by[tr] || { tr, n: 0, st: null, note: false };
       const cols = Array.isArray(x.cols) ? x.cols.slice(0, 4) : [];
       const sh = x.n && x.d ? shiftOf(x.d) : null;
-      const nt = (x.n && x.note ? `<span class="mnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>` : ''), mk = x.n > 1 ? `<span>×${x.n}</span>` : '';
+      const nt = x.n && x.imp ? '<span class="mimp" role="img" aria-label="Wichtige Notiz"></span>' : (x.n && x.note ? `<span class="mnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>` : ''), mk = x.n > 1 ? `<span>×${x.n}</span>` : '';
       if (!x.n) return `<button type="button" class="tile" data-tr="${tr}" aria-label="Traverse ${tr} leer"><span class="num">${tr}</span></button>`;
       return `<button type="button" class="tile full" data-tr="${tr}">${ringSvg(cols.some(Boolean) ? cols : [])}<span class="num${tr > 9 ? ' two' : ''}">${tr}</span>${nt}${mk ? `<span class="mk">${mk}</span>` : ''}<span class="meta">${sh ? shiftSvg(sh, 'tsh') : ''}${x.st ? '<span>St ' + esc(x.st) + '</span>' : ''}</span></button>`;
     };
@@ -1635,7 +1643,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
       $('pvSub').textContent = l.length ? `${l.length} ${l.length > 1 ? 'Aufträge' : 'Auftrag'}${l[0].st ? ' · Hub & Senkstation ' + l[0].st : ''}` : 'Leer';
       $('pvTr').innerHTML = l.map(x => {
         const k = x.etk || {}, extra = [k.f, k.a, k.b].filter(Boolean).map(esc).join(' · ');
-        return `<div class="row" data-pid="${esc(x.id)}" role="button" tabindex="0"><span class="dot${okHex(x.col) ? '' : ' none'}"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></span><span class="c"><b>${esc(x.code)}</b>${extra ? `<small class="f">${extra}</small>` : ''}<small>${esc(fmt(x.d))}${x.note && x.note.trim() ? ' · Notiz' : ''}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}${etkMissing(x) ? ' · ' + (isLz(x) ? 'Laufzettel' : 'Etikett') + ' fehlt' : ''}</small></span></div>`;
+        return `<div class="row" data-pid="${esc(x.id)}" role="button" tabindex="0"><span class="dot${okHex(x.col) ? '' : ' none'}"${okHex(x.col) ? ` style="background:${okHex(x.col)}"` : ''}></span><span class="c"><b>${esc(x.code)}</b>${extra ? `<small class="f">${extra}</small>` : ''}<small>${esc(fmt(x.d))}${x.note && x.note.trim() ? (x.imp ? ' · <b class="pvimp">WICHTIG</b>' : ' · Notiz') : ''}${x.ph ? ' · ' + x.ph + ' Foto' + (x.ph > 1 ? 's' : '') : ''}${etkMissing(x) ? ' · ' + (isLz(x) ? 'Laufzettel' : 'Etikett') + ' fehlt' : ''}</small></span></div>`;
       }).join('') || '<div class="msg">Keine Aufträge.</div>';
       if (!$('vHome').hidden) renderHome();
     }).catch(e => { if ($('pvSub')) $('pvSub').textContent = errText(e); });
@@ -1686,6 +1694,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
     if (ov && Array.isArray(ov.data)) {
       const x = ov.data.find(o => o.tr === tr);
       if (x) { x.n = list.length; x.st = list.length && list[0].st ? String(list[0].st) : null; x.d = list.reduce((m, e) => (!m || new Date(e.d) > new Date(m) ? e.d : m), null); x.note = list.some(e => (e.note && String(e.note).trim()) || (Array.isArray(e.cap) && e.cap.length));
+        if (list.some(e => e.imp && e.note && String(e.note).trim())) x.imp = 1; else delete x.imp;
         const seen = []; list.slice().reverse().forEach(e => { const h = okHex(e.col) || ''; if (seen.indexOf(h) < 0) seen.push(h); });   // Farbbalken (älteste zuerst, wie am PC)
         if (seen.some(Boolean)) x.cols = seen.slice(0, 4); else delete x.cols;
         ls.set(LS_OV, ov); }
@@ -2074,7 +2083,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
   function noteSheet(it) {
     const tr = view.tr;
     sheet(`<h3>Notiz – ${esc(it.code)}</h3><p>Traverse ${tr}</p><textarea id="shNote" maxlength="5000" placeholder="Notiz schreiben …"></textarea>
-      <label class="sw imp"><span class="t"><b>Wichtig</b><small>Notiz rot hervorheben – auf dem Handy und am PC</small></span><input type="checkbox" id="shImp"${it.imp ? ' checked' : ''}><span class="tr"></span></label>
+      <label class="sw imp"><span class="t"><b>Wichtig</b><small>Notiz gelb hervorheben – auf dem Handy und am PC</small></span><input type="checkbox" id="shImp"${it.imp ? ' checked' : ''}><span class="tr"></span></label>
       <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     const ta = $('shNote'); ta.value = it.note || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     $('shSave').addEventListener('click', e => run('setNote', { tr, id: it.id, text: ta.value, code: it.code, imp: $('shImp').checked }, ta.value.trim() ? 'Notiz gespeichert' : 'Notiz gelöscht', e.currentTarget));
@@ -3684,7 +3693,7 @@ html:not(.dark) .big.blue,html:not(.dark) #scanBtn,html:not(.dark) .frow .scan{b
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-23 h';
+  const APP_VER = 'Version 2026-12-23 i';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
