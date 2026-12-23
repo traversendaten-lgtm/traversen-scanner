@@ -770,6 +770,15 @@ html.dark .st-box input{background:#1a1e24!important;border-color:#343b45!import
 #cam.zet .hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 128px);width:max-content}
 #sheet .box #etN{font-weight:800;font-size:20px}
 #sheet .two[hidden]{display:none}
+/* 2026-12-23 c: größerer Scan-Rahmen – hoch genug für QR, breit für Strichcodes; Hinweis in einer Zeile */
+#cam{--fh:min(88vw,calc(100vh - 330px));--ft:calc(112px + (100vh - 298px - var(--fh))/2)}
+@supports(height:100dvh){#cam{--fh:min(88vw,calc(100dvh - 330px));--ft:calc(112px + (100dvh - 298px - var(--fh))/2)}}
+#cam:not(.zet) .frame{left:3%;right:3%;top:var(--ft);height:var(--fh)}
+#cam:not(.zet) .hint{top:calc(var(--ft) + var(--fh) + 14px)}
+#cam .hint{width:max-content;max-width:94%;box-sizing:border-box}
+/* 2026-12-23 d: Zettel-Rahmen so groß wie möglich, Hinweis liegt unten im Rahmen (nicht auf dem Foto) */
+#cam.zet .frame{left:1.5%;right:1.5%;top:calc(env(safe-area-inset-top) + 90px);bottom:calc(env(safe-area-inset-bottom) + 122px)}
+#cam.zet .hint{bottom:calc(env(safe-area-inset-bottom) + 134px);font-size:14.5px;padding:7px 14px}
 /* 2026-12-23 a: Auftrag ändern */
 .card .code[data-act]{cursor:pointer}
 .card .code svg.pen{margin-left:9px;vertical-align:-1px;opacity:.75}
@@ -3431,7 +3440,7 @@ html.dark #sheet .edall{color:#c3cbd6}
             if (!r.length) return null;
             r.sort((a, b) => b.rawValue.length - a.rawValue.length);   // bei mehreren: den längsten
             const x = r[0];
-            return { raw: x.rawValue, fmt: x.format, box: x.boundingBox || null, w: src.videoWidth || src.width, h: src.videoHeight || src.height, all: r.map(y => y.rawValue) };
+            return { raw: x.rawValue, fmt: x.format, box: x.boundingBox || null, w: src.videoWidth || src.width, h: src.videoHeight || src.height, all: r.map(y => y.rawValue), bxs: r.map(y => y.boundingBox || null) };
           };
         }
       } catch (e) {}
@@ -3506,7 +3515,8 @@ html.dark #sheet .edall{color:#c3cbd6}
       const code = normCode(r.raw), now = Date.now();
       if (!code) return;
       if (camMode === 'zettel') {   // hier nichts automatisch übernehmen, Code nur merken
-        const a = (r.all || []).map(normCode).find(c => AUF_OK.test(c)); if (a) { liveCode = { code: a, t: now }; camHint('✓ ' + a + ' – jetzt auslösen', 'hint'); }
+        const G = r.w && r.h ? viewGeom(r.w, r.h) : null, inF = i => { const b = r.bxs ? r.bxs[i] : r.box; if (!b || !G) return true; const x = b.x + b.width / 2, y = b.y + b.height / 2, F = G.frame; return x >= F.x && x <= F.x + F.w && y >= F.y && y <= F.y + F.h; };   // nur Codes im Rahmen
+        const a = (r.all || []).filter((c, i) => inF(i)).map(normCode).find(c => AUF_OK.test(c)); if (a) { liveCode = { code: a, t: now }; camHint('✓ ' + a + ' – jetzt auslösen', 'hint'); }
         return;
       }
       const accept = () => { cand = null; hit(); stopCam(); if (camMode === 'find') findSheet(code); else sendScan(code, view.tr, scanSt); };   // wie im Programm: ein Auftrag je Scan
@@ -3551,16 +3561,52 @@ html.dark #sheet .edall{color:#c3cbd6}
   $('zetBtn').addEventListener('click', () => zetMode(true));
   $('codeBtn').addEventListener('click', () => zetMode(false));
   $('zIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const tr = view.tr, st = scanSt; stopCam(); if (tr) zettelSheet(f, null, tr, st); });
+  /* Foto auf den Rahmen zuschneiden. Das Foto der Kamera zeigt meist mehr als die Vorschau: die Stelle wird durch Bildvergleich gesucht. */
+  const jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+  function cutCanvas(src, r) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(r.w)); c.height = Math.max(1, Math.round(r.h)); c.getContext('2d').drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height); return c; }
+  function grayOf(src, r, w, h) {
+    // stufenweise verkleinern, damit feine Schrift nicht flimmert
+    let cur = src, q = r, cw = Math.round(r.w), ch = Math.round(r.h);
+    while (cw > w * 2 && ch > h * 2) { cw = Math.max(w, cw >> 1); ch = Math.max(h, ch >> 1); const t = document.createElement('canvas'); t.width = cw; t.height = ch; t.getContext('2d').drawImage(cur, q.x, q.y, q.w, q.h, 0, 0, cw, ch); cur = t; q = { x: 0, y: 0, w: cw, h: ch }; }
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(cur, q.x, q.y, q.w, q.h, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h); for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; return g;
+  }
+  async function cutPhoto(blob, frame, r) {
+    const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }), W = bmp.width, H = bmp.height, all = { x: 0, y: 0, w: W, h: H };
+    if ((W > H) !== (frame.width > frame.height)) return null;   // anders gedreht: Bild aus der Vorschau nehmen
+    const level = (pw, list, near) => {   // pw = Breite des Fotos beim Vergleich, list = wie breit die Vorschau im Foto ist (Anteil)
+      const ph = Math.round(pw * H / W), P = grayOf(bmp, all, pw, ph); let best = { v: -1 };
+      for (const s of list) {
+        const k = s * pw / frame.width, tw = Math.round(r.w * k), th = Math.round(r.h * k); if (tw < 8 || th < 8 || tw > pw || th > ph) continue;
+        const T = grayOf(frame, r, tw, th), n = tw * th; let mt = 0; for (let i = 0; i < n; i++) mt += T[i]; mt /= n; let vt = 0; for (let i = 0; i < n; i++) { T[i] -= mt; vt += T[i] * T[i]; } if (vt < n * 4) continue;
+        const x0 = near ? Math.max(0, Math.round(near.x * pw) - 4) : 0, x1 = near ? Math.min(pw - tw, Math.round(near.x * pw) + 4) : pw - tw, y0 = near ? Math.max(0, Math.round(near.y * ph) - 4) : 0, y1 = near ? Math.min(ph - th, Math.round(near.y * ph) + 4) : ph - th;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          let a = 0, b = 0, c = 0; for (let j = 0; j < th; j++) { let p = (y + j) * pw + x, t = j * tw; for (let i = 0; i < tw; i++, p++, t++) { const q = P[p]; a += q * T[t]; b += q; c += q * q; } }
+          const w2 = c - b * b / n; if (w2 < n * 4) continue;   // einfarbige Fläche: kein Vergleich möglich
+          const v = a / Math.sqrt(vt * w2); if (v > best.v) best = { v, s, x: x / pw, y: y / ph, w: tw / pw, h: th / ph };
+        }
+      }
+      return best;
+    };
+    const L = []; for (let s = 0.5; s <= 1.08; s += 0.03) L.push(s);
+    let b = level(72, L); if (b.v < 0.6) return null;
+    b = level(180, [-0.024, -0.012, 0, 0.012, 0.024].map(d => b.s + d), b); if (b.v < 0.7) return null;
+    return jpg(cutCanvas(bmp, { x: b.x * W, y: b.y * H, w: Math.min(b.w * W, W - b.x * W), h: Math.min(b.h * H, H - b.y * H) }));
+  }
+  window.__cutPhoto = cutPhoto;
   $('shotBtn').addEventListener('click', async () => {
     if (!stream || !vid.videoWidth) { $('zIn').click(); return; }   // Kamera im Fenster geht nicht: Kamera-App des Handys
     const b = $('shotBtn'), tr = view.tr, st = scanSt, live = liveCode && Date.now() - liveCode.t < 1500 ? liveCode.code : null; b.disabled = true;
     const f = $('flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go'))); buzz(40);
     const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; c.getContext('2d').drawImage(vid, 0, 0);
+    const Z = viewGeom(c.width, c.height), fr = Z && Z.frame, m = fr ? Math.min(fr.w, fr.h) * 0.025 : 0, cut = fr ? { x: Math.max(0, fr.x - m), y: Math.max(0, fr.y - m), w: 0, h: 0 } : { x: 0, y: 0, w: c.width, h: c.height };   // nur der Rahmen zählt (mit schmalem Rand)
+    if (fr) { cut.w = Math.min(c.width, fr.x + fr.w + m) - cut.x; cut.h = Math.min(c.height, fr.y + fr.h + m) - cut.y; }
     let img = null;
     if (!torch && 'ImageCapture' in window) {   // volle Auflösung, sonst das Bild aus der Vorschau
       try { img = await Promise.race([new ImageCapture(stream.getVideoTracks()[0]).takePhoto(), new Promise(r => setTimeout(() => r(null), 2500))]); if (img && img.size < 20000) img = null; } catch (e) { img = null; }
     }
-    if (!img) img = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    if (img) { try { img = await cutPhoto(img, c, cut); } catch (e) { img = null; } }
+    if (!img) img = await jpg(cutCanvas(c, cut));
     if (camMode !== 'zettel' || !$('cam').classList.contains('show')) return;   // inzwischen geschlossen
     stopCam(); zettelSheet(img, live, tr, st);
   });
@@ -3613,7 +3659,7 @@ html.dark #sheet .edall{color:#c3cbd6}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-23 a';
+  const APP_VER = 'Version 2026-12-23 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
