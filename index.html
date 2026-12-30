@@ -436,7 +436,8 @@ html.dark .st-ii .act{color:#9cc0ff}
 #devBar[hidden]{display:none}
 #lockScr{position:fixed;inset:0;z-index:9999;background:#0b1730;color:#e8eefc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 #lockScr[hidden]{display:none}
-#lockB{margin-top:22px;min-width:150px;min-height:48px;border-radius:12px;border:1.5px solid rgba(232,238,252,.55);background:transparent;color:#fff;font:650 17px inherit;font-family:inherit}#lockB[hidden]{display:none}
+#lockB,#lockY{display:block;width:100%;max-width:260px;margin-left:auto;margin-right:auto}#lockB{background:#e8eefc!important;color:#0b1730!important}
+#lockB,#lockY{margin-top:16px;min-width:150px;min-height:48px;border-radius:12px;border:1.5px solid rgba(232,238,252,.55);background:transparent;color:#fff;font:650 17px inherit;font-family:inherit}#lockB[hidden]{display:none}
 #lockScr .lk{max-width:340px}#lockScr h2{font-size:22px;margin:16px 0 8px;text-transform:none;letter-spacing:0;color:#fff;font-weight:750}#lockScr p{font-size:15.5px;line-height:1.5;opacity:.8;margin:0}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 #roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
@@ -1050,21 +1051,27 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const pm = location.hash.match(/td=([A-Za-z0-9_-]+)/);
   /* Einmal-Code (2026-12-30 e): im QR-Code steht nur ein kurzer eigener Weg zum PC. Den richtigen Zugang schickt der PC erst nach der Freigabe */
   const LS_INV = 'tds_inv_v1';
-  let inv = ls.get(LS_INV, null), pmOld = false;
+  let inv = ls.get(LS_INV, null), pmOld = false, linkAsk = null;
+  // Sicherheit (2026-12-30 f): nur Firebase-Adressen, und ein schon verbundenes Handy wechselt nie ohne Rückfrage – sonst könnte ein fremder Link es umleiten
+  const hostOk = s => /^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/i.test(s) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(s);
+  const forgetOther = pk => { if (!cfg || !cfg.pk || cfg.pk !== pk) ['tds_outbox_v1', LS_LOG].forEach(x => { try { localStorage.removeItem(x); } catch (e) {} }); };   // Warteliste geht nicht an einen anderen PC
   const jm = location.hash.match(/^#j=(ti\w{18,40})\.([\w-]{20,50})\.([\w-]{20,50})\.([0-9a-z]{6,12})\.(.{8,200})$/);
   if (jm) {
     const s = (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(jm[5]) ? '' : 'https://') + jm[5].replace(/\/+$/, '');
-    if (!inv || inv.it !== jm[1]) { inv = { s, it: jm[1], ik: jm[2], fp: jm[3], x: parseInt(jm[4], 36) || 0 }; ls.set(LS_INV, inv); }
+    if (hostOk(s) && (!inv || inv.it !== jm[1])) { const i2 = { s, it: jm[1], ik: jm[2], fp: jm[3], x: parseInt(jm[4], 36) || 0 }; if (cfg) linkAsk = () => ls.set(LS_INV, i2); else { inv = i2; ls.set(LS_INV, inv); } }
     history.replaceState(null, '', location.pathname + location.search);
   }
   if (pm) {
     try {
       const p = JSON.parse(new TextDecoder().decode(ub64u(pm[1])));
-      pmOld = true;
-      if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) cfg.pk = p.pk; ls.set(LS, cfg); }
+      const ps = String((p && p.s) || '').replace(/\/+$/, '');
+      if (p && p.v === 'fb' && hostOk(ps) && /^t\w{19,60}$/.test(p.t || '') && /^[\w-]{40,50}$/.test(p.k || '')) {
+        const c2 = { v: 'fb', s: ps, t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) c2.pk = p.pk;
+        if (cfg && (cfg.t !== c2.t || cfg.s !== c2.s)) linkAsk = () => { forgetOther(c2.pk); ls.set(LS, c2); try { localStorage.removeItem('tds_lock_v1'); localStorage.removeItem('tds_lists_v1'); localStorage.removeItem(LS_OV); localStorage.removeItem(LS_INV); } catch (e) {} };
+        else if (!cfg) { pmOld = true; cfg = c2; ls.set(LS, cfg); try { localStorage.removeItem('tds_lock_v1'); } catch (e) {} }
+      }
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
-    try { localStorage.removeItem('tds_lock_v1'); } catch (e) {}   // neu gekoppelt: alte Sperre vergessen (der PC prüft erneut)
   }
 
   addEventListener('hashchange', () => { if (/^#(td|j)=/.test(location.hash)) location.reload(); });   // Code im schon offenen Fenster geöffnet
@@ -1680,7 +1687,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const x = by[tr] || { tr, n: 0, st: null, note: false };
       const cols = Array.isArray(x.cols) ? x.cols.slice(0, 4) : [];
       const sh = x.n && x.d ? shiftOf(x.d) : null;
-      const nt = x.n && x.imp ? '<span class="mimp" role="img" aria-label="Wichtige Notiz"></span>' : (x.n && x.note ? `<span class="mnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>` : ''), mk = x.n > 1 ? `<span>×${x.n}</span>` : '';
+      const nt = x.n && x.imp ? '<span class="mimp" role="img" aria-label="Wichtige Notiz"></span>' : (x.n && x.note ? `<span class="mnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Notiz"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>` : ''), mk = x.n > 1 ? `<span>×${+x.n}</span>` : '';
       if (!x.n) return `<button type="button" class="tile" data-tr="${tr}" aria-label="Traverse ${tr} leer"><span class="num">${tr}</span></button>`;
       return `<button type="button" class="tile full" data-tr="${tr}">${ringSvg(cols.some(Boolean) ? cols : [])}<span class="num${tr > 9 ? ' two' : ''}">${tr}</span>${nt}${mk ? `<span class="mk">${mk}</span>` : ''}<span class="meta">${sh ? shiftSvg(sh, 'tsh') : ''}${x.st ? '<span>St ' + esc(x.st) + '</span>' : ''}</span></button>`;
     };
@@ -1701,7 +1708,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   function renderPend() {
     const p = log.filter(x => x.s !== 'ok');
     $('pendSec').hidden = !p.length && !outbox.length;
-    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${Date.now() - o.at > OUT_MAX ? 'keine Antwort vom PC – bitte dort prüfen' : !o.sent ? 'wird gesendet, sobald Internet da ist' : o.wd ? 'am PC ist ein Fenster offen – wird wiederholt' : pcState() === 'on' ? 'wird am PC eingetragen …' : 'offline gespeichert, wartet auf PC'}</small></span><button type="button" data-oc="${esc(o.id)}" aria-label="Zurückziehen">✕</button></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${it.st} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
+    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${Date.now() - o.at > OUT_MAX ? 'keine Antwort vom PC – bitte dort prüfen' : !o.sent ? 'wird gesendet, sobald Internet da ist' : o.wd ? 'am PC ist ein Fenster offen – wird wiederholt' : pcState() === 'on' ? 'wird am PC eingetragen …' : 'offline gespeichert, wartet auf PC'}</small></span><button type="button" data-oc="${esc(o.id)}" aria-label="Zurückziehen">✕</button></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${esc(it.st)} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
   }
   $('pendList').addEventListener('click', e => {
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
@@ -1834,7 +1841,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const ordMeta = (x, kurz) => `<div class="oc-i">${okHex(x.col) ? `<span><i class="oc-c" style="background:${okHex(x.col)}"></i>${colName(x.col)}</span>` : ''}<span>${shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'csh') : ''}${esc(kurz ? ordDt(x.d) : fmt(x.d))}</span>${x.st && (!kurz || +x.st !== +view.st) ? `<span>Station ${esc(x.st)}</span>` : ''}</div>`;
   const ordBadges = x => {
     const b = [], c = Array.isArray(x.cap) && x.cap.length;
-    if (x.ph) b.push(`<button type="button" class="oc-p" data-act="pic">${oIc(OI.foto, 19)}${x.ph} Foto${x.ph > 1 ? 's' : ''}${c ? ' mit Text' : ''}</button>`);   // direkt zum großen Foto
+    if (x.ph) b.push(`<button type="button" class="oc-p" data-act="pic">${oIc(OI.foto, 19)}${+x.ph} Foto${x.ph > 1 ? 's' : ''}${c ? ' mit Text' : ''}</button>`);   // direkt zum großen Foto
     if (x.etk && x.etk.g) b.push(`<span>${esc(x.etk.g)}</span>`);
     if (etkMissing(x)) b.push(`<span>${zettel(x)} fehlt</span>`);
     return b.length ? `<div class="oc-b">${b.join('')}</div>` : '';
@@ -1849,7 +1856,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (k.a || k.b) rows.push(row('Artikel', k.b ? esc(k.b) + (k.a ? `<small>${esc(k.a)}</small>` : '') : esc(k.a), e));
     if (k.g) rows.push(row('Menge', `${esc(k.g)} <small class="in">gesamt</small>`, e));   // Liefereinheit wird nicht mehr gebraucht (2026-12-30 a)
     if (etkMissing(x)) rows.push(row(zettel(x), '<span class="os-m">noch nicht erfasst</span>', e));
-    if (x.ph) rows.push(row('Fotos', `<div class="os-t">${Array.from({ length: Math.min(x.ph, 4) }, (_, i) => i === 3 && x.ph > 4 ? `<button type="button" class="os-pl" data-act="gal" data-p="+${x.ph - 3}" aria-label="Alle ${x.ph} Fotos ansehen"><span data-th="3">${oIc(OI.bild, 28)}</span></button>` : `<button type="button" data-act="pic" data-k="${i}" data-th="${i}" aria-label="Foto ${i + 1} groß ansehen">${oIc(OI.bild, 28)}</button>`).join('')}</div>`, '', 'os-g'));
+    if (x.ph) rows.push(row('Fotos', `<div class="os-t">${Array.from({ length: Math.min(x.ph, 4) }, (_, i) => i === 3 && x.ph > 4 ? `<button type="button" class="os-pl" data-act="gal" data-p="+${+x.ph - 3}" aria-label="Alle ${+x.ph} Fotos ansehen"><span data-th="3">${oIc(OI.bild, 28)}</span></button>` : `<button type="button" data-act="pic" data-k="${i}" data-th="${i}" aria-label="Foto ${i + 1} groß ansehen">${oIc(OI.bild, 28)}</button>`).join('')}</div>`, '', 'os-g'));
     (Array.isArray(x.cap) ? x.cap : []).forEach((c, i) => rows.push(row('Bildtext', esc(c), ro ? '' : 'cap', 'os-k', ` data-k="${i}"`)));
     const bt = (a, ic, t, c) => `<button type="button" data-act="${a}"${c ? ` class="${c}"` : ''}>${ic}<span>${t}</span></button>`;
     return `<div class="os"><div class="os-h"><div class="oc-l"><div class="os-c"${ro ? '' : ' data-act="edit" role="button" tabindex="0" title="Auftrag ändern"'}>${esc(x.code)}${pen}</div>${k.f ? `<div class="oc-f"${ro ? '' : ' data-act="etk" role="button" tabindex="0"'}>${esc(k.f)}</div>` : ''}</div><button type="button" class="os-x" id="osX" aria-label="Schließen">${oIc(OI.x, 24)}</button></div>
@@ -1936,7 +1943,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       $('dSub').textContent = n ? `${n} ${n > 1 ? 'Aufträge' : 'Auftrag'}${view.st ? ' · Hub & Senkstation ' + view.st : ''}` : 'Leer';
       $('dClear').hidden = !n;
     }
-    const pendHtml = pend.map(it => `<div class="card pend"><div class="code">${esc(it.code)}</div><div class="info">Station ${it.st} · ${it.sent ? 'gesendet, wartet auf PC' : 'wird gesendet …'}</div></div>`).join('');
+    const pendHtml = pend.map(it => `<div class="card pend"><div class="code">${esc(it.code)}</div><div class="info">Station ${esc(it.st)} · ${it.sent ? 'gesendet, wartet auf PC' : 'wird gesendet …'}</div></div>`).join('');
     if (!view.list) { if (pendHtml) $('dList').innerHTML = pendHtml; return; }
     $('dList').innerHTML = hitBarHtml() + pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card lc${okHex(x.col) ? ' hascol' : ''}" data-id="${esc(x.id)}"${okHex(x.col) ? ` style="--c:${okHex(x.col)}"` : ''}>
@@ -2177,7 +2184,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('undoList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; const id = b.dataset.id, tr = b.dataset.tr; closeSheet(); doUndo(id, tr); });
     loadUndo(false, true).then(() => {
       if (!$('undoList')) return;
-      $('undoList').innerHTML = undoItems.length ? undoItems.slice(0, 60).map(x => `<div class="row"><span class="c"><b>${esc(x.label)}</b><small>${esc(new Date(x.t0).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }))}</small></span><button type="button" data-id="${esc(x.id)}" data-tr="${x.tr}">Wiederherstellen</button></div>`).join('') : '<div class="msg">Nichts zum Wiederherstellen.</div>';
+      $('undoList').innerHTML = undoItems.length ? undoItems.slice(0, 60).map(x => `<div class="row"><span class="c"><b>${esc(x.label)}</b><small>${esc(new Date(x.t0).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }))}</small></span><button type="button" data-id="${esc(x.id)}" data-tr="${esc(x.tr)}">Wiederherstellen</button></div>`).join('') : '<div class="msg">Nichts zum Wiederherstellen.</div>';
     }).catch(e => { if ($('undoList')) $('undoList').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; });
   }
   $('undoBtn').addEventListener('click', e => doUndo(e.currentTarget.dataset.id, e.currentTarget.dataset.tr));
@@ -2256,7 +2263,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       return `<button type="button" data-to="${t}"${t === tr ? ' disabled' : ''}><span class="n">${t}</span><small>${t === tr ? 'hier' : (x.n ? 'St ' + esc(st) : 'leer')}</small></button>`; };
     const box = sheet(`<h3>Kopieren – ${esc(it.code)}</h3><p>Auf welche Traverse soll der Auftrag <b>zusätzlich</b>? Farbe und Laufzettel/Etikett kommen automatisch mit.</p>
       ${hasNote ? '<label class="sw" style="margin-top:0"><span class="t"><b>Notiz mitkopieren</b><small>' + esc(it.note.trim().slice(0, 60)) + (it.note.trim().length > 60 ? ' …' : '') + '</small></span><input type="checkbox" id="cpNote" checked><span class="tr"></span></label>' : ''}
-      ${it.ph ? `<label class="sw"${hasNote ? '' : ' style="margin-top:0"'}><span class="t"><b>Fotos mitkopieren</b><small>${it.ph} Foto${it.ph > 1 ? 's' : ''} mit Bildtext</small></span><input type="checkbox" id="cpPh" checked><span class="tr"></span></label>` : ''}
+      ${it.ph ? `<label class="sw"${hasNote ? '' : ' style="margin-top:0"'}><span class="t"><b>Fotos mitkopieren</b><small>${+it.ph} Foto${it.ph > 1 ? 's' : ''} mit Bildtext</small></span><input type="checkbox" id="cpPh" checked><span class="tr"></span></label>` : ''}
       ${area.g1 ? `<div class="lbl">Traversen 1–16</div><div class="grid g4 cpgrid">${Array.from({ length: 16 }, (_, i) => btn(i + 1)).join('')}</div>` : ''}
       ${area.g2 ? `<div class="lbl">Traversen 17–28</div><div class="grid g4 cpgrid">${Array.from({ length: 12 }, (_, i) => btn(i + 17)).join('')}</div>` : ''}
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
@@ -3956,7 +3963,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 e';
+  const APP_VER = 'Version 2026-12-30 f';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -4060,6 +4067,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('fIn').addEventListener('input', () => { clearTimeout(fT); const v = $('fIn').value.trim(); if (!v) { $('fRes').innerHTML = ''; return; } fT = setTimeout(() => doFind(v, true), 600); });
     if (pref) { $('fIn').value = pref; doFind(pref); } else setTimeout(() => { const i = $('fIn'); if (i) i.focus(); }, 60);
   }
+  const nz = v => { v = Number(v); return isFinite(v) ? v : 0; };   // Zahlen vom PC wirklich nur als Zahl anzeigen
   let findSeq = 0, findGroups = [];
   async function doFind(q, live) {
     q = normCode(q).toUpperCase(); if (!q || !$('fRes')) return;
@@ -4069,7 +4077,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     try {
       const r = (await call('find', { q })).data || {};
       if (!$('fRes') || seq !== findSeq) return;   // inzwischen weitergetippt
-      const act = r.act || [], arch = r.arch || [];
+      const act = r.act || [], arch = r.arch || []; r.more = nz(r.more); act.concat(arch).forEach(x => { x.tr = nz(x.tr); x.n = nz(x.n); x.ph = nz(x.ph); });
       const stTxt = v => v === 'unbekannt' ? 'Station nicht bekannt' : 'Station ' + esc(v);
       let h = '';
       if (r.partial && (act.length || arch.length)) h += `<p style="margin:12px 0 0">${act.length + (r.more || 0)} Treffer mit „${esc(r.q)}“${r.more ? ' (die ersten ' + act.length + ')' : ''}:</p>`;
@@ -4226,7 +4234,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     } catch (e) { if (seq === ST.seq && $('stBody')) $('stBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
   }
   function statShift(r) {
-    const d = r.d, isToday = d.d === sToday(), cur = sCurSh();
+    const d = r.d; ['sun', 'moon'].forEach(k => { const x = d.sh && d.sh[k]; if (x) ['a', 'b', 'af', 'bf'].forEach(f => { x[f] = nz(x[f]); }); });
+    d.w7 = (Array.isArray(d.w7) ? d.w7 : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d)).map(x => ({ d: x.d, a: nz(x.a), b: nz(x.b) })); const isToday = d.d === sToday(), cur = sCurSh();
     const card = (k, ico, name) => { const x = (d.sh && d.sh[k]) || { a: 0, b: 0, af: 0, bf: 0 }, now = isToday && cur === k;
       return `<div class="st-card${now ? ' now' : ''}"><div class="st-ch">${ico} ${name}${now ? ' · jetzt' : ''}</div><div class="st-nums"><span><b class="${x.a ? 'a' : 'z'}">${x.a}</b><small>AUF</small></span><span><b class="${x.b ? 'b' : 'z'}">${x.b}</b><small>AB</small></span></div><div class="st-sub">davon FA/NA: ${x.af} / ${x.bf}</div></div>`; };
     const w = d.w7 || [], mx = Math.max(1, ...w.map(x => Math.max(x.a, x.b)));
@@ -4235,7 +4244,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       <div class="st-lbl">Letzte 7 Tage · <span class="st-la">AUF</span> / <span class="st-lb">AB</span></div><div class="st-w7">${bars}</div>`;
   }
   function statHub(r) {   // Station links als Schild, Zahl farbig vor dem eigenen Balken (blau = auf, grün = ab)
-    const d = r.d, rows = (d.hub && d.hub[ST.sh]) || [], mx = Math.max(1, ...rows.map(x => Math.max(x[1], x[2])));
+    const d = r.d, rows = (d.hub && d.hub[ST.sh]) || [], mx = Math.max(1, ...rows.map(x => { x[0] = nz(x[0]); x[1] = nz(x[1]); x[2] = nz(x[2]); return Math.max(x[1], x[2]); }));
     const sum = rows.reduce((s, x) => [s[0] + x[1], s[1] + x[2]], [0, 0]);
     const cell = (v, c) => `<span class="ha-c"><b class="${c}${v ? '' : ' z'}">${v}</b><span class="st-hb">${v ? `<i class="${c}" style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i>` : ''}</span></span>`;
     $('stBody').innerHTML = stStale(r) + (rows.length
@@ -4244,8 +4253,9 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       : `<div class="msg">Keine Bewegung in der ${ST.sh === 'sun' ? 'Frühschicht' : 'Spätschicht'}.</div>`);
   }
   function statList(r) {
+    ST.n = nz(ST.n); ST.items.forEach(x => { x.t = nz(x.t); x.ph = nz(x.ph); });
     const stT = v => v == null ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'St ?' : 'St ' + esc(v);
-    const h = ST.items.map(x => `<button type="button" class="st-it" data-sid="${esc(x.id)}" data-str="${x.t}"><div class="st-ih"><b>${esc(x.c)}</b>${x.ph ? `<span class="st-tg ca" aria-label="${x.ph} Foto${x.ph > 1 ? 's' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ${x.ph}</span>` : ''}${x.nt ? '<span class="st-tg no" aria-label="Notiz"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>' : ''}<span class="st-trn">T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
+    const h = ST.items.map(x => `<button type="button" class="st-it" data-sid="${esc(x.id)}" data-str="${x.t}"><div class="st-ih"><b>${esc(x.c)}</b>${x.ph ? `<span class="st-tg ca" aria-label="${+x.ph} Foto${x.ph > 1 ? 's' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ${x.ph}</span>` : ''}${x.nt ? '<span class="st-tg no" aria-label="Notiz"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/></svg></span>' : ''}<span class="st-trn">T${x.t}</span></div>${x.f ? `<div class="st-if">${esc(x.f)}</div>` : ''}
       <div class="st-ii"><span class="up">↑ ${esc(sHm(x.a))}${x.as ? ' · ' + stT(x.as) : ''}</span>${x.b ? `<span class="dn">↓ ${esc(sHm(x.b))}${x.bs ? ' · ' + stT(x.bs) : ''}</span>` : '<span class="act">hängt noch</span>'}</div></button>`).join('');
     $('stBody').innerHTML = stStale(r) + (ST.items.length ? `<div class="st-cnt">${ST.n} ${ST.n === 1 ? 'Auftrag' : 'Aufträge'}</div>` + h + (ST.items.length < ST.n ? '<button type="button" class="big soft" id="stMore">Mehr laden</button>' : '') : '<div class="msg">Nichts gefunden.</div>');
   }
@@ -4258,7 +4268,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('stBack').addEventListener('click', () => statOpen(null, true));
     let r;
     try { r = await statGet('i:' + id, { k: 'item', id }); } catch (e) { if ($('sdBody')) $('sdBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
-    const d = r.d || {}, B = $('sdBody'); if (!B) return;
+    const d = r.d || {}, B = $('sdBody'); if (!B) return; d.t = nz(d.t); d.ph = nz(d.ph);
     if (d.none) { B.innerHTML = '<div class="msg">Dieser Auftrag ist am PC nicht mehr vorhanden.</div>'; return; }
     const SHN = { sun: 'Frühschicht', moon: 'Spätschicht' };
     const stT = v => v == null || v === '' ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'Station nicht bekannt' : 'St ' + esc(v);
@@ -4356,7 +4366,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('lockT').textContent = J_TX[k][0]; $('lockP').textContent = J_TX[k][1]; $('lockB').hidden = !end && k !== 'stumm';
     if (end) { jEnd = true; clearTimeout(jT); try { jEs && jEs.close(); } catch (e) {} kPut('inv', null); try { localStorage.removeItem(LS_INV); } catch (e) {} }
   }
-  $('lockB').addEventListener('click', () => { kPut('inv', null); try { localStorage.removeItem(LS_INV); } catch (e) {} location.reload(); });
+  $('lockB').addEventListener('click', () => { if (linkAsk) { location.reload(); return; } kPut('inv', null); try { localStorage.removeItem(LS_INV); } catch (e) {} location.reload(); });
   async function jState(o) {
     if (!o || jEnd) return;
     if (o.st === 'open') { if (inv.x && Date.now() > inv.x + 600000) jShow('zeit', true); return; }
@@ -4371,7 +4381,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const k = await crypto.subtle.deriveKey({ name: 'ECDH', public: peer }, kp.priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     let a; try { const raw = ub64u(o.a.slice(4)); a = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)))); } catch (e) { jShow('stumm'); return; }
     if (!a || !a.t || !a.k || jEnd) return; jEnd = true;
-    DEV.id = inv.dv; ls.set(LS_DEV, DEV); cfg = { v: 'fb', s: inv.s, t: a.t, k: a.k, pk: inv.pk }; await kPut(kId(), k); ls.set(LS, cfg);
+    forgetOther(inv.pk); DEV.id = inv.dv; ls.set(LS_DEV, DEV); cfg = { v: 'fb', s: inv.s, t: a.t, k: a.k, pk: inv.pk }; await kPut(kId(), k); ls.set(LS, cfg);
     ['tds_lock_v1', 'tds_lists_v1', 'tds_allAt', LS_OV, LS_PICMAP, LS_INV].forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });   // Stand einer früheren Verbindung vergessen
     await kPut('inv', null); try { jEs && jEs.close(); } catch (e) {}
     try { await fetch(inv.s + '/td/' + inv.it + '.json', { method: 'DELETE' }); } catch (e) {}
@@ -4405,7 +4415,12 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   }
 
   /* ---------- Start ---------- */
-  if (inv && window.crypto && crypto.subtle) { setTimeout(joinRun, 400); jShow('los'); } else
+  if (linkAsk && window.crypto && crypto.subtle) {
+    $('lockScr').hidden = false; $('lockScr').querySelector('svg').innerHTML = LOCK_IC; $('lockT').textContent = 'Neu verbinden?';
+    $('lockP').textContent = 'Dieses Handy ist schon mit einem PC verbunden. Nur fortfahren, wenn der Code gerade selbst am PC der Firma gescannt wurde. Bei einem zugeschickten Link: Abbrechen.';
+    const no = $('lockB'); no.hidden = false; no.textContent = 'Abbrechen'; const ok = no.cloneNode(false); ok.id = 'lockY'; ok.className = 'lk2'; ok.textContent = 'Neu verbinden'; no.after(ok);
+    ok.addEventListener('click', () => { linkAsk(); location.reload(); });
+  } else if (inv && window.crypto && crypto.subtle) { setTimeout(joinRun, 400); jShow('los'); } else
   if (!cfg || !window.crypto || !crypto.subtle) {
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
