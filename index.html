@@ -1113,7 +1113,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     } catch (e) { buzz([120, 80, 120]); showLast('no', 'Rückgängig nicht möglich: ' + errText(e)); }
   }
   document.addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#last .lx')) showLast(null); const u = e.target.closest('#last .lund'); if (u && !u.disabled) lastUndo(u); });
-  const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', neu: 'dieses Handy ist nicht mehr verbunden', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
+  const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', neu: 'dieses Handy ist nicht mehr verbunden', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC', alt: 'Scan ist älter als 3 Wochen – bitte neu scannen' };
   const ERR = {
     nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Verwaltung → Handys → Freigeben).', neu: 'Dieses Handy ist nicht mehr verbunden. Am PC unter „Handys“ auf „Neues Handy“ klicken und den Code scannen.',
     timeout: 'Keine Antwort vom PC – ist das Programm am PC geöffnet und online?',
@@ -1180,6 +1180,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     try {
       { const d0 = ls.get(LS_DEV, null); if (d0 && d0.id && d0.id !== DEV.id) { DEV.id = d0.id; DEV.n = d0.n; } }   // anderes Fenster hat die Kennung geändert
       if (!dKey) { const k0 = await kGet(kId()); if (k0) { dKey = k0; listenDev(); } }   // anderes Fenster hat den Schlüssel schon ausgehandelt
+      if (!dKey && tnMode()) { setDev('neu'); return; }   // eigener Schlüssel weg (Browserdaten gelöscht): nur ein neuer Code hilft
       let eph = null; const ha = {};
       if (!dKey) { eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); ha.pub = b64u(await crypto.subtle.exportKey('raw', eph.publicKey)); }
       ha.av = APP_VER.slice(8);   // App-Version für die Übersicht am PC (Verwaltung → Versionen)
@@ -1248,7 +1249,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     // Sicherheit (2026-12-30 d): Daten nur mit dem eigenen Schlüssel annehmen. Mit dem QR-Schlüssel kommt höchstens der Hinweis „Status geändert“ – dann fragt die App selbst beim PC nach
     if (dKey && typeof str === 'string' && str.startsWith('TD1.')) { try { const raw = ub64u(str.slice(4)); a = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, dKey, raw.slice(12)))); own = true; } catch (e) {} }
     if (!own) { try { a = await dec(str); } catch (e) { return; } }
-    if (dKey && !own) { if (a && a.t === 'chg' && Array.isArray(a.bl)) devHint(a); return; }
+    if (!own && (dKey || tnMode())) { if (a && a.t === 'chg' && Array.isArray(a.bl)) devHint(a); return; }
     if (!a) return;
     if (own && a.t === 'move') { movePc(a); return; }
     if (own && a.t === 'bye') { if (a.r === 'gesperrt' || a.r === 'neu') setDev(a.r); return; }
@@ -1304,6 +1305,16 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const PUSH_CH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   const pushTime = k => { let t = 0; for (let i = 0; i < 8; i++) { const c = PUSH_CH.indexOf(String(k).charAt(i)); if (c < 0) return 0; t = t * 64 + c; } return t; };
   const timeKey = ms => { let s = ''; for (let i = 0; i < 8; i++) { s = PUSH_CH.charAt(ms % 64) + s; ms = Math.floor(ms / 64); } return s; };
+  /* 2026-12-30 g: Der Hinweis „Schlüssel unbekannt“ ist nicht verschlüsselt – jeder in der Verbindung könnte ihn schicken. Deshalb wird nichts mehr gelöscht
+     und nichts neu angemeldet, sondern mit dem eigenen Schlüssel beim PC nachgefragt. Erst wenn er zweimal nicht antwortet, kommt eine Meldung. */
+  const tnMode = () => !!cfg && /^tn/.test(cfg.t || '') && !!cfg.pk;
+  let nkBusy = false, nkN = 0;
+  async function pcUnknown() {
+    if (nkBusy || !dKey) return; nkBusy = true;
+    try { await new Promise(r => setTimeout(r, 3000)); await request('hello', { av: APP_VER.slice(8) }, 15000); nkN = 0; }
+    catch (e) { if ((e && e.message) === 'timeout' && ++nkN >= 2) { nkN = 0; toast('Der PC erkennt dieses Handy gerade nicht. Falls das so bleibt: am PC unter „Handys“ einen neuen Code erstellen.', true); } }
+    finally { setTimeout(() => { nkBusy = false; }, 10000); }
+  }
   let nkAt = 0;   // „Schlüssel unbekannt“: beim ersten Mal nur nachfragen, erst beim zweiten Mal neu anmelden
   let outKey = '', srvOff = null, outQ = true, outQFail = 0;
   function outUrl() {
@@ -1323,7 +1334,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
         if (!k || seen[k] || !v) return;
         if (k > outKey) { outKey = k; const t = pushTime(k); if (t && !d.__old) srvOff = t - Date.now(); }
         if (typeof v.d === 'string' && v.d !== DEV.id) { seen[k] = 1; return; }   // für ein anderes Handy
-        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (d.__old) return; if (Date.now() - nkAt > 180000) { nkAt = Date.now(); setTimeout(hello, 3000); return; } if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
+        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (d.__old) return; if (tnMode()) { pcUnknown(); return; } if (Date.now() - nkAt > 180000) { nkAt = Date.now(); setTimeout(hello, 3000); return; } if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
         if (typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m);
       };
       if (d.path === '/') { d.__old = true; if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
@@ -1412,7 +1423,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
 
   /* ---------- Scans senden (warten notfalls, bis der PC online ist) ---------- */
   let log = ls.get(LS_LOG, []);
-  const saveLog = () => { log = log.slice(0, 40); ls.set(LS_LOG, log); };
+  const saveLog = () => { let n = 0; log = log.filter(x => (x.s !== 'ok' && !x.fromPc) || ++n <= 40).slice(0, 1000); ls.set(LS_LOG, log); };   // 2026-12-30 g: was der PC noch nicht hat, wird nie gekürzt (vorher gingen ab 40 wartenden Scans die ältesten verloren)
   // Ein Zusatz wie „.05“ (Nummer des QR-Zettels) wird bei jedem Code abgeschnitten.
   // Auftragsnummern (2 Buchstaben + 2 Ziffern + „/“ + 6 Ziffern) werden auf Vollständigkeit geprüft.
   const AUF_OK = /^(FA|NA|LV)\d{2}\/\d{6}$/i;
@@ -3963,7 +3974,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 f';
+  const APP_VER = 'Version 2026-12-30 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
