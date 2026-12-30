@@ -1224,15 +1224,21 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     esAlive.onerror = () => { if (esAlive.readyState === 2) setTimeout(() => { if (esAlive && esAlive.readyState === 2) listenAlive(); }, retryMs); };
   }
   async function onPcMsg(str, old) {
-    let a; try { a = await dec(str); } catch (e) { return; }
+    let a, own = false;
+    // Sicherheit (2026-12-30 d): Daten nur mit dem eigenen Schlüssel annehmen. Mit dem QR-Schlüssel kommt höchstens der Hinweis „Status geändert“ – dann fragt die App selbst beim PC nach
+    if (dKey && typeof str === 'string' && str.startsWith('TD1.')) { try { const raw = ub64u(str.slice(4)); a = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, dKey, raw.slice(12)))); own = true; } catch (e) {} }
+    if (!own) { try { a = await dec(str); } catch (e) { return; } }
+    if (dKey && !own) { if (a && a.t === 'chg' && Array.isArray(a.bl)) devHint(a); return; }
     if (!a) return;
     if (a.t === 'res') gotRes(a); else if (a.t === 'ack') gotAck(a); else if (a.t === 'chg') gotChg(a, old);
   }
   // Am PC wurde etwas geändert -> Übersicht und offene Traverse gleich aktualisieren
   let chgSeq = 0;
+  const devStOf = a => { const me = DEV.id; return a.bl.includes(me) ? 'gesperrt' : (a.pd || []).includes(me) ? 'freigabe' : (a.ro || []).includes(me) ? 'ro' : 'ok'; };
+  function devHint(a) { if (devStOf(a) !== devSt) hello(); }
   function gotChg(a, old) {
     if (Array.isArray(a.bl)) {   // Sperrliste vom PC: sofort reagieren
-      const me = DEV.id, nst = a.bl.includes(me) ? 'gesperrt' : (a.pd || []).includes(me) ? 'freigabe' : (a.ro || []).includes(me) ? 'ro' : 'ok';
+      const nst = devStOf(a);
       if (nst !== devSt) { if (nst === 'ok') hello(); else setDev(nst); }
     }
     if (devSt === 'gesperrt' || devSt === 'freigabe') return;   // gesperrt: keine Daten übernehmen
@@ -3925,7 +3931,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 b';
+  const APP_VER = 'Version 2026-12-30 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
