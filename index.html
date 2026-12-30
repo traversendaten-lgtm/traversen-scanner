@@ -436,6 +436,7 @@ html.dark .st-ii .act{color:#9cc0ff}
 #devBar[hidden]{display:none}
 #lockScr{position:fixed;inset:0;z-index:9999;background:#0b1730;color:#e8eefc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 #lockScr[hidden]{display:none}
+#lockB{margin-top:22px;min-width:150px;min-height:48px;border-radius:12px;border:1.5px solid rgba(232,238,252,.55);background:transparent;color:#fff;font:650 17px inherit;font-family:inherit}#lockB[hidden]{display:none}
 #lockScr .lk{max-width:340px}#lockScr h2{font-size:22px;margin:16px 0 8px;text-transform:none;letter-spacing:0;color:#fff;font-weight:750}#lockScr p{font-size:15.5px;line-height:1.5;opacity:.8;margin:0}
 #devBar.ro{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 #roHint{display:none;order:3;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:600;opacity:.6;padding:8px 0 2px;border-top:1px solid rgba(127,140,170,.25)}
@@ -868,13 +869,13 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
 <header><h1 id="hTitle">Traversen</h1><span class="hchips" id="hChips"><button type="button" class="hchip clip" id="clipChip" hidden aria-label="Zwischenablage"><img id="clipChipImg" alt=""><span id="clipChipN"></span></button><button type="button" class="hchip mon" id="monChip" hidden aria-label="Foto am Hallenmonitor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span id="monChipT"></span></button></span><span class="pill" id="pill">…</span><button type="button" id="statBtn" hidden aria-label="Statistik" title="Statistik"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></button><button type="button" id="findBtn" hidden aria-label="Wo ist …? (Auftrag suchen)" title="Wo ist …?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" id="setBtn" hidden aria-label="Einstellungen" title="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main>
 <button type="button" id="newBar" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span><b id="newBarT">Neue Version</b><small id="newBarS">Tippen zum Aktualisieren</small></span></button>
-<div id="lockScr" hidden role="alertdialog" aria-live="assertive"><div class="lk"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 id="lockT"></h2><p id="lockP"></p></div></div><div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
+<div id="lockScr" hidden role="alertdialog" aria-live="assertive"><div class="lk"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 id="lockT"></h2><p id="lockP"></p><button type="button" id="lockB" hidden>OK</button></div></div><div id="pcBar" role="status"></div><div id="verBar" role="status" hidden></div><div id="devBar" role="status" hidden></div>
 <section id="pair" hidden>
 <h2>Noch nicht gekoppelt</h2>
 <p>Diese Seite muss einmal mit dem Programm am PC verbunden werden.</p>
 <ol>
 <li>Am PC das Programm „Traversendaten“ öffnen.</li>
-<li>Menü → <b>Handy-Scanner</b> → „Kopplung erstellen“.</li>
+<li>Menü → <b>Verwaltung</b> → <b>Handys</b> → „Neues Handy“.</li>
 <li>Den angezeigten QR-Code mit der <b>Kamera-App</b> dieses Handys scannen.</li>
 </ol>
 </section>
@@ -1047,14 +1048,26 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   /* ---------- Kopplung aus dem QR-Link übernehmen ---------- */
   let cfg = ls.get(LS, null);
   const pm = location.hash.match(/td=([A-Za-z0-9_-]+)/);
+  /* Einmal-Code (2026-12-30 e): im QR-Code steht nur ein kurzer eigener Weg zum PC. Den richtigen Zugang schickt der PC erst nach der Freigabe */
+  const LS_INV = 'tds_inv_v1';
+  let inv = ls.get(LS_INV, null), pmOld = false;
+  const jm = location.hash.match(/^#j=(ti\w{18,40})\.([\w-]{20,50})\.([\w-]{20,50})\.([0-9a-z]{6,12})\.(.{8,200})$/);
+  if (jm) {
+    const s = (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(jm[5]) ? '' : 'https://') + jm[5].replace(/\/+$/, '');
+    if (!inv || inv.it !== jm[1]) { inv = { s, it: jm[1], ik: jm[2], fp: jm[3], x: parseInt(jm[4], 36) || 0 }; ls.set(LS_INV, inv); }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   if (pm) {
     try {
       const p = JSON.parse(new TextDecoder().decode(ub64u(pm[1])));
+      pmOld = true;
       if (p && p.t && p.k) { cfg = { v: p.v === 'fb' ? 'fb' : 'ntfy', s: String(p.s || 'https://ntfy.sh').replace(/\/+$/, ''), t: p.t, k: p.k }; if (typeof p.pk === 'string' && /^[\w-]{80,100}$/.test(p.pk)) cfg.pk = p.pk; ls.set(LS, cfg); }
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
     try { localStorage.removeItem('tds_lock_v1'); } catch (e) {}   // neu gekoppelt: alte Sperre vergessen (der PC prüft erneut)
   }
+
+  addEventListener('hashchange', () => { if (/^#(td|j)=/.test(location.hash)) location.reload(); });   // Code im schon offenen Fenster geöffnet
 
   /* ---------- Meldungen ---------- */
   let toastT = 0;
@@ -1093,9 +1106,9 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     } catch (e) { buzz([120, 80, 120]); showLast('no', 'Rückgängig nicht möglich: ' + errText(e)); }
   }
   document.addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#last .lx')) showLast(null); const u = e.target.closest('#last .lund'); if (u && !u.disabled) lastUndo(u); });
-  const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
+  const REASON = { gesperrt: 'Dieses Handy ist am PC gesperrt', freigabe: 'wartet auf Freigabe am PC', neu: 'dieses Handy ist nicht mehr verbunden', nurlesen: 'dieses Handy darf nur ansehen', doppelt: 'existiert in dieser Traverse bereits', regel: 'Station darf diese Traverse nicht bedienen', traverse: 'ungültige Traverse', station: 'ungültige Station', leer: 'leer', fehler: 'Fehler am PC' };
   const ERR = {
-    nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Handy-Scanner → Handys → Freigeben).',
+    nurlesen: 'Dieses Handy darf nur ansehen – Änderungen sind am PC gesperrt.', gesperrt: 'Dieses Handy ist am PC gesperrt.', freigabe: 'Dieses Handy ist am PC noch nicht freigegeben (Verwaltung → Handys → Freigeben).', neu: 'Dieses Handy ist nicht mehr verbunden. Am PC unter „Handys“ auf „Neues Handy“ klicken und den Code scannen.',
     timeout: 'Keine Antwort vom PC – ist das Programm am PC geöffnet und online?',
     get timeout_foto() { return 'Foto hochgeladen, aber der PC hat noch nicht geantwortet. Es wird eingetragen, sobald das Programm am PC läuft' + (isFb() ? '.' : ' (innerhalb von ca. 3 Stunden).'); },
     anhang: 'Der PC konnte das Foto nicht herunterladen.', bild: 'Das Foto konnte nicht gelesen werden.',
@@ -1122,24 +1135,24 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   let devSt = 'ok', devT = 0, helloOnce = false;
   function setDev(st) {
     const was = devSt; devSt = st; const b = $('devBar'); if (!b) return;
-    const lock = st === 'gesperrt' || st === 'freigabe';
+    const lock = st === 'gesperrt' || st === 'freigabe' || st === 'neu';
     b.hidden = true; b.classList.toggle('wait', st === 'freigabe');
     if (lock) {   // gesperrt / noch nicht freigegeben: nichts anzeigen, zwischengespeicherte Daten löschen
-      $('lockT').textContent = st === 'gesperrt' ? 'Dieses Handy ist gesperrt' : 'Wartet auf Freigabe';
-      $('lockP').textContent = st === 'gesperrt' ? 'Am PC wurde dieses Handy gesperrt. Es kann keine Daten sehen oder ändern.' : 'Bitte dieses Handy am PC freigeben: Handy-Scanner → Handys → Freigeben. Die App öffnet sich dann von selbst.';
+      $('lockB').hidden = true; $('lockT').textContent = st === 'gesperrt' ? 'Dieses Handy ist gesperrt' : st === 'neu' ? 'Nicht mehr verbunden' : 'Wartet auf Freigabe';
+      $('lockP').textContent = st === 'gesperrt' ? 'Am PC wurde dieses Handy gesperrt. Es kann keine Daten sehen oder ändern.' : st === 'neu' ? 'Zum Verbinden braucht dieses Handy einen neuen Code: am PC unter „Handys“ auf „Neues Handy“ klicken und den Code mit der Kamera scannen.' : 'Bitte dieses Handy am PC freigeben: Verwaltung → Handys → Freigeben. Die App öffnet sich dann von selbst.';
       $('lockScr').hidden = false; ls.set(LS_LOCK, st);
       try { stopCam(); } catch (e) {}
       try { osFrom = osLast = osId = null; if (!$('sheet').hidden) { $('sheet').hidden = true; $('sheetBox').innerHTML = ''; } $('viewer').hidden = true; } catch (e) {}
       try { picWipe(); } catch (e) {}
       try { lists = {}; localStorage.removeItem('tds_lists_v1'); localStorage.removeItem('tds_allAt'); allAt = 0; outbox = []; localStorage.removeItem('tds_outbox_v1'); } catch (e) {}
       try { ov = null; localStorage.removeItem(LS_OV); view.list = null; $('dList').innerHTML = ''; $('hGrid') && ($('hGrid').innerHTML = ''); } catch (e) {}
-    } else if (was === 'gesperrt' || was === 'freigabe') {
+    } else if (was === 'gesperrt' || was === 'freigabe' || was === 'neu') {
       $('lockScr').hidden = true; try { localStorage.removeItem(LS_LOCK); } catch (e) {}
       setTimeout(() => { if (view.tr) loadTr(view.tr); else loadHome(); }, 0);
     } b.classList.toggle('ro', st === 'ro');
     document.documentElement.classList.toggle('ro', st === 'ro');
     if (st === 'ro') b.textContent = 'Nur ansehen – dieses Handy darf nichts scannen oder ändern.';
-    else if (st === 'freigabe') b.textContent = 'Dieses Handy wartet auf Freigabe am PC (Handy-Scanner → Handys → Freigeben).';
+    else if (st === 'freigabe') b.textContent = 'Dieses Handy wartet auf Freigabe am PC (Verwaltung → Handys → Freigeben).';
     else if (st === 'gesperrt') b.textContent = 'Dieses Handy ist am PC gesperrt – Scannen und Ändern geht nicht.';
     clearTimeout(devT);
     if (st !== 'ok') devT = setTimeout(() => { if (!document.hidden) hello(); else setDev(devSt); }, 20000);   // regelmäßig nachfragen, ob freigegeben
@@ -1175,7 +1188,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
         dKey = k; await kPut(kId(), k); listenDev();
       }
       keyDone();
-      if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason); else setDev('ok'); }
+      if (r && r.ok) { setDev(r.ro ? 'ro' : 'ok'); setTimeout(syncAll, 1500); } else if (r && (r.reason === 'gesperrt' || r.reason === 'freigabe' || r.reason === 'neu')) setDev(r.reason); else setDev('ok'); }
     catch (e) { if (devSt !== 'ok') setDev(devSt); }
     keyDone();
   }
@@ -1230,7 +1243,18 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!own) { try { a = await dec(str); } catch (e) { return; } }
     if (dKey && !own) { if (a && a.t === 'chg' && Array.isArray(a.bl)) devHint(a); return; }
     if (!a) return;
+    if (own && a.t === 'move') { movePc(a); return; }
+    if (own && a.t === 'bye') { if (a.r === 'gesperrt' || a.r === 'neu') setDev(a.r); return; }
+    if (!own && a.t === 'old') { setDev('neu'); return; }   // alter Kopplungscode
     if (a.t === 'res') gotRes(a); else if (a.t === 'ack') gotAck(a); else if (a.t === 'chg') gotChg(a, old);
+  }
+  /* Der PC hat Adresse und Schlüssel gewechselt (z. B. weil ein anderes Handy gesperrt wurde): von selbst mitziehen, nichts neu scannen */
+  function movePc(a) {
+    if (typeof a.nt !== 'string' || typeof a.nk !== 'string' || !/^tn\w{20,40}$/.test(a.nt) || a.nt === cfg.t || !(+a.n > (cfg.mn || 0))) return;
+    cfg = Object.assign({}, cfg, { t: a.nt, k: a.nk, mn: +a.n }); ls.set(LS, cfg);
+    key = null; outKey = ''; chgSeq = 0; pc = null; helloOnce = false; retryMs = 2000;
+    outbox.forEach(o => { o.sent = false; o.ls = 0; o.tr2 = 0; delete o.k; }); saveOut(); log.forEach(x => { if (x.s === 'wait') { x.ls = 0; x.tr2 = 0; } }); saveLog(); pcOnAt = 0;
+    listen();
   }
   // Am PC wurde etwas geändert -> Übersicht und offene Traverse gleich aktualisieren
   let chgSeq = 0;
@@ -1241,7 +1265,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const nst = devStOf(a);
       if (nst !== devSt) { if (nst === 'ok') hello(); else setDev(nst); }
     }
-    if (devSt === 'gesperrt' || devSt === 'freigabe') return;   // gesperrt: keine Daten übernehmen
+    if (devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu') return;   // gesperrt: keine Daten übernehmen
     if (!a.seq || a.seq <= chgSeq) return;
     const had = chgSeq; chgSeq = a.seq;
     const trs = Array.isArray(a.tr) ? a.tr : [];
@@ -1273,6 +1297,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const PUSH_CH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   const pushTime = k => { let t = 0; for (let i = 0; i < 8; i++) { const c = PUSH_CH.indexOf(String(k).charAt(i)); if (c < 0) return 0; t = t * 64 + c; } return t; };
   const timeKey = ms => { let s = ''; for (let i = 0; i < 8; i++) { s = PUSH_CH.charAt(ms % 64) + s; ms = Math.floor(ms / 64); } return s; };
+  let nkAt = 0;   // „Schlüssel unbekannt“: beim ersten Mal nur nachfragen, erst beim zweiten Mal neu anmelden
   let outKey = '', srvOff = null, outQ = true, outQFail = 0;
   function outUrl() {
     if (!outQ) return fbPath('out') + '.json';
@@ -1291,7 +1316,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
         if (!k || seen[k] || !v) return;
         if (k > outKey) { outKey = k; const t = pushTime(k); if (t && !d.__old) srvOff = t - Date.now(); }
         if (typeof v.d === 'string' && v.d !== DEV.id) { seen[k] = 1; return; }   // für ein anderes Handy
-        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
+        if (v.x === 'nokey' && v.d === DEV.id) { seen[k] = 1; if (d.__old) return; if (Date.now() - nkAt > 180000) { nkAt = Date.now(); setTimeout(hello, 3000); return; } if (dKey) { dKey = null; kPut(kId(), null); setTimeout(hello, 500); } return; }   // PC kennt unseren Schlüssel nicht (mehr)
         if (typeof v.m !== 'string') return; seen[k] = 1; onPcMsg(v.m);
       };
       if (d.path === '/') { d.__old = true; if (d.data && typeof d.data === 'object') Object.keys(d.data).sort().forEach(k => one(k, d.data[k])); }
@@ -1371,7 +1396,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       r = await request(op, a, ms);
     }
     checkPcVer(r);
-    if (r && !r.ok && (r.reason === 'gesperrt' || r.reason === 'freigabe')) setDev(r.reason);
+    if (r && !r.ok && (r.reason === 'gesperrt' || r.reason === 'freigabe' || r.reason === 'neu')) setDev(r.reason);
     else if (r && !r.ok && r.reason === 'nurlesen') setDev('ro');
     else if (r && r.ok && devSt !== 'ok' && devSt !== 'ro') setDev('ok');
     if (!r || !r.ok) { const e = new Error((r && r.reason) || 'fehler'); e.reason = (r && r.reason) || 'fehler'; throw e; }
@@ -1427,7 +1452,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const it = log.find(x => x.id === a.id);
     if (!it || it.s === (a.ok ? 'ok' : 'no')) return;
     it.s = a.ok ? 'ok' : 'no'; it.r = a.ok ? '' : (REASON[a.reason] || a.reason || 'abgelehnt'); it.rs = a.ok ? '' : (a.reason || ''); it.fromPc = !a.ok && a.reason !== 'freigabe';
-    if (!a.ok && (a.reason === 'gesperrt' || a.reason === 'freigabe')) setDev(a.reason);
+    if (!a.ok && (a.reason === 'gesperrt' || a.reason === 'freigabe' || a.reason === 'neu')) setDev(a.reason);
     if (!a.ok && a.reason === 'nurlesen') setDev('ro');
     if (a.ok && it.etk) {   // Daten vom Zettel zum neuen Auftrag speichern (über die Warteschlange: geht auch bei schlechtem Netz nicht verloren)
       const e = it.etk; delete it.etk;
@@ -1474,11 +1499,11 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   let allAt = 0;
   async function syncAll() {   // alle Traversen auf einmal holen (höchstens alle 30 Minuten – Änderungen kommen sonst einzeln über den Änderungs-Kanal)
     if (!allAt) allAt = +(localStorage.getItem('tds_allAt') || 0);
-    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || Date.now() - allAt < 30 * 60000) return;
+    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu' || Date.now() - allAt < 30 * 60000) return;
     allAt = Date.now(); try { localStorage.setItem('tds_allAt', String(allAt)); } catch (e) {}
     try {
       const r = await call('all', {}, 30000); if (!r || !r.ref) return;
-      const d = await dec((await fetchImg(r.ref)).m); if (!d || !d.l || devSt === 'gesperrt' || devSt === 'freigabe') return;
+      const d = await dec((await fetchImg(r.ref)).m); if (!d || !d.l || devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu') return;
       const now = Date.now();
       Object.keys(d.l).forEach(k => { if (Array.isArray(d.l[k])) lists[+k] = { at: now, list: d.l[k] }; });
       saveLists();
@@ -3931,7 +3956,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 d';
+  const APP_VER = 'Version 2026-12-30 e';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -4314,13 +4339,79 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   try { mq.addEventListener('change', applyTheme); } catch (e) {}
   applyTheme();
 
+  /* ---------- Mit Einmal-Code anmelden ---------- */
+  let jEs = null, jT = 0, jEnd = false;
+  const LOCK_IC = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', CLOCK_IC = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>';
+  const J_TX = {
+    los: ['Verbinde mit dem PC …', 'Einen Moment bitte.'],
+    wartet: ['Wartet auf Freigabe', 'Am PC erscheint jetzt dieses Handy. Dort „Freigeben“ klicken. Die App öffnet sich dann von selbst.'],
+    zeit: ['Code abgelaufen', 'Dieser QR-Code ist nicht mehr gültig. Bitte am PC unter „Handys“ auf „Neues Handy“ klicken und den neuen Code scannen.'],
+    weg: ['Code schon verbraucht', 'Mit diesem QR-Code wurde bereits ein Handy angemeldet. Jedes Handy braucht einen eigenen Code vom PC.'],
+    nein: ['Abgelehnt', 'Dieses Handy wurde am PC nicht freigegeben.'],
+    stumm: ['Keine Antwort vom PC', 'Ist der Code am PC noch zu sehen und hat der PC Internet? Sonst am PC einen neuen Code erstellen und scannen.'],
+    netz: ['Kein Internet', 'Sobald das Handy wieder Internet hat, geht es von selbst weiter.']
+  };
+  function jShow(k, end) {
+    $('lockScr').hidden = false; $('lockScr').querySelector('svg').innerHTML = k === 'wartet' || k === 'nein' ? LOCK_IC : CLOCK_IC;
+    $('lockT').textContent = J_TX[k][0]; $('lockP').textContent = J_TX[k][1]; $('lockB').hidden = !end && k !== 'stumm';
+    if (end) { jEnd = true; clearTimeout(jT); try { jEs && jEs.close(); } catch (e) {} kPut('inv', null); try { localStorage.removeItem(LS_INV); } catch (e) {} }
+  }
+  $('lockB').addEventListener('click', () => { kPut('inv', null); try { localStorage.removeItem(LS_INV); } catch (e) {} location.reload(); });
+  async function jState(o) {
+    if (!o || jEnd) return;
+    if (o.st === 'open') { if (inv.x && Date.now() > inv.x + 600000) jShow('zeit', true); return; }
+    if (o.st === 'exp') { jShow('zeit', true); return; }
+    if (!inv.dv || o.dv !== inv.dv) { jShow('weg', true); return; }
+    clearTimeout(jT);
+    if (o.st === 'used') { jShow('wartet'); return; }
+    if (o.st === 'no') { jShow('nein', true); return; }
+    if (o.st !== 'done' || !o.a) return;
+    const kp = await kGet('inv'); if (!kp || !kp.priv) { jShow('stumm'); return; }
+    const peer = await crypto.subtle.importKey('raw', ub64u(inv.pk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const k = await crypto.subtle.deriveKey({ name: 'ECDH', public: peer }, kp.priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    let a; try { const raw = ub64u(o.a.slice(4)); a = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)))); } catch (e) { jShow('stumm'); return; }
+    if (!a || !a.t || !a.k || jEnd) return; jEnd = true;
+    DEV.id = inv.dv; ls.set(LS_DEV, DEV); cfg = { v: 'fb', s: inv.s, t: a.t, k: a.k, pk: inv.pk }; await kPut(kId(), k); ls.set(LS, cfg);
+    ['tds_lock_v1', 'tds_lists_v1', 'tds_allAt', LS_OV, LS_PICMAP, LS_INV].forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });   // Stand einer früheren Verbindung vergessen
+    await kPut('inv', null); try { jEs && jEs.close(); } catch (e) {}
+    try { await fetch(inv.s + '/td/' + inv.it + '.json', { method: 'DELETE' }); } catch (e) {}
+    try { sessionStorage.setItem('tds_joined', '1'); } catch (e) {} location.reload();
+  }
+  async function joinRun() {
+    try { if (jEs) jEs.close(); } catch (e) {}
+    if ($('lockScr').hidden || $('lockT').textContent !== J_TX.wartet[0]) jShow('los'); const base = inv.s + '/td/' + inv.it + '/';
+    try {
+      const ik = await crypto.subtle.importKey('raw', ub64u(inv.ik), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      const iDec = async m => { const raw = ub64u(String(m).slice(4)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, ik, raw.slice(12)))); };
+      const r = await fetch(base + 'chg.json'); if (!r.ok) throw new Error('netz'); const d = await r.json(), st = d && d.m ? await iDec(d.m).catch(() => null) : null;
+      if (!st) { if (!inv.x || Date.now() > inv.x) jShow('zeit', true); else jShow('stumm'); return; }
+      if (st.st === 'open' && !inv.pk) {   // Schlüssel des PCs muss zum Prüfwert im QR-Code passen
+        const pk = String(st.pk || ''), h = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pk))).slice(0, 16));
+        if (!/^[\w-]{80,100}$/.test(pk) || h !== inv.fp) { jShow('stumm'); return; } inv.pk = pk; ls.set(LS_INV, inv);
+      }
+      if (st.st === 'open' && !inv.sent && !(inv.x && Date.now() > inv.x + 600000)) {
+        const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); await kPut('inv', { priv: kp.privateKey });
+        inv.dv = uid() + uid(); ls.set(LS_INV, inv);
+        const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ik, new TextEncoder().encode(JSON.stringify({ t: 'join', dv: inv.dv, dn: String(DEV.n || '').slice(0, 40), dm: String(devModel || '').slice(0, 40), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), av: APP_VER.slice(8) })));
+        const out = new Uint8Array(12 + ct.byteLength); out.set(iv, 0); out.set(new Uint8Array(ct), 12);
+        const p = await fetch(base + 'in.json', { method: 'POST', body: JSON.stringify({ m: 'TD1.' + b64u(out), ts: { '.sv': 'timestamp' } }) }); if (!p.ok) throw new Error('netz');
+        inv.sent = 1; ls.set(LS_INV, inv);
+      }
+      clearTimeout(jT); jT = setTimeout(() => { if (!jEnd) jShow(Date.now() > (inv.x || 0) ? 'zeit' : 'stumm', Date.now() > (inv.x || 0)); }, 20000);
+      jEs = new EventSource(base + 'chg.json');
+      jEs.addEventListener('put', async ev => { let q; try { q = JSON.parse(ev.data); } catch (e) { return; } if (!q || q.path !== '/' || !q.data || !q.data.m) return; try { await jState(await iDec(q.data.m)); } catch (e) {} });
+      jEs.onerror = () => { if (jEs.readyState === 2 && !jEnd) setTimeout(joinRun, 5000); };
+    } catch (e) { if (!jEnd) { jShow('netz'); setTimeout(joinRun, 5000); } }
+  }
+
   /* ---------- Start ---------- */
+  if (inv && window.crypto && crypto.subtle) { setTimeout(joinRun, 400); jShow('los'); } else
   if (!cfg || !window.crypto || !crypto.subtle) {
     $('pair').hidden = false; setPill('err', 'Nicht gekoppelt');
     if (cfg && !(window.crypto && crypto.subtle)) $('pair').querySelector('p').textContent = 'Diese Seite muss über https:// geöffnet werden.';
   } else {
     $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; $('statBtn').hidden = false;
-    { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
+    { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe' || lk === 'neu') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
     renderHome(); renderPend();
     kGet(kId()).then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
     // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
@@ -4333,7 +4424,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     fixHh(); ['resize', 'orientationchange', 'pageshow', 'visibilitychange', 'load'].forEach(ev => addEventListener(ev, fixHh));
     if (window.visualViewport) visualViewport.addEventListener('resize', fixHh);
     [150, 500, 1200, 2500].forEach(t => setTimeout(fixHh, t));   // nach dem Start nochmal (Adressleiste / Statusleiste stellen sich erst spät ein)
-    if (pm) toast('Mit dem PC gekoppelt');
+    if (pmOld) toast('Mit dem PC gekoppelt');
+    try { if (sessionStorage.getItem('tds_joined')) { sessionStorage.removeItem('tds_joined'); setTimeout(() => toast('✓ Mit dem PC verbunden'), 700); } } catch (e) {}
     setTimeout(ocrAuto, 6000);
   }
 }
