@@ -1138,7 +1138,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const DEV = (() => { let d = ls.get(LS_DEV, null); if (!d || typeof d.id !== 'string' || d.id.length < 8) { d = { id: uid() + uid(), n: '' }; ls.set(LS_DEV, d); } return d; })();
   let devModel = (() => { const ua = navigator.userAgent || ''; const m = ua.match(/Android [\d.]+; ([^;)]+)/); return m && m[1] && m[1] !== 'K' ? m[1].trim() : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'Browser'; })();
   try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(v => { if (v && v.model) devModel = v.model; }).catch(() => {}); } catch (e) {}
-  const devInfo = () => ({ dv: DEV.id, dn: String(DEV.n || '').slice(0, 40), dm: String(devModel || '').slice(0, 40) });
+  const devInfo = () => ({ dv: DEV.id, dn: String(DEV.n || '').slice(0, 40), dm: String(devModel || '').slice(0, 40), sn: Date.now() });   // sn = Sendezeit: daran erkennt der PC, wenn die Uhr am Handy falsch geht
   let devSt = 'ok', devT = 0, helloOnce = false;
   function setDev(st) {
     const was = devSt; devSt = st; const b = $('devBar'); if (!b) return;
@@ -1222,7 +1222,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   // Lebenszeichen vom PC (Firebase td/<topic>/alive): „PC online“ / „PC offline seit …“
   let pillTxt = '…', pc = null, esAlive = null;
   const hm = ts => { const d = new Date(ts), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + '. ' + t; };
-  function pcState() { if (!pc || !cfg || cfg.v !== 'fb') return null; return pc.on && Date.now() - pc.ts < 200000 ? 'on' : 'off'; }
+  function pcState() { if (!pc || !cfg || cfg.v !== 'fb') return null; return pc.on && Date.now() + (Math.abs(svOff) > 20000 ? svOff : 0) - pc.ts < 200000 ? 'on' : 'off'; }
+  let svOff = +(ls.get('tds_svoff', 0)) || 0;   // Uhr des Servers minus Uhr des Handys (2026-12-30 h)
   function renderPill() {
     const p = $('pill'), st = conn === 'on' ? pcState() : null, bar = $('pcBar');
     if (st === 'on') { p.className = 'pill on'; p.textContent = 'PC online'; }
@@ -1235,11 +1236,12 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   let pillWas = null; setInterval(() => { const st = pcState(); if (st !== pillWas) { pillWas = st; if (outbox.length) renderPend(); } }, 2000);
   function listenAlive() {
     try { if (esAlive) esAlive.close(); } catch (e) {}
-    esAlive = new EventSource(fbPath('alive') + '.json');
+    esAlive = new EventSource(fbPath('alive') + '.json'); let first = true;
     esAlive.addEventListener('put', ev => {
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || d.path !== '/') return;
       pc = d.data && d.data.ts ? { ts: +d.data.ts, on: !!d.data.on } : null;
+      if (!first && pc && pc.ts > 1e12) { svOff = pc.ts - Date.now(); ls.set('tds_svoff', svOff); } first = false;
       renderPill();
     });
     esAlive.onerror = () => { if (esAlive.readyState === 2) setTimeout(() => { if (esAlive && esAlive.readyState === 2) listenAlive(); }, retryMs); };
@@ -3974,7 +3976,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 g';
+  const APP_VER = 'Version 2026-12-30 h';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
