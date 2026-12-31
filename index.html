@@ -1378,10 +1378,10 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   }
   /* ---------- Anfragen an den PC ---------- */
   const pending = new Map();
-  function request(op, a, ms = 20000, file) {
+  function request(op, a, ms = 20000, file, rid) {   // rid: Foto nochmal mit derselben Nummer senden (der PC trägt es nicht doppelt ein)
     return new Promise(async (resolve, reject) => {
       if (op !== 'hello') await keyReady();
-      const id = uid();
+      const id = rid || uid();
       const t = setTimeout(() => { pending.delete(id); reject(new Error(file ? 'timeout_foto' : 'timeout')); }, ms);
       pending.set(id, { resolve, reject, t, parts: [] });
       try {
@@ -3329,19 +3329,36 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const cap = $('phCap').value.trim();
       box.querySelectorAll('button').forEach(x => x.disabled = true);
       let ok = 0, waiting = 0, failed = [], lastList = null; upBusy++;
-      for (const x of files) {
-        x.busy = true; x.st = 'wird verkleinert …'; prev();
-        try {
-          const small = await shrink(x.f, x.big ? 3000 : 2000);
-          x.st = 'wird gesendet …'; prev();
-          const body = await encBytes(small);
-          const r = await request('photo', { tr, id: it.id, code: it.code, cap, type: 'image/jpeg' }, 45000, body);
-          if (r && r.ok) { ok++; x.st = '✓ am PC'; if (r.data) lastList = r.data; } else { failed.push(ERR[r && r.reason] || 'Fehler'); x.st = '✗'; }
-        } catch (e) {
-          if (e && e.message === 'timeout_foto') { waiting++; x.st = '… wartet auf PC'; }
-          else { failed.push(errText(e)); x.st = '✗'; }
+      const open = () => box.isConnected && !!$('phPrev') && !$('sheet').hidden;
+      for (let todo = files, n = 0; todo.length; n++) {
+        failed = [];
+        for (const x of todo) {
+          x.again = false; x.busy = true; x.st = 'wird verkleinert …'; prev();
+          try {
+            const small = await shrink(x.f, x.big ? 3000 : 2000);
+            x.st = 'wird gesendet …'; prev();
+            const body = await encBytes(small);
+            const r = await request('photo', { tr, id: it.id, code: it.code, cap, type: 'image/jpeg' }, 45000, body, x.rid = x.rid || uid());
+            if (r && r.ok) { ok++; x.st = '✓ am PC'; if (r.data) lastList = r.data; } else { failed.push(ERR[r && r.reason] || 'Fehler'); x.st = '✗'; }
+          } catch (e) {
+            if (e && e.message === 'timeout_foto') { waiting++; x.st = '… wartet auf PC'; }
+            else { failed.push(errText(e)); x.st = '✗'; x.again = /^(senden|offline)$/.test((e && e.message) || ''); }
+          }
+          prev();
         }
-        prev();
+        // 2026-12-31 d: Fotos, die wegen schlechtem Netz nicht hinausgingen, waren früher weg. Jetzt bleiben sie im Fenster stehen; ist es schon zu, wird bis zu 10 Minuten weiter versucht.
+        todo = todo.filter(x => x.again);
+        if (!todo.length) break;
+        if (open()) {
+          upBusy--; files.forEach(x => { if (!x.again) try { URL.revokeObjectURL(x.url); } catch (_) {} });
+          files = todo; files.forEach(x => { x.busy = false; });
+          box.querySelectorAll('button').forEach(x => x.disabled = false); prev();
+          toast(failed[0], true); buzz([120, 80, 120]);
+          if (lastList) applyList(tr, lastList);
+          return;
+        }
+        if (n >= 40) break;
+        await new Promise(r => setTimeout(r, 15000));
       }
       files.forEach(x => { try { URL.revokeObjectURL(x.url); } catch (_) {} });
       upBusy--;
@@ -4043,7 +4060,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-31 c';
+  const APP_VER = 'Version 2026-12-31 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
