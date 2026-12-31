@@ -1039,7 +1039,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const o = { m: body, ts: { '.sv': 'timestamp' } };
       if (dKey) o.d = DEV.id;   // mit dem eigenen Schlüssel verschlüsselt
       if (file) o.f = await blobB64(file);
-      return fetch(fbPath('in') + '.json', { method: 'POST', body: JSON.stringify(o) });
+      const ac = file || typeof AbortController === 'undefined' ? null : new AbortController(), tm = ac && setTimeout(() => ac.abort(), 20000);   // 2026-12-31 a: hängende Verbindung nach 20 s aufgeben und neu versuchen
+      try { return await fetch(fbPath('in') + '.json', Object.assign({ method: 'POST', body: JSON.stringify(o) }, ac ? { signal: ac.signal } : {})); } finally { clearTimeout(tm); }
     }
     return file
       ? fetch(cfg.s + '/' + cfg.t + '?filename=f.bin&message=' + encodeURIComponent(body), { method: 'PUT', body: file })
@@ -1386,8 +1387,15 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       try {
         const body = await enc(Object.assign({ t: 'req', id, op, a: a || {}, ts: Date.now() }, devInfo()));
         // Foto: verschlüsselte Datei (ntfy: Anhang, Firebase: in der Nachricht)
-        const r = await sendRaw(body, file);
-        if (!r.ok) throw new Error(await httpErr(r));
+        // 2026-12-31 a: bei schlechtem Netz bis zu 4 Versuche mit derselben Nummer (der PC führt nichts doppelt aus)
+        for (let v = 0; ; v++) {
+          try { const r = await sendRaw(body, file); if (r.ok) break; throw new Error(await httpErr(r)); }
+          catch (e) {
+            if (v >= 3 || !navigator.onLine || /^(limit_|regeln)/.test(e && e.message)) throw e;
+            await new Promise(res => setTimeout(res, 1000 * (v + 1)));
+            if (!pending.has(id)) return;   // Antwort ist schon da oder Zeit abgelaufen
+          }
+        }
       } catch (e) { clearTimeout(t); pending.delete(id); reject(new Error(!navigator.onLine ? 'offline' : (/^(limit_|regeln)/.test(e && e.message) ? e.message : 'senden'))); }
     });
   }
@@ -1458,16 +1466,30 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const body = await enc(Object.assign({ t: 'scan', id: item.id, code: item.code, tr: item.tr, st: item.st, ts: item.at }, devInfo()));
       const r = await sendRaw(body);
       if (!r.ok) throw new Error(await httpErr(r));
-      item.sent = true; item.s = 'wait'; item.r = '';
+      const late = !!item.nf; item.sent = true; item.s = 'wait'; item.r = ''; delete item.nf; delete item.nt; item.ls = Date.now();
+      if (late) setTimeout(() => outbox.filter(o => !o.sent).forEach(sendOut), 300);   // Änderungen, die auf diesen Scan gewartet haben
       if (view.tr === item.tr) showLast('wait', `${item.code} gesendet – warte auf PC …`);
       setTimeout(() => { const it = log.find(x => x.id === item.id); if (it && it.s === 'wait' && view.tr === it.tr) showLast('wait', `${it.code}: PC hat noch nicht bestätigt (Programm geöffnet?). Wird eingetragen, sobald der PC online ist.`); }, 12000);
     } catch (e) {
-      item.s = 'no'; item.r = !navigator.onLine ? 'Kein Internet' : (ERR[e && e.message] && /^limit_/.test(e.message) ? ERR[e.message] : 'Senden fehlgeschlagen');
-      if (view.tr === item.tr) showLast('no', `${item.code}: ${item.r} – unten „Nochmal“ tippen`);
-      buzz([80, 60, 80]);
+      if (ERR[e && e.message] && /^limit_/.test(e.message)) {
+        item.s = 'no'; item.r = ERR[e.message];
+        if (view.tr === item.tr) showLast('no', `${item.code}: ${item.r} – unten „Nochmal“ tippen`);
+        buzz([80, 60, 80]);
+      } else {   // 2026-12-31 a: schlechtes Netz – bleibt in der Warteliste und wird von selbst wiederholt (der PC erkennt die Kennung, nichts wird doppelt eingetragen)
+        const first = !item.nf; item.s = 'wait'; item.sent = false; item.nf = (item.nf || 0) + 1; item.nt = Date.now(); item.r = '';
+        if (first) { if (view.tr === item.tr) showLast('wait', `${item.code}: ${navigator.onLine ? 'Verbindung schlecht' : 'Kein Internet'} – wird von selbst nochmal gesendet.`); buzz([80, 60, 80]); }
+      }
     }
     saveLog(); renderPend(); if (view.tr === item.tr) renderList();
   }
+  const posting = new Set();
+  function retryScans(now) {
+    if (!cfg || !navigator.onLine || devSt === 'gesperrt' || devSt === 'neu') return;
+    const t = Date.now(), gap = x => x.nf ? ([3000, 6000, 12000, 20000, 30000][x.nf - 1] || 60000) : 25000;
+    log.filter(x => x.s === 'wait' && !x.sent && !posting.has(x.id) && (now || t - (x.nt || x.at) > gap(x))).sort((a, b) => a.at - b.at)
+      .forEach(x => { posting.add(x.id); post(x).finally(() => posting.delete(x.id)); });
+  }
+  setInterval(() => retryScans(false), 2000);
   function gotAck(a) {
     const it = log.find(x => x.id === a.id);
     if (!it || it.s === (a.ok ? 'ok' : 'no')) return;
@@ -1505,7 +1527,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     });
     el.appendChild(b);
   }
-  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); outbox.filter(o => !o.sent).forEach(sendOut); });
+  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); retryScans(true); outbox.filter(o => !o.sent).forEach(sendOut); });
 
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
@@ -1583,6 +1605,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     saveLists(); if (!$('vHome').hidden) renderHome();
   }
   async function sendOut(o) {
+    const dep = o.a && o.a.qid;   // 2026-12-31 a: gehört zu einem Scan / einer Kopie, die selbst noch nicht beim PC ist -> erst danach senden (sonst „Auftrag nicht vorhanden“)
+    if (dep && (log.some(x => x.id === dep && x.s === 'wait' && !x.sent) || outbox.some(x => x !== o && x.id === dep && !x.sent))) { o.sent = false; o.ls = Date.now(); saveOut(); renderPend(); return; }
     try {
       const body = await enc(Object.assign({ t: 'req', id: o.id, op: o.op, a: o.a, ts: o.at, q: 1 }, devInfo()));
       const r = await sendRaw(body); if (!r.ok) throw new Error('senden');
@@ -1721,7 +1745,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   function renderPend() {
     const p = log.filter(x => x.s !== 'ok');
     $('pendSec').hidden = !p.length && !outbox.length;
-    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${Date.now() - o.at > OUT_MAX ? 'keine Antwort vom PC – bitte dort prüfen' : !o.sent ? 'wird gesendet, sobald Internet da ist' : o.wd ? 'am PC ist ein Fenster offen – wird wiederholt' : pcState() === 'on' ? 'wird am PC eingetragen …' : 'offline gespeichert, wartet auf PC'}</small></span><button type="button" data-oc="${esc(o.id)}" aria-label="Zurückziehen">✕</button></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${esc(it.st)} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : 'wird gesendet')}</small></span>${it.s === 'no' && !it.fromPc ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
+    $('pendList').innerHTML = outbox.map(o => `<div class="row"><span class="c"><b>⏳ ${esc(o.label)}</b><small>Traverse ${esc(o.tr)} · ${Date.now() - o.at > OUT_MAX ? 'keine Antwort vom PC – bitte dort prüfen' : !o.sent ? 'wird gesendet, sobald Internet da ist' : o.wd ? 'am PC ist ein Fenster offen – wird wiederholt' : pcState() === 'on' ? 'wird am PC eingetragen …' : 'offline gespeichert, wartet auf PC'}</small></span><button type="button" data-oc="${esc(o.id)}" aria-label="Zurückziehen">✕</button></div>`).join('') + p.map(it => `<div class="row"><span class="c"><b>${it.s === 'no' ? '✗ ' : '… '}${esc(it.code)}</b><small>Traverse ${it.tr} · Station ${esc(it.st)} · ${it.s === 'no' ? esc(it.r) : (it.sent ? 'wartet auf PC' : it.nf ? 'Verbindung schlecht – wird wiederholt' : 'wird gesendet')}</small></span>${(it.s === 'no' && !it.fromPc) || (it.nf && it.s === 'wait') ? `<button type="button" data-re="${esc(it.id)}">Nochmal</button>` : ''}<button type="button" data-rm="${esc(it.id)}">✕</button></div>`).join('');
   }
   $('pendList').addEventListener('click', e => {
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
@@ -1956,7 +1980,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       $('dSub').textContent = n ? `${n} ${n > 1 ? 'Aufträge' : 'Auftrag'}${view.st ? ' · Hub & Senkstation ' + view.st : ''}` : 'Leer';
       $('dClear').hidden = !n;
     }
-    const pendHtml = pend.map(it => `<div class="card pend"><div class="code">${esc(it.code)}</div><div class="info">Station ${esc(it.st)} · ${it.sent ? 'gesendet, wartet auf PC' : 'wird gesendet …'}</div></div>`).join('');
+    const pendHtml = pend.map(it => `<div class="card pend"><div class="code">${esc(it.code)}</div><div class="info">Station ${esc(it.st)} · ${it.sent ? 'gesendet, wartet auf PC' : it.nf ? 'Verbindung schlecht – wird wiederholt' : 'wird gesendet …'}</div></div>`).join('');
     if (!view.list) { if (pendHtml) $('dList').innerHTML = pendHtml; return; }
     $('dList').innerHTML = hitBarHtml() + pendHtml + (view.list.length ? view.list.map(x => `
       <div class="card lc${okHex(x.col) ? ' hascol' : ''}" data-id="${esc(x.id)}"${okHex(x.col) ? ` style="--c:${okHex(x.col)}"` : ''}>
@@ -3080,7 +3104,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const lock = on => ['etCam', 'etGal', 'etSave', 'etDel', 'etManual'].forEach(i => { const b = $(i); if (b) b.disabled = on; });
     $('etCam').addEventListener('click', () => $('etInCam').click());
     $('etGal').addEventListener('click', () => $('etInGal').click());
-    $('etManual').addEventListener('click', () => { showForm(); setTimeout(() => $(first).focus(), 50); });
+    $('etManual').addEventListener('click', () => { showForm(); setTimeout(() => { const i = $(first); if (i) i.focus(); }, 50); });
     $('shCancel').addEventListener('click', () => { etTok++; closeSheet(); });
     const prog = m => { if ('load' in m) { if (!ocrReady()) stat('Texterkennung wird geladen … ' + Math.round(m.load * 100) + ' %'); } else stat(word + ' wird gelesen … ' + Math.round(m.prog * 100) + ' %'); };
     const onFile = async e => {
@@ -3976,7 +4000,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-30 h';
+  const APP_VER = 'Version 2026-12-31 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
