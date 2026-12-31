@@ -1034,6 +1034,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const isFb = () => cfg && cfg.v === 'fb';
   const fbPath = ch => cfg.s + '/td/' + cfg.t + '/' + ch;
   const blobB64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+  const inName = async r => { if (!isFb()) return ''; try { const j = await Promise.race([r.json(), new Promise(z => setTimeout(z, 5000))]); return (j && j.name) || ''; } catch (e) { return ''; } };   // Name der Nachricht bei Firebase
   async function sendRaw(body, file) {
     if (isFb()) {
       const o = { m: body, ts: { '.sv': 'timestamp' } };
@@ -1462,12 +1463,16 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   }
   async function post(item) {
     await keyReady();
+    if (scanWaits(item)) { item.hold = 1; item.sent = false; item.s = 'wait'; item.nt = Date.now(); saveLog(); renderPend(); return; }   // 2026-12-31 b: z. B. „Traverse leeren“ davor ist noch nicht hinaus
     try {
       const body = await enc(Object.assign({ t: 'scan', id: item.id, code: item.code, tr: item.tr, st: item.st, ts: item.at }, devInfo()));
       const r = await sendRaw(body);
       if (!r.ok) throw new Error(await httpErr(r));
-      const late = !!item.nf; item.sent = true; item.s = 'wait'; item.r = ''; delete item.nf; delete item.nt; item.ls = Date.now();
-      if (late) setTimeout(() => outbox.filter(o => !o.sent).forEach(sendOut), 300);   // Änderungen, die auf diesen Scan gewartet haben
+      const k = await inName(r);
+      if (!log.includes(item)) { scanDrop(item, k); return; }   // 2026-12-31 b: während des Sendens mit ✕ entfernt
+      if (k) item.ks = (item.ks || []).concat(k).slice(-5);
+      const late = !!item.nf || outbox.some(o => !o.sent); item.sent = true; delete item.hold; item.s = 'wait'; item.r = ''; delete item.nf; delete item.nt; item.ls = Date.now();
+      if (late) setTimeout(() => outbox.filter(o => !o.sent).forEach(o => sendOut(o)), 300);   // Änderungen, die auf diesen Scan gewartet haben
       if (view.tr === item.tr) showLast('wait', `${item.code} gesendet – warte auf PC …`);
       setTimeout(() => { const it = log.find(x => x.id === item.id); if (it && it.s === 'wait' && view.tr === it.tr) showLast('wait', `${it.code}: PC hat noch nicht bestätigt (Programm geöffnet?). Wird eingetragen, sobald der PC online ist.`); }, 12000);
     } catch (e) {
@@ -1482,12 +1487,27 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     saveLog(); renderPend(); if (view.tr === item.tr) renderList();
   }
+  /* 2026-12-31 b: ✕ auf einem wartenden Scan nimmt ihn auch bei Firebase zurück – sonst trug ihn der PC später trotzdem ein */
+  function scanDrop(it, k) { if (isFb()) (it.ks || []).concat(k || []).forEach(x => fetch(fbPath('in') + '/' + encodeURIComponent(x) + '.json', { method: 'DELETE' }).catch(() => {})); }
+  function scanRemove(id) {
+    const it = log.find(x => x.id === id); if (!it) return;
+    log = log.filter(x => x !== it); saveLog();
+    if (it.s === 'wait') {
+      scanDrop(it);
+      const q = 'q-' + it.id;
+      outbox.filter(o => o.a && o.a.qid === it.id).forEach(outDrop); outbox = outbox.filter(o => !(o.a && o.a.qid === it.id)); saveOut();   // Notiz, Farbe … zu diesem Scan
+      const c = lists[it.tr];
+      if (c && Array.isArray(c.list) && c.list.some(x => x.id === q)) { lists[it.tr] = { at: c.at, list: c.list.filter(x => x.id !== q) }; saveLists(); applyList(it.tr, lists[it.tr].list, true); if (!$('vHome').hidden) renderHome(); }
+    }
+    renderPend();
+  }
   const posting = new Set();
   function retryScans(now) {
     if (!cfg || !navigator.onLine || devSt === 'gesperrt' || devSt === 'neu') return;
     const t = Date.now(), gap = x => x.nf ? ([3000, 6000, 12000, 20000, 30000][x.nf - 1] || 60000) : 25000;
     log.filter(x => x.s === 'wait' && !x.sent && !posting.has(x.id) && (now || t - (x.nt || x.at) > gap(x))).sort((a, b) => a.at - b.at)
       .forEach(x => { posting.add(x.id); post(x).finally(() => posting.delete(x.id)); });
+    if (devSt === 'ok') outbox.filter(o => !o.sent && t - (o.ls || o.at) > 15000).forEach(o => { o.ls = t; sendOut(o); });   // 2026-12-31 b: nicht Gesendetes auch dann wiederholen, wenn der PC gerade aus ist
   }
   setInterval(() => retryScans(false), 2000);
   function gotAck(a) {
@@ -1527,7 +1547,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     });
     el.appendChild(b);
   }
-  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); retryScans(true); outbox.filter(o => !o.sent).forEach(sendOut); });
+  window.addEventListener('online', () => { if (cfg && conn !== 'on') listen(); log.filter(x => x.s === 'no' && !x.fromPc).forEach(post); retryScans(true); outbox.filter(o => !o.sent).forEach(o => sendOut(o)); });
 
   /* ---------- Startseite: alle Traversen ---------- */
   const view = { tr: null, list: null, st: null };
@@ -1604,7 +1624,17 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     saveLists(); if (!$('vHome').hidden) renderHome();
   }
-  async function sendOut(o) {
+  /* 2026-12-31 b: Offline-Änderungen streng in der Reihenfolge senden, in der sie gemacht wurden. Früher gingen alle gleichzeitig hinaus: kam eine nicht durch und wurde
+     später wiederholt, überschrieb die ältere Notiz die neuere, oder eine geleerte Traverse bekam den davor gescannten Auftrag zurück. */
+  let outChain = Promise.resolve();
+  function sendOut(o, again) { return outChain = outChain.then(() => Promise.race([sendOut1(o, again === true), new Promise(r => setTimeout(r, 30000))])).catch(e => console.warn(e)); }
+  const outOpen = x => !x.sent && Date.now() - x.at < OUT_MAX;
+  const sameTr = (o, tr) => o.tr === tr || (o.a && o.a.to === tr);
+  const outWaits = o => outbox.some(x => x !== o && outOpen(x) && x.at < o.at && (sameTr(x, o.tr) || (o.a && o.a.to && sameTr(x, o.a.to)))) || log.some(x => x.s === 'wait' && outOpen(x) && x.at < o.at && sameTr(o, x.tr));
+  const scanWaits = it => outbox.some(x => outOpen(x) && x.at < it.at && sameTr(x, it.tr));
+  async function sendOut1(o, again) {
+    if (!outbox.includes(o) || (o.sent && !again)) return;
+    if (outWaits(o)) { o.sent = false; o.hold = 1; o.ls = Date.now(); saveOut(); renderPend(); return; }   // Älteres zu dieser Traverse ist noch nicht hinaus
     const dep = o.a && o.a.qid;   // 2026-12-31 a: gehört zu einem Scan / einer Kopie, die selbst noch nicht beim PC ist -> erst danach senden (sonst „Auftrag nicht vorhanden“)
     if (dep && (log.some(x => x.id === dep && x.s === 'wait' && !x.sent) || outbox.some(x => x !== o && x.id === dep && !x.sent))) { o.sent = false; o.ls = Date.now(); saveOut(); renderPend(); return; }
     try {
@@ -1616,6 +1646,11 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     o.ls = Date.now();
     if (!outbox.includes(o)) { outDrop(o); return; }   // inzwischen zurückgezogen
     saveOut(); renderPend();
+    if (o.sent) {   // was darauf gewartet hat
+      delete o.hold;
+      outbox.filter(x => x.hold && !x.sent && !outWaits(x)).forEach(x => { delete x.hold; sendOut(x); });
+      log.filter(x => x.hold && x.s === 'wait' && !x.sent && !posting.has(x.id) && !scanWaits(x)).forEach(x => { delete x.hold; posting.add(x.id); post(x).finally(() => posting.delete(x.id)); });
+    }
   }
   // 2026-12-22c: Antwort des PCs ging verloren (App war zu, Verbindung weg) -> bei „PC online“ nachfragen.
   // Der PC erkennt die Kennung wieder: schon Eingetragenes wird nur bestätigt, nicht doppelt ausgeführt.
@@ -1634,10 +1669,10 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       await keyReady();
       for (const t of todo) {   // in der Reihenfolge, in der sie gemacht wurden
         const x = t.o || t.it; x.tr2 = (x.tr2 || 0) + 1;
-        if (t.o) { if (outbox.includes(t.o)) await sendOut(t.o); }
-        else {
+        if (t.o) { if (outbox.includes(t.o)) await sendOut(t.o, true); }
+        else if (log.includes(x) && x.s === 'wait') {
           x.ls = Date.now();
-          try { const r = await sendRaw(await enc(Object.assign({ t: 'scan', id: x.id, code: x.code, tr: x.tr, st: x.st, ts: x.at }, devInfo()))); if (r.ok) x.sent = true; } catch (e) {}
+          try { const r = await sendRaw(await enc(Object.assign({ t: 'scan', id: x.id, code: x.code, tr: x.tr, st: x.st, ts: x.at }, devInfo()))); if (r.ok) { x.sent = true; const k = await inName(r); if (k) { if (log.includes(x)) x.ks = (x.ks || []).concat(k).slice(-5); else scanDrop(x, k); } } } catch (e) {}
           saveLog();
         }
       }
@@ -1751,7 +1786,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
     if (oc) { const o = outbox.find(x => x.id === oc.dataset.oc); if (o) outCancelSheet(o); return; }
     if (re) { const it = log.find(x => x.id === re.dataset.re); if (it) { it.s = 'wait'; renderPend(); post(it); } }
-    if (rm) { log = log.filter(x => x.id !== rm.dataset.rm); saveLog(); renderPend(); }
+    if (rm) scanRemove(rm.dataset.rm);
   });
   // Kurz tippen = Traverse öffnen, lange drücken (0,5 s) = Inhalt kurz ansehen
   let lpT = 0, lpFired = false, lpStart = null, lpEl = null;
@@ -3783,9 +3818,10 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       return { raw: r.data, fmt: 'qr_code', box: { x: x0, y: y0, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 }, w, h, all: [r.data] };
     };
   }
-  let camMode = 'scan';
+  let camMode = 'scan', camNr = 0;   // 2026-12-31 b: Scanner geschlossen, während die Kamera noch startete – sie lief dann unsichtbar weiter und trug Codes ein
   async function startCam(mode) {
     if (stream) return;
+    const nr = ++camNr;
     camMode = mode === 'find' ? 'find' : 'scan';
     $('cam').classList.toggle('find', camMode === 'find'); $('cam').classList.remove('zet'); $('shotBtn').disabled = false; liveCode = null;
     if (mode === 'zettel') zetMode(true);
@@ -3799,20 +3835,28 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camErr('Kamera nicht verfügbar – „Von Hand“ eingeben.'); return; }
     try {
       detector = detector || await getDetector();
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      if (nr !== camNr) return;
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      if (nr !== camNr) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s;
       try { const tk = stream.getVideoTracks()[0], cp = tk.getCapabilities ? tk.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('continuous')) await tk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
     } catch (e) {
+      if (nr !== camNr) return;
       stream = null;
       camErr(e && e.name === 'NotAllowedError' ? 'Kamera-Zugriff verweigert (Chrome: Schloss-Symbol → Berechtigungen → Kamera). „Von Hand“ geht trotzdem.' : 'Kamera konnte nicht gestartet werden – „Von Hand“ eingeben.');
       return;
     }
+    if (nr !== camNr) return;
     vid.srcObject = stream; await vid.play().catch(() => {});
+    if (nr !== camNr) return;
     const trk = stream.getVideoTracks()[0], caps = trk.getCapabilities ? trk.getCapabilities() : {};
     $('torchBtn').classList.toggle('hidden', !caps.torch);
-    try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    try { const wl = await navigator.wakeLock.request('screen'); if (nr !== camNr) { wl.release(); return; } wake = wl; } catch (e) {}
+    if (nr !== camNr) return;
     loop();
   }
   function stopCam() {
+    camNr++;
     cancelAnimationFrame(raf); raf = 0;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     vid.srcObject = null; $('cam').classList.remove('show'); $('scanBtn').hidden = false; torch = false; $('torchBtn').classList.remove('on'); $('torchBtn').querySelector('span').textContent = 'Licht';
@@ -4000,7 +4044,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-31 a';
+  const APP_VER = 'Version 2026-12-31 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
