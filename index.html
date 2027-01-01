@@ -625,6 +625,10 @@ html.dark .setback{color:#93c5fd}
 html.fs1{--z:1.12}html.fs2{--z:1.25}
 html.fs1 #vTr>section,html.fs2 #vTr>section,html.fs1 #sheet .box,html.fs2 #sheet .box,html.fs1 #last,html.fs2 #last,html.fs1 #pendSec,html.fs2 #pendSec{zoom:var(--z)}
 html.fs1 #sheet .box,html.fs2 #sheet .box{max-height:calc(92vh / var(--z))}
+/* 2027-01-01 d: Bildschirmtastatur offen -> Fenster sitzt darüber, Knöpfe bleiben sichtbar (kbFix) */
+#sheet.kb{box-sizing:border-box;padding-top:var(--kt);padding-bottom:var(--kb)}
+html #sheet.kb .box{max-height:calc(var(--kh) / var(--z,1));min-height:0;padding-bottom:16px}
+@media (max-height:640px){html #sheet.kb .box{padding:12px 16px}#sheet.kb .gw .lbl{margin:4px 0 5px}#sheet.kb p{margin-bottom:4px}#sheet.kb .edfoot{margin-top:10px}#sheet.kb .gw+.edfoot button{height:48px}}
 html.fs1 .card .acts button svg,html.fs2 .card .acts button svg{display:none}   /* nur Text, damit er in die Knöpfe passt */
 html.fs2 .card .acts button{font-size:13px}
 /* ---- größere Darstellung, weniger leerer Rand ---- */
@@ -860,14 +864,12 @@ html.dark .oc-p{background:#17243a;border-color:#2f4a78;color:#c7d7f5}.oc-b{alig
 .os-a button svg{flex:none}.os-a button:active{filter:brightness(.94)}
 .os-a .red{background:#fdecee;border-color:#efb3b9;color:#b4232f}
 html.dark .os-a button{background:#17243a;border-color:#2f4a78;color:#c7d7f5}html.dark .os-a .red{background:#2a1518;border-color:#6b2a30;color:#f3a1a8}
-/* schmale Handys / große Schrift: 3 Spalten, „Löschen“ über die ganze Breite */
-@media (max-width:355px){.os-a{grid-template-columns:repeat(3,minmax(0,1fr))}.os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
-@media (max-width:402px){html.fs1 .os-a{grid-template-columns:repeat(3,minmax(0,1fr))}html.fs1 .os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
-@media (max-width:449px){html.fs2 .os-a{grid-template-columns:repeat(3,minmax(0,1fr))}html.fs2 .os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
+/* 2027-01-01 d: immer 4 Spalten, Löschen in der Reihe mit Farbe und Kopieren; auf schmalen Geräten oder mit großer Schrift wird nur die Beschriftung angepasst */
+.os-a button{font-size:min(14px,calc((100vw / var(--z,1) - 74px) / 20.6))}
 /* Gewicht / Stückzahl (2027-01-01 c) */
 .oc-i>.oc-w{display:block;margin-left:auto;font-size:18px;font-weight:700;line-height:1.25;color:var(--ink);text-align:right;white-space:nowrap}
 .gw.zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px}.gw-f{display:block;min-width:0}.gw-f .lbl{display:block}
-.gw-i{display:flex;align-items:center;gap:7px}#sheet .gw-i input{flex:1;min-width:0;width:0;text-align:right;font-weight:700;font-size:22px}.gw-i b{font-size:17px}
+.gw-i{display:flex;align-items:center;gap:7px}#sheet .gw-i input{flex:1;min-width:0;width:0;text-align:right;font-weight:700;font-size:22px}.gw-i b{font-size:17px}.gw-i input{-webkit-appearance:none;appearance:none}.gw-i input::-webkit-search-cancel-button,.gw-i input::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .sd-gw{align-items:center}.sd-gw b{font-size:18px;text-align:right}.sd-gb{display:flex;align-items:center;justify-content:center;gap:9px}
 .fres2.arch.tap{cursor:pointer;opacity:1}.fres2.arch.tap>svg{flex:none;align-self:center;margin:0 10px 0 auto;color:var(--mut)}
 html.ro .os-c,html.ro .os .oc-f{cursor:default}
@@ -1977,7 +1979,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   let gewBack = null, sdBack = null;   // wohin „Abbrechen“ / „Gespeichert“ / „‹ Zurück“ führt, wenn es nicht das Auftrags-Fenster bzw. die Statistik ist
   function gewSheet(it, tr, back) {
     const two = gwStk(it), raw = v => gwN(v) ? String(gwN(v)).replace('.', ',') : '';
-    const fld = (id, l, u, v, m) => `<label class="gw-f"><span class="lbl">${l}</span><span class="gw-i"><input id="${id}" inputmode="${m}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${raw(v)}"><b>${u}</b></span></label>`;
+    // type=search: bei Suchfeldern blendet Chrome die Leiste mit Passwort/Karte/Adresse über der Tastatur nicht ein (2027-01-01 d)
+    const fld = (id, l, u, v, m) => `<label class="gw-f"><span class="lbl">${l}</span><span class="gw-i"><input id="${id}" type="search" inputmode="${m}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${raw(v)}"><b>${u}</b></span></label>`;
     sheet(`<h3>Gewicht – ${esc(it.code)}</h3><p>${two ? 'Ein Feld genügt' : 'Traverse ' + esc(tr)}</p><div id="etHint" role="alert" hidden></div>
       <div class="gw${two ? ' zwei' : ''}">${fld('gwK', 'Gewicht', 'kg', it.kg, 'decimal')}${two ? fld('gwS', 'Stückzahl', 'Stück', it.stk, 'numeric') : ''}</div>
       <div class="two edfoot"><button type="button" class="big plain" id="shCancel">Abbrechen</button><button type="button" class="big blue" id="gwSave">Speichern</button></div>`);
@@ -4209,7 +4212,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2027-01-01 c';
+  const APP_VER = 'Version 2027-01-01 d';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -4690,6 +4693,15 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const h = Math.round(Math.min(window.innerHeight || 0, vv && vv.height ? vv.height + (vv.offsetTop || 0) : Infinity, document.documentElement.clientHeight || Infinity));
       if (h > 200) r.setProperty('--ah', h + 'px');
     };
+    // 2027-01-01 d: Android/iOS legen die Tastatur über die Seite, ohne sie zu verkleinern – das Fenster von unten (Gewicht, Notiz …) deshalb auf den sichtbaren Rest heben
+    const kbFix = () => {
+      const s = $('sheet'), vv = window.visualViewport; if (!vv) return;
+      const H = s.hidden ? 0 : s.clientHeight, t = Math.max(0, Math.round(vv.offsetTop || 0)), h = Math.round(vv.height), on = H > 0 && (vv.scale || 1) < 1.05 && H - h > 120 && h > 150, was = s.classList.contains('kb');
+      if (on) { s.style.setProperty('--kt', t + 'px'); s.style.setProperty('--kb', Math.max(0, H - h - t) + 'px'); s.style.setProperty('--kh', h - 8 + 'px'); }
+      s.classList.toggle('kb', on);
+      if (on && !was) { const a = document.activeElement; if (a && s.contains(a)) a.scrollIntoView({ block: 'center' }); }
+    };
+    if (window.visualViewport) { ['resize', 'scroll'].forEach(ev => visualViewport.addEventListener(ev, kbFix)); new MutationObserver(kbFix).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] }); }
     fixHh(); ['resize', 'orientationchange', 'pageshow', 'visibilitychange', 'load'].forEach(ev => addEventListener(ev, fixHh));
     if (window.visualViewport) visualViewport.addEventListener('resize', fixHh);
     [150, 500, 1200, 2500].forEach(t => setTimeout(fixHh, t));   // nach dem Start nochmal (Adressleiste / Statusleiste stellen sich erst spät ein)
