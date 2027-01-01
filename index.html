@@ -2014,7 +2014,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (etkMissing(x)) b.push(`<span>${zettel(x)} fehlt</span>`);
     return b.length ? `<div class="oc-b">${b.join('')}</div>` : '';
   };
-  let osId = null, osHtml = '', osFrom = null, osLast = null, osCode = '';   // osId: Auftrag im offenen Fenster, osFrom: Unterfenster (Notiz, Farbe …) kam von dort
+  let osId = null, osHtml = '', osFrom = null, osLast = null, osCode = '', osMiss = null;   // osId: Auftrag im offenen Fenster, osFrom: Unterfenster (Notiz, Farbe …) kam von dort
   const osOpen = () => osId != null && !$('sheet').hidden && !!$('sheetBox').querySelector('.os');
   function ordHtml(x) {
     const ro = devSt === 'ro', k = x.etk || {}, pen = ro ? '' : oIc(OI.pen, 17).replace('<svg', '<svg class="pen"');
@@ -2039,8 +2039,12 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   function ordRefresh() {
     if (!osOpen() || !view.list) return;
     const it = view.list.find(x => String(x.id) === osId) || (osId.startsWith('q-') ? view.list.find(x => x.code === osCode) : null);
-    if (!it) { closeSheet(); toast(`${osCode} hängt nicht mehr hier.`); return; }
-    osId = String(it.id); osCode = String(it.code); const h = ordHtml(it);
+    if (!it) {   // 2027-01-02 a: kann auch ein verspäteter älterer Stand sein (schlechtes Netz) – erst beim PC nachfragen, dann schließen
+      if (osMiss === osId) return; const id = osMiss = osId, tr = view.tr, da = () => osMiss === id && osOpen() && osId === id && view.tr === tr;
+      setTimeout(async () => { if (da()) await loadTr(tr, true); if (da()) { closeSheet(); toast(`${osCode} hängt nicht mehr hier.`); } if (osMiss === id) osMiss = null; }, 600);
+      return;
+    }
+    osMiss = null; osId = String(it.id); osCode = String(it.code); const h = ordHtml(it);
     if (h !== osHtml) { cpCancel(); osHtml = h; $('sheetBox').innerHTML = h; ordThumbs(it, true); }
   }
   // Kleine Fotos in ihrer eigenen Form (nichts abgeschnitten): alle gleich hoch, höchstens 152 px, zusammen höchstens die ganze Breite
@@ -4212,7 +4216,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2027-01-01 d';
+  const APP_VER = 'Version 2027-01-02 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
