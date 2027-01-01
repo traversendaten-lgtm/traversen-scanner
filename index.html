@@ -1269,6 +1269,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   }
   // Am PC wurde etwas geändert -> Übersicht und offene Traverse gleich aktualisieren
   let chgSeq = 0;
+  const newAt = {}; let ovNew = 0;   // 2026-12-31 f: wann kam zuletzt etwas Neues? Eine langsame Antwort mit dem Stand von vorher darf es nicht überschreiben
   const devStOf = a => { const me = DEV.id; return a.bl.includes(me) ? 'gesperrt' : (a.pd || []).includes(me) ? 'freigabe' : (a.ro || []).includes(me) ? 'ro' : 'ok'; };
   function devHint(a) { if (devStOf(a) !== devSt) hello(); }
   function gotChg(a, old) {
@@ -1277,20 +1278,23 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       if (nst !== devSt) { if (nst === 'ok') hello(); else setDev(nst); }
     }
     if (devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu') return;   // gesperrt: keine Daten übernehmen
-    if (!a.seq || a.seq <= chgSeq) return;
+    if (!a.seq || a.seq === chgSeq || (a.seq < chgSeq && (old || chgSeq - a.seq > 60000))) return;   // 2026-12-31 f: gerade eingetroffen und nur wenige Sekunden „älter“ = anderer PC / Uhr neu gemessen, trotzdem der neueste Stand
     const had = chgSeq; chgSeq = a.seq;
     const trs = Array.isArray(a.tr) ? a.tr : [];
-    if (a.l && typeof a.l === 'object') { Object.keys(a.l).forEach(k => { if (Array.isArray(a.l[k]) && (!lists[+k] || lists[+k].at < a.seq)) lists[+k] = { at: a.seq, list: a.l[k] }; }); saveLists(); }
+    trs.forEach(t => { newAt[+t] = Date.now(); });
+    if (a.l && typeof a.l === 'object') { Object.keys(a.l).forEach(k => { if (Array.isArray(a.l[k]) && (!lists[+k] || lists[+k].at < a.seq)) lists[+k] = { at: a.seq, list: overlayAll(+k, a.l[k]) }; }); saveLists(); }   // 2026-12-31 f: eigene, noch nicht übertragene Änderungen bleiben sichtbar (nach einem Neustart der App waren sie sonst weg)
     if (old) {   // älterer Stand beim (Wieder-)Verbinden: nur neu laden, wenn wir vorher schon verbunden waren
-      if (!had) return;
-      if (view.tr) loadTr(view.tr, true); else if (!$('vHome').hidden) loadHome(true);
+      if (!had) { healLists(); return; }
+      if (Array.isArray(a.ov)) { ovNew = Date.now(); ov = { at: ovNew, data: a.ov }; ls.set(LS_OV, ov); }   // schon in der Meldung enthalten – nicht nur auf die Anfrage unten verlassen
+      if (view.tr) loadTr(view.tr, true); loadHome(true);   // Übersicht immer: daran sieht man, ob noch mehr verpasst wurde
       return;
     }
-    if (Array.isArray(a.ov)) { ov = { at: Date.now(), data: a.ov }; ls.set(LS_OV, ov); lastLoad = Date.now(); $('hMsg').innerHTML = ''; }
+    if (Array.isArray(a.ov)) { ovNew = Date.now(); ov = { at: ovNew, data: a.ov }; ls.set(LS_OV, ov); lastLoad = Date.now(); $('hMsg').innerHTML = ''; }
     const l = a.l || {};
     trs.forEach(tr => { if (Array.isArray(l[tr])) applyList(tr, l[tr]); });
     if (view.tr && trs.includes(view.tr) && !Array.isArray(l[view.tr])) loadTr(view.tr, true);
     if (!$('vHome').hidden) renderHome();
+    healLists();   // war eine Meldung davor verloren gegangen?
   }
   function listenChg() {
     try { if (esChg) esChg.close(); } catch (e) {}
@@ -1501,17 +1505,6 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     renderPend();
   }
-  function scanRemoveSheet(it) {   // 2026-12-31 f: ein Scan, den der PC noch nicht hat, geht nicht mehr mit einem Tippen verloren
-    const maybe = it.s === 'wait' && it.sent && !offlineNow();
-    sheet(`<h3>Scan entfernen?</h3><p><b>${esc(it.code)}</b><br>Traverse ${esc(it.tr)} · Station ${esc(it.st)}</p><p>${maybe ? 'Der PC ist online. Falls er den Scan schon übernommen hat, bleibt er dort eingetragen – hier verschwindet nur der Eintrag.' : 'Der PC hat diesen Scan noch nicht bekommen. Er wird dann nicht eingetragen.'}</p>
-      <button type="button" class="big red" id="srYes">Entfernen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    $('srYes').addEventListener('click', () => {
-      closeSheet(); const x = log.find(y => y.id === it.id);
-      if (!x || x.s === 'ok') { toast(it.code + ' wurde inzwischen am PC eingetragen.'); return; }
-      scanRemove(it.id); toast('Scan entfernt'); buzz(60);
-    });
-    $('shCancel').addEventListener('click', closeSheet);
-  }
   const posting = new Set();
   function retryScans(now) {
     if (!cfg || !navigator.onLine || devSt === 'gesperrt' || devSt === 'neu') return;
@@ -1542,7 +1535,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       // (Knopf „Laufzettel/Etikett fotografieren“ nach dem Scan entfernt – nicht gebraucht; Foto weiter über den Knopf an der Karte)
       if (Date.now() - it.at < 120000) buzz(a.ok ? 60 : [120, 80, 120]);
       if (!applyList(it.tr, a.l) && a.ok) loadTr(it.tr, true);
-    } else { applyList(it.tr, a.l); if (!$('vHome').hidden) renderHome(); }
+    } else { if (!applyList(it.tr, a.l) && a.ok) loadTr(it.tr, true); if (!$('vHome').hidden) renderHome(); }
   }
   // Nach dem Scan: gleich Laufzettel / Etikett fotografieren (ohne die Karte zu suchen)
   function lastEtkBtn(code, tr) {
@@ -1567,20 +1560,36 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const LS_LISTS = 'tds_lists_v1';
   let lists = ls.get(LS_LOCK, '') ? {} : ls.get(LS_LISTS, {});
   let listsT = 0;
-  const saveLists = () => { clearTimeout(listsT); listsT = setTimeout(() => ls.set(LS_LISTS, lists), 300); };
+  const saveLists = () => { clearTimeout(listsT); listsT = setTimeout(() => { listsT = 0; ls.set(LS_LISTS, lists); }, 300); };
+  window.addEventListener('pagehide', () => { if (listsT) { clearTimeout(listsT); listsT = 0; ls.set(LS_LISTS, lists); } });   // 2026-12-31 f: App sofort nach einer Änderung geschlossen: Stand trotzdem merken
   const hm2 = ts => new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   let allAt = 0;
-  async function syncAll() {   // alle Traversen auf einmal holen (höchstens alle 30 Minuten – Änderungen kommen sonst einzeln über den Änderungs-Kanal)
+  // 2026-12-31 f: Übersicht und gespeicherte Listen passen nicht zusammen (Meldung vom PC verpasst, z. B. Handy war gesperrt) -> alles neu holen, sonst zeigt das Handy bei „PC offline“ einen alten Stand
+  function listsOld() {
+    if (!ov || !Array.isArray(ov.data)) return false;
+    return ov.data.some(x => { const l = (lists[x.tr] && lists[x.tr].list) || []; if (l.length !== (x.n || 0)) return true; return !!l.length && !!x.d && Math.max(...l.map(e => new Date(e.d).getTime() || 0)) !== new Date(x.d).getTime(); });
+  }
+  let healT = 0, healGap = 5000, healAt = 0;
+  function healLists() {   // erst kurz warten (oft kommt die einzelne Änderung gerade noch an); hilft es nicht, immer seltener versuchen
+    if (healT || !listsOld()) return;
+    healT = setTimeout(async () => {
+      healT = 0; if (!listsOld()) return;
+      if (offlineNow() || document.hidden || outbox.length || log.some(x => x.s === 'wait')) { healLists(); return; }   // eigene Änderungen sind noch unterwegs: danach
+      healAt = Date.now(); healGap = Math.min(healGap * 4, 30 * 60000);
+      await syncAll(true); if (!listsOld()) healGap = Math.max(20000, healGap / 4); else healLists();
+    }, Math.max(4000, healAt + healGap - Date.now()));
+  }
+  async function syncAll(again) {   // alle Traversen auf einmal holen (höchstens alle 30 Minuten – Änderungen kommen sonst einzeln über den Änderungs-Kanal)
     if (!allAt) allAt = +(localStorage.getItem('tds_allAt') || 0);
-    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu' || Date.now() - allAt < 30 * 60000) return;
+    if (!cfg || !isFb() || devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu' || (again !== true && Date.now() - allAt < 30 * 60000)) return;
     allAt = Date.now(); try { localStorage.setItem('tds_allAt', String(allAt)); } catch (e) {}
     try {
-      const r = await call('all', {}, 30000); if (!r || !r.ref) return;
+      const t0 = Date.now(), r = await call('all', {}, 30000); if (!r || !r.ref) return;
       const d = await dec((await fetchImg(r.ref)).m); if (!d || !d.l || devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu') return;
       const now = Date.now();
-      Object.keys(d.l).forEach(k => { if (Array.isArray(d.l[k])) lists[+k] = { at: now, list: d.l[k] }; });
+      Object.keys(d.l).forEach(k => { if (Array.isArray(d.l[k]) && !(newAt[+k] >= t0)) lists[+k] = { at: now, list: overlayAll(+k, d.l[k]) }; });
       saveLists();
-      if (Array.isArray(d.ov)) { ov = { at: now, data: d.ov }; ls.set(LS_OV, ov); if (!$('vHome').hidden) renderHome(); }
+      if (Array.isArray(d.ov) && ovNew < t0) { ov = { at: now, data: d.ov }; ls.set(LS_OV, ov); if (!$('vHome').hidden) renderHome(); }
     } catch (e) { allAt = 1; try { localStorage.removeItem('tds_allAt'); } catch (_) {} }
   }
   /* ---------- Offline-Änderungen: PC aus -> am Handy auf dem letzten Stand weiterarbeiten, der PC trägt alles nach ---------- */
@@ -1777,14 +1786,16 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('g1').innerHTML = Array.from({ length: 16 }, (_, i) => tile(i + 1)).join('');
     $('g2').innerHTML = Array.from({ length: 12 }, (_, i) => tile(i + 17)).join('');
   }
+  let homeN = 0;
   async function loadHome(quiet) {
     if (!quiet) $('hMsg').innerHTML = ov ? '' : '<div class="msg">Lade vom PC …</div>';
     try {
-      const r = await call('overview', {});
+      const t0 = Date.now(), r = await call('overview', {});
       lastLoad = Date.now();
-      ov = { at: Date.now(), data: r.data }; ls.set(LS_OV, ov);
-      $('hMsg').innerHTML = ''; renderHome();
+      if (ovNew < t0) ov = { at: Date.now(), data: r.data }; ls.set(LS_OV, ov);
+      $('hMsg').innerHTML = ''; renderHome(); homeN = 0; healLists();
     } catch (e) {
+      if (cfg && pcState() === 'on' && navigator.onLine && devSt === 'ok' && homeN < 4) { homeN++; setTimeout(() => { if (homeN && !document.hidden) loadHome(true); }, 5000 * homeN); }   // 2026-12-31 f: PC ist da, nur das Netz war kurz schlecht: nochmal
       if (!quiet || /^limit_/.test(e && e.message)) $('hMsg').innerHTML = `<section class="msg err">${esc(errText(e))}${/^(limit_|gesperrt|freigabe)/.test(e && e.message) ? '' : '<br><small>Scannen geht trotzdem – die Aufträge werden eingetragen, sobald der PC online ist.</small>'}</section>`;
     }
   }
@@ -1797,7 +1808,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
     if (oc) { const o = outbox.find(x => x.id === oc.dataset.oc); if (o) outCancelSheet(o); return; }
     if (re) { const it = log.find(x => x.id === re.dataset.re); if (it) { it.s = 'wait'; renderPend(); post(it); } }
-    if (rm) { const it = log.find(x => x.id === rm.dataset.rm); if (it && !it.fromPc) scanRemoveSheet(it); else scanRemove(rm.dataset.rm); }
+    if (rm) scanRemove(rm.dataset.rm);
   });
   // Kurz tippen = Traverse öffnen, lange drücken (0,5 s) = Inhalt kurz ansehen
   let lpT = 0, lpFired = false, lpStart = null, lpEl = null;
@@ -1870,7 +1881,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!Array.isArray(list)) return false;
     if (!keep && devSt !== 'gesperrt' && devSt !== 'freigabe') {
       list = overlayAll(tr, list);   // noch nicht übertragene Offline-Scans und -Änderungen darüberlegen
-      lists[tr] = { at: Date.now(), list }; saveLists();
+      newAt[tr] = Date.now(); lists[tr] = { at: newAt[tr], list }; saveLists();
     }
     if (!keep && view.tr === tr) { clearTimeout(staleT); staleT = null; const el = $('dStale'); if (el) el.hidden = true; }
     // Kachel der Übersicht gleich mit aktualisieren (ohne eigene Anfrage)
@@ -2064,11 +2075,6 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   window.addEventListener('popstate', () => {
     if (skipPop > 0) { skipPop--; if (!skipPop) { backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } return; }
     if (an) { if (an.ed.textOpen()) { an.ed.closeText(); history.pushState({ an: 1 }, '', location.hash || '#an'); return; } anClose(false, true); return; }   // Bild-Markieren: erst Textfeld, dann Editor schließen
-    if (guardDirty()) {   // Geschriebenes noch nicht gespeichert: Fenster offen lassen und fragen (nochmal „zurück“ = weiter schreiben)
-      history.pushState({ sheet: 1, tr: view.tr }, '', location.hash || '#s');
-      if (guard.ask) guard.ask(); else guardAsk(() => { const c = $('shCancel'); if (c) c.click(); });
-      return;
-    }
     if (!$('viewer').hidden) {   // Vollbild-Foto zuerst schließen – die Foto-Übersicht darunter bleibt offen
       if (!$('sheet').hidden && $('sheet').style.zIndex) {   // Bildtext/Löschen über dem Foto
         if (gal && gal.from === 'list') { sheetPushed = false; $('sheet').style.zIndex = ''; closeSheet(); return; }   // nur dieses Fenster schließen, Foto bleibt
@@ -2170,7 +2176,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (pid == null) { galSheet(it); return; }   // ältere PC-Version: über die Fotos ändern
     sheet(`<h3>Bildtext – ${esc(it.code)}</h3><p>Traverse ${tr}${it.cap.length > 1 ? ' · Foto mit Text ' + (k + 1) + ' von ' + it.cap.length : ''}</p><textarea id="shCap" maxlength="1000" placeholder="Text zum Foto …"></textarea>
       <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    const ta = $('shCap'); ta.value = it.cap[k] || ''; guardSet('shSave', 'Bildtext', it.code + ' · Traverse ' + tr); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('shCap'); ta.value = it.cap[k] || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     $('shSave').addEventListener('click', e => run('setCaption', { tr, pid, text: ta.value.trim(), code: it.code }, ta.value.trim() ? 'Bildtext gespeichert' : 'Bildtext gelöscht', e.currentTarget));
     $('shCancel').addEventListener('click', closeSheet);
   }
@@ -2180,7 +2186,10 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   $('scanBtn').addEventListener('click', () => {
     const tr = view.tr; if (!tr) return;
     const known = view.list && view.list.length && view.st && allowed(view.st, tr);
-    if (known) { scanSt = view.st; startCam(); }
+    if (known) { scanSt = view.st; startCam(); return; }
+    // 2026-12-31 f: gerade gescannt, der PC hat noch nicht geantwortet: gleiche Station, nicht nochmal fragen (kam seitdem ein neuer Stand der Traverse: lieber fragen)
+    const w = !(view.list && view.list.length) && log.filter(x => x.tr === tr && x.s === 'wait' && !(newAt[tr] > x.at) && allowed(x.st, tr) && !outbox.some(o => o.tr === tr && o.at > x.at && /^(clear|purgeTraverse|del|purge)$/.test(o.op))).sort((x, y) => y.at - x.at)[0];
+    if (w) { scanSt = w.st; startCam(); }
     else stationSheet(tr, view.list && view.list.length === 0 ? 'Traverse ist leer – an welcher Hub & Senkstation wird aufgehängt?' : 'An welcher Hub & Senkstation?', st => { scanSt = st; startCam(); });
   });
 
@@ -2193,34 +2202,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
-  function closeSheet() { guard = null; $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
-  /* 2026-12-31 f: Geschriebenes geht nicht mehr ohne Rückfrage verloren (daneben getippt, Zurück-Taste, „Abbrechen“).
-     Das Fenster selbst bleibt dabei unverändert im Hintergrund, „Weiter schreiben“ zeigt es wieder. */
-  let guard = null;   // { box, save, title, sub, sig, ask }
-  const guardSig = box => [...box.querySelectorAll('input:not([type=file]),textarea,[data-edst].on')].map(x => x.type === 'checkbox' ? (x.checked ? '1' : '0') : x.dataset.edst || x.value.trim()).join('\u0001');
-  function guardSet(save, title, sub) { const box = $('sheetBox'); guard = { box, save, title, sub, sig: guardSig(box), ask: null }; }
-  const guardDirty = () => !!guard && guard.box === $('sheetBox') && !$('sheet').hidden && !guard.box.classList.contains('working') && guardSig(guard.box) !== guard.sig;
-  function guardAsk(leave) {
-    const g = guard, box = g.box; if (g.ask) return;
-    const wrap = document.createElement('div'), ask = document.createElement('div'), ta = box.querySelector('textarea'), top = box.scrollTop, foc = box.contains(document.activeElement) ? document.activeElement : null;
-    if (foc) foc.blur();
-    wrap.hidden = true; wrap.append(...box.childNodes);
-    ask.className = 'gask'; ask.innerHTML = `<h3>${esc(g.title)} noch nicht gespeichert</h3><p>${esc(g.sub)}</p>${ta && ta.value.trim() ? `<div class="warn">${esc(ta.value.trim().slice(0, 200))}${ta.value.trim().length > 200 ? ' …' : ''}</div>` : ''}
-      <button type="button" class="big blue" data-g="save">Speichern</button><button type="button" class="big plain" data-g="back">Weiter ${ta ? 'schreiben' : 'bearbeiten'}</button><button type="button" class="big outline" data-g="drop">Verwerfen</button>`;
-    box.append(wrap, ask); box.scrollTop = 0;
-    g.ask = () => { ask.remove(); wrap.replaceWith(...wrap.childNodes); g.ask = null; box.scrollTop = top; };
-    ask.addEventListener('click', e => {
-      const b = e.target.closest('[data-g]'); if (!b) return; e.stopPropagation(); g.ask();
-      if (b.dataset.g === 'back') { if (foc && foc.isConnected) foc.focus(); return; }
-      if (b.dataset.g === 'save') { const x = $(g.save); if (x) x.click(); return; }
-      guard = null; leave();
-    });
-  }
-  $('sheet').addEventListener('click', e => {
-    const out = e.target.id === 'sheet', no = e.target.closest('#shCancel');
-    if (!out && !no) return;
-    if (guardDirty()) { e.stopImmediatePropagation(); if (guard.ask) return; guardAsk(out ? closeSheet : () => { const c = $('shCancel'); if (c) c.click(); }); return; }
-  }, true);
+  function closeSheet() { $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
   function stationSheet(tr, text, done) {
     const sts = stationsFor(tr);
@@ -2253,7 +2235,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (op === 'edit' && a.e && typeof a.id === 'string' && a.id.startsWith('q-')) {   // dito: gelesene Zettel-Daten hängen noch am Scan
       const it = log.find(x => 'q-' + x.id === a.id && x.etk); if (it) { it.etk = a.e; saveLog(); a = Object.assign({}, a); delete a.e; if (!a.code && !a.st) { closeBack(); refreshLocal(a.tr); toast('✓ ' + okText); return; } }
     }
-    if (OFF_OPS[op] && offlineNow()) { if (BACK_OPS.test(op)) closeBack(); else closeSheet(); queueOffline(op, a, okText + (a.code || a.old ? ' – ' + (a.code || a.old) : '')); return; }
+    // 2026-12-31 f: auch wenn der PC gerade wieder da ist, der Auftrag selbst aber noch unterwegs („q-“) – sonst kam „gibt es am PC nicht mehr“
+    if (OFF_OPS[op] && (offlineNow() || (typeof a.id === 'string' && a.id.startsWith('q-')))) { if (BACK_OPS.test(op)) closeBack(); else closeSheet(); queueOffline(op, a, okText + (a.code || a.old ? ' – ' + (a.code || a.old) : '')); return; }
     const box = $('sheetBox');
     box.querySelectorAll('button').forEach(x => x.disabled = true);
     busyBtn(btn);
@@ -2348,32 +2331,32 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   function delSheet(it) {
     const tr = view.tr;
     const box = sheet(`<h3>${esc(it.code)} löschen</h3><p>Traverse ${tr}${it.st ? ' · Station ' + esc(it.st) : ''}</p>${abButtons(tr)}
-      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – löschen</button>
+      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – endgültig löschen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
       if (b.id === 'abPrev') return abToggle(b);
       if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => delSheet(it), pv => run('del', { tr, id: it.id, st, code: it.code, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `${it.code} gelöscht (abgehängt${st === 'unbekannt' ? '' : ' an Station ' + st}${pv ? ', ' + pv.txt.replace(/^\S+\s/, '') : ''})`, pv ? null : b)); }
-      if (b.id === 'shPurge') return confirmPurge(`${it.code} als Fehleingabe löschen?`, 'Der Auftrag mit Notiz und Bildern wird gelöscht und nicht archiviert.', () => run('purge', { tr, id: it.id, code: it.code }, `${it.code} als Fehleingabe gelöscht`));
+      if (b.id === 'shPurge') return confirmPurge(`Auftrag ${it.code}, Notiz und Bilder werden endgültig gelöscht und nicht archiviert.`, () => run('purge', { tr, id: it.id, code: it.code }, `${it.code} endgültig gelöscht`));
     });
   }
   function clearSheet(tr) {
     const n = (view.list || []).length;
     const box = sheet(`<h3>Traverse ${tr} leeren</h3><p>Alle ${n} ${n > 1 ? 'Aufträge' : 'Auftrag'} dieser Traverse werden gelöscht.</p>${abButtons(tr)}
-      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – ganze Traverse löschen</button>
+      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – ganze Traverse endgültig löschen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
       if (b.id === 'abPrev') return abToggle(b);
       if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => clearSheet(tr), pv => run('clear', { tr, st, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `Traverse ${tr} geleert${pv ? ' (' + pv.txt.replace(/^\S+\s/, '') + ')' : ''}`, pv ? null : b)); }
-      if (b.id === 'shPurge') return confirmPurge(`Traverse ${tr} als Fehleingabe löschen?`, n > 1 ? `Alle ${n} Aufträge mit Notizen und Bildern werden gelöscht und nicht archiviert.` : 'Der Auftrag mit Notiz und Bildern wird gelöscht und nicht archiviert.', () => run('purgeTraverse', { tr }, `Traverse ${tr} als Fehleingabe gelöscht`));
+      if (b.id === 'shPurge') return confirmPurge(`Alle Aufträge auf Traverse ${tr} werden mit Notizen und Bildern endgültig gelöscht und nicht archiviert. (Zum Wiederherstellen: Einstellungen.)`, () => run('purgeTraverse', { tr }, `Traverse ${tr} endgültig gelöscht`));
     });
   }
-  function confirmPurge(title, text, go) {
-    sheet(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="warn">Wiederherstellen: Einstellungen → „Gelöschtes wiederherstellen“.</div>
-      <button type="button" class="big red" id="cfYes">Ja, löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
+  function confirmPurge(text, go) {
+    sheet(`<h3>Endgültig löschen?</h3><div class="warn">${esc(text)}</div>
+      <button type="button" class="big red" id="cfYes">Ja, endgültig löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
     $('cfYes').addEventListener('click', go); $('cfNo').addEventListener('click', closeSheet);
   }
   // Auftrag zusätzlich auf eine andere Traverse legen (Farbe und Laufzettel/Etikett kommen automatisch mit)
@@ -2393,9 +2376,15 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       const b = ev.target.closest('[data-to]'); if (!b || b.disabled) return;
       const to = +b.dataset.to, x = by[to] || {}, note = hasNote && !!($('cpNote') && $('cpNote').checked), ph = !!(it.ph && $('cpPh') && $('cpPh').checked);
       const go = async st => {
-        if (offlineNow()) { closeSheet(); queueOffline('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, `${it.code} auf Traverse ${to} kopiert`); openTr(to, null, it.code); return; }
-        const bx = $('sheetBox'); bx.querySelectorAll('button').forEach(z => z.disabled = true);
-        try { const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000); const op = bx.isConnected && !$('sheet').hidden; if (op) closeSheet(); toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60); if (r && r.data) applyList(tr, r.data); loadHome(true); if (op) openTr(to, null, it.code); }   // gleich zur Ziel-Traverse, kopierten Auftrag hervorheben
+        if (offlineNow()) { closeSheet(); openTr(to, null, it.code); queueOffline('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, `${it.code} auf Traverse ${to} kopiert`); return; }   // 2026-12-31 f: erst wechseln, dann melden – sonst war die Meldung sofort wieder weg
+        const bx = $('sheetBox'), leer = $('sheet').hidden; bx.querySelectorAll('button').forEach(z => z.disabled = true);   // leer: Stationsfrage hat das Fenster schon geschlossen
+        try {
+          const r = await call('copy', { tr, id: it.id, code: it.code, to, st, note, ph }, 60000);
+          const op = leer ? $('sheet').hidden && view.tr === tr && $('viewer').hidden : bx.isConnected && !$('sheet').hidden;   // 2026-12-31 f: auch nach der Stationsfrage zur Ziel-Traverse wechseln (nicht, wenn inzwischen etwas anderes offen ist)
+          if (op && !leer) closeSheet();
+          if (r && r.data) applyList(tr, r.data); loadHome(true); if (op) openTr(to, null, it.code);
+          toast(`✓ ${it.code} auf Traverse ${to} kopiert`); buzz(60);
+        }
         catch (e) { if (bx.isConnected && !$('sheet').hidden) closeSheet(); const rs = e && (e.reason || e.message); toast(rs === 'doppelt' ? `${it.code} hängt schon auf Traverse ${to}.` : rs === 'regel' ? `Station passt nicht zu Traverse ${to}.` : errText(e), true); buzz([120, 80, 120]); }
       };
       if (x.n && x.st) return go(+x.st);                                // Traverse belegt: deren Hub & Senkstation übernehmen
@@ -2416,7 +2405,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     sheet(`<h3>Notiz – ${esc(it.code)}</h3><p>Traverse ${tr}</p><textarea id="shNote" maxlength="5000" placeholder="Notiz schreiben …"></textarea>
       <label class="sw imp"><span class="t"><b>Wichtig</b><small>Notiz gelb hervorheben – auf dem Handy und am PC</small></span><input type="checkbox" id="shImp"${it.imp ? ' checked' : ''}><span class="tr"></span></label>
       <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    const ta = $('shNote'); ta.value = it.note || ''; guardSet('shSave', 'Notiz', it.code + ' · Traverse ' + tr); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('shNote'); ta.value = it.note || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     $('shSave').addEventListener('click', e => run('setNote', { tr, id: it.id, text: ta.value, code: it.code, imp: $('shImp').checked }, ta.value.trim() ? 'Notiz gespeichert' : 'Notiz gelöscht', e.currentTarget));
     $('shCancel').addEventListener('click', closeSheet);
   }
@@ -3086,7 +3075,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       <div class="lbl">Hub &amp; Senkstation</div><div class="edst">${sts.map(s => `<button type="button" data-edst="${s}" class="${s === st0 ? 'on' : ''}" aria-pressed="${s === st0}">${s}</button>`).join('')}</div>
       ${n > 1 ? `<div class="edall">Gilt für alle ${n} Aufträge auf Traverse ${tr}</div>` : ''}
       <div class="two edfoot"><button type="button" class="big plain" id="shCancel">Abbrechen</button><button type="button" class="big blue" id="edSave">Speichern</button></div><datalist id="edFirmen"></datalist>`);
-    const N = $('etN'), q = k => box.querySelector(`[data-k="${k}"]`); N.value = it.code; F.forEach(x => { q(x[0]).value = cur[x[0]] || ''; }); guardSet('edSave', 'Änderung', it.code + ' · Traverse ' + tr);
+    const N = $('etN'), q = k => box.querySelector(`[data-k="${k}"]`); N.value = it.code; F.forEach(x => { q(x[0]).value = cur[x[0]] || ''; });
     let known = []; const fill = () => { const d = $('edFirmen'); if (d) d.innerHTML = known.slice(0, 300).map(x => `<option value="${esc(x.f)}">`).join(''); };
     if (lz) {
       try { known = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; } catch (e) {} fill();
@@ -3281,7 +3270,6 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       });
       return;
     }
-    guardSet('etSave', word, it.code + ' · Traverse ' + tr);
     $('etSave').addEventListener('click', e => {
       const v = vals(); etTok++;
       save(v, Object.values(v).some(Boolean) ? word + ' gespeichert' : word + '-Daten entfernt', e.currentTarget);
@@ -3775,7 +3763,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const box = sheet(`<h3>Bildtext</h3><p>${esc(gal.it.code)} · Foto ${gal.idx + 1}</p><textarea id="vtx" maxlength="1000" placeholder="Text zum Foto …"></textarea>
       <button type="button" class="big blue" id="vtSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     $('sheet').style.zIndex = 50;
-    const ta = $('vtx'); ta.value = p.cap || ''; guardSet('vtSave', 'Bildtext', gal.it.code + ' · Foto ' + (gal.idx + 1)); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('vtx'); ta.value = p.cap || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     const done = viewUnder;   // gleicher Verlaufseintrag
     $('shCancel').addEventListener('click', done);
     $('vtSave').addEventListener('click', async e => {
@@ -4577,6 +4565,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('app').hidden = false; $('setBtn').hidden = false; $('findBtn').hidden = false; $('statBtn').hidden = false;
     { const lk = ls.get(LS_LOCK, ''); if (lk === 'gesperrt' || lk === 'freigabe' || lk === 'neu') setDev(lk); }   // zuletzt gesperrt: sofort Sperrbildschirm (bis der PC freigibt)
     renderHome(); renderPend();
+    // 2026-12-31 f: offline gemachte Änderungen nach dem Start wieder über den gespeicherten Stand legen (sonst hing z. B. ein abgehängter Auftrag wieder da)
+    new Set(outbox.map(o => +o.tr).concat(outbox.map(o => +(o.a && o.a.to)), log.filter(x => x.off && x.s === 'wait').map(x => +x.tr))).forEach(t => { if (t >= 1 && t <= 28) try { refreshLocal(t); } catch (e) { console.warn(e); } });
     kGet(kId()).then(k => { if (k) dKey = k; }).finally(() => { listen(); loadHome(); });
     // Sichtbare Höhe selbst messen (iOS-App-Modus: 100vh/100dvh ist teils größer als der sichtbare Bereich -> unterste Zeile ragte heraus)
     const fixHh = () => {
