@@ -1505,6 +1505,17 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     renderPend();
   }
+  function scanRemoveSheet(it) {   // 2026-12-31 f: ein Scan, den der PC noch nicht hat, geht nicht mehr mit einem Tippen verloren
+    const maybe = it.s === 'wait' && it.sent && !offlineNow();
+    sheet(`<h3>Scan entfernen?</h3><p><b>${esc(it.code)}</b><br>Traverse ${esc(it.tr)} · Station ${esc(it.st)}</p><p>${maybe ? 'Der PC ist online. Falls er den Scan schon übernommen hat, bleibt er dort eingetragen – hier verschwindet nur der Eintrag.' : 'Der PC hat diesen Scan noch nicht bekommen. Er wird dann nicht eingetragen.'}</p>
+      <button type="button" class="big red" id="srYes">Entfernen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
+    $('srYes').addEventListener('click', () => {
+      closeSheet(); const x = log.find(y => y.id === it.id);
+      if (!x || x.s === 'ok') { toast(it.code + ' wurde inzwischen am PC eingetragen.'); return; }
+      scanRemove(it.id); toast('Scan entfernt'); buzz(60);
+    });
+    $('shCancel').addEventListener('click', closeSheet);
+  }
   const posting = new Set();
   function retryScans(now) {
     if (!cfg || !navigator.onLine || devSt === 'gesperrt' || devSt === 'neu') return;
@@ -1808,7 +1819,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const re = e.target.closest('[data-re]'), rm = e.target.closest('[data-rm]'), oc = e.target.closest('[data-oc]');
     if (oc) { const o = outbox.find(x => x.id === oc.dataset.oc); if (o) outCancelSheet(o); return; }
     if (re) { const it = log.find(x => x.id === re.dataset.re); if (it) { it.s = 'wait'; renderPend(); post(it); } }
-    if (rm) scanRemove(rm.dataset.rm);
+    if (rm) { const it = log.find(x => x.id === rm.dataset.rm); if (it && !it.fromPc) scanRemoveSheet(it); else scanRemove(rm.dataset.rm); }
   });
   // Kurz tippen = Traverse öffnen, lange drücken (0,5 s) = Inhalt kurz ansehen
   let lpT = 0, lpFired = false, lpStart = null, lpEl = null;
@@ -2075,6 +2086,11 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   window.addEventListener('popstate', () => {
     if (skipPop > 0) { skipPop--; if (!skipPop) { backPending = false; const q = pushQ; pushQ = []; q.forEach(([st, u]) => history.pushState(st, '', u)); } return; }
     if (an) { if (an.ed.textOpen()) { an.ed.closeText(); history.pushState({ an: 1 }, '', location.hash || '#an'); return; } anClose(false, true); return; }   // Bild-Markieren: erst Textfeld, dann Editor schließen
+    if (guardDirty()) {   // Geschriebenes noch nicht gespeichert: Fenster offen lassen und fragen (nochmal „zurück“ = weiter schreiben)
+      history.pushState({ sheet: 1, tr: view.tr }, '', location.hash || '#s');
+      if (guard.ask) guard.ask(); else guardAsk(() => { const c = $('shCancel'); if (c) c.click(); });
+      return;
+    }
     if (!$('viewer').hidden) {   // Vollbild-Foto zuerst schließen – die Foto-Übersicht darunter bleibt offen
       if (!$('sheet').hidden && $('sheet').style.zIndex) {   // Bildtext/Löschen über dem Foto
         if (gal && gal.from === 'list') { sheetPushed = false; $('sheet').style.zIndex = ''; closeSheet(); return; }   // nur dieses Fenster schließen, Foto bleibt
@@ -2176,7 +2192,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (pid == null) { galSheet(it); return; }   // ältere PC-Version: über die Fotos ändern
     sheet(`<h3>Bildtext – ${esc(it.code)}</h3><p>Traverse ${tr}${it.cap.length > 1 ? ' · Foto mit Text ' + (k + 1) + ' von ' + it.cap.length : ''}</p><textarea id="shCap" maxlength="1000" placeholder="Text zum Foto …"></textarea>
       <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    const ta = $('shCap'); ta.value = it.cap[k] || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('shCap'); ta.value = it.cap[k] || ''; guardSet('shSave', 'Bildtext', it.code + ' · Traverse ' + tr); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     $('shSave').addEventListener('click', e => run('setCaption', { tr, pid, text: ta.value.trim(), code: it.code }, ta.value.trim() ? 'Bildtext gespeichert' : 'Bildtext gelöscht', e.currentTarget));
     $('shCancel').addEventListener('click', closeSheet);
   }
@@ -2202,7 +2218,34 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
-  function closeSheet() { $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
+  function closeSheet() { guard = null; $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
+  /* 2026-12-31 f: Geschriebenes geht nicht mehr ohne Rückfrage verloren (daneben getippt, Zurück-Taste, „Abbrechen“).
+     Das Fenster selbst bleibt dabei unverändert im Hintergrund, „Weiter schreiben“ zeigt es wieder. */
+  let guard = null;   // { box, save, title, sub, sig, ask }
+  const guardSig = box => [...box.querySelectorAll('input:not([type=file]),textarea,[data-edst].on')].map(x => x.type === 'checkbox' ? (x.checked ? '1' : '0') : x.dataset.edst || x.value.trim()).join('\u0001');
+  function guardSet(save, title, sub) { const box = $('sheetBox'); guard = { box, save, title, sub, sig: guardSig(box), ask: null }; }
+  const guardDirty = () => !!guard && guard.box === $('sheetBox') && !$('sheet').hidden && !guard.box.classList.contains('working') && guardSig(guard.box) !== guard.sig;
+  function guardAsk(leave) {
+    const g = guard, box = g.box; if (g.ask) return;
+    const wrap = document.createElement('div'), ask = document.createElement('div'), ta = box.querySelector('textarea'), top = box.scrollTop, foc = box.contains(document.activeElement) ? document.activeElement : null;
+    if (foc) foc.blur();
+    wrap.hidden = true; wrap.append(...box.childNodes);
+    ask.className = 'gask'; ask.innerHTML = `<h3>${esc(g.title)} noch nicht gespeichert</h3><p>${esc(g.sub)}</p>${ta && ta.value.trim() ? `<div class="warn">${esc(ta.value.trim().slice(0, 200))}${ta.value.trim().length > 200 ? ' …' : ''}</div>` : ''}
+      <button type="button" class="big blue" data-g="save">Speichern</button><button type="button" class="big plain" data-g="back">Weiter ${ta ? 'schreiben' : 'bearbeiten'}</button><button type="button" class="big outline" data-g="drop">Verwerfen</button>`;
+    box.append(wrap, ask); box.scrollTop = 0;
+    g.ask = () => { ask.remove(); wrap.replaceWith(...wrap.childNodes); g.ask = null; box.scrollTop = top; };
+    ask.addEventListener('click', e => {
+      const b = e.target.closest('[data-g]'); if (!b) return; e.stopPropagation(); g.ask();
+      if (b.dataset.g === 'back') { if (foc && foc.isConnected) foc.focus(); return; }
+      if (b.dataset.g === 'save') { const x = $(g.save); if (x) x.click(); return; }
+      guard = null; leave();
+    });
+  }
+  $('sheet').addEventListener('click', e => {
+    const out = e.target.id === 'sheet', no = e.target.closest('#shCancel');
+    if (!out && !no) return;
+    if (guardDirty()) { e.stopImmediatePropagation(); if (guard.ask) return; guardAsk(out ? closeSheet : () => { const c = $('shCancel'); if (c) c.click(); }); return; }
+  }, true);
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
   function stationSheet(tr, text, done) {
     const sts = stationsFor(tr);
@@ -2331,32 +2374,32 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   function delSheet(it) {
     const tr = view.tr;
     const box = sheet(`<h3>${esc(it.code)} löschen</h3><p>Traverse ${tr}${it.st ? ' · Station ' + esc(it.st) : ''}</p>${abButtons(tr)}
-      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – endgültig löschen</button>
+      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – löschen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
       if (b.id === 'abPrev') return abToggle(b);
       if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => delSheet(it), pv => run('del', { tr, id: it.id, st, code: it.code, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `${it.code} gelöscht (abgehängt${st === 'unbekannt' ? '' : ' an Station ' + st}${pv ? ', ' + pv.txt.replace(/^\S+\s/, '') : ''})`, pv ? null : b)); }
-      if (b.id === 'shPurge') return confirmPurge(`Auftrag ${it.code}, Notiz und Bilder werden endgültig gelöscht und nicht archiviert.`, () => run('purge', { tr, id: it.id, code: it.code }, `${it.code} endgültig gelöscht`));
+      if (b.id === 'shPurge') return confirmPurge(`${it.code} als Fehleingabe löschen?`, 'Der Auftrag mit Notiz und Bildern wird gelöscht und nicht archiviert.', () => run('purge', { tr, id: it.id, code: it.code }, `${it.code} als Fehleingabe gelöscht`));
     });
   }
   function clearSheet(tr) {
     const n = (view.list || []).length;
     const box = sheet(`<h3>Traverse ${tr} leeren</h3><p>Alle ${n} ${n > 1 ? 'Aufträge' : 'Auftrag'} dieser Traverse werden gelöscht.</p>${abButtons(tr)}
-      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – ganze Traverse endgültig löschen</button>
+      <div class="lbl">Oder</div><button type="button" class="big outline" id="shPurge">Fehleingabe – ganze Traverse löschen</button>
       <button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     box.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.id === 'shCancel') return closeSheet();
       if (b.id === 'abPrev') return abToggle(b);
       if (b.dataset.st) { const st = b.dataset.st === 'unbekannt' ? 'unbekannt' : +b.dataset.st; return abPick(() => clearSheet(tr), pv => run('clear', { tr, st, pv: pv ? { d: pv.d, s: pv.s } : undefined }, `Traverse ${tr} geleert${pv ? ' (' + pv.txt.replace(/^\S+\s/, '') + ')' : ''}`, pv ? null : b)); }
-      if (b.id === 'shPurge') return confirmPurge(`Alle Aufträge auf Traverse ${tr} werden mit Notizen und Bildern endgültig gelöscht und nicht archiviert. (Zum Wiederherstellen: Einstellungen.)`, () => run('purgeTraverse', { tr }, `Traverse ${tr} endgültig gelöscht`));
+      if (b.id === 'shPurge') return confirmPurge(`Traverse ${tr} als Fehleingabe löschen?`, n > 1 ? `Alle ${n} Aufträge mit Notizen und Bildern werden gelöscht und nicht archiviert.` : 'Der Auftrag mit Notiz und Bildern wird gelöscht und nicht archiviert.', () => run('purgeTraverse', { tr }, `Traverse ${tr} als Fehleingabe gelöscht`));
     });
   }
-  function confirmPurge(text, go) {
-    sheet(`<h3>Endgültig löschen?</h3><div class="warn">${esc(text)}</div>
-      <button type="button" class="big red" id="cfYes">Ja, endgültig löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
+  function confirmPurge(title, text, go) {
+    sheet(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="warn">Wiederherstellen: Einstellungen → „Gelöschtes wiederherstellen“.</div>
+      <button type="button" class="big red" id="cfYes">Ja, löschen</button><button type="button" class="big plain" id="cfNo">Abbrechen</button>`);
     $('cfYes').addEventListener('click', go); $('cfNo').addEventListener('click', closeSheet);
   }
   // Auftrag zusätzlich auf eine andere Traverse legen (Farbe und Laufzettel/Etikett kommen automatisch mit)
@@ -2405,7 +2448,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     sheet(`<h3>Notiz – ${esc(it.code)}</h3><p>Traverse ${tr}</p><textarea id="shNote" maxlength="5000" placeholder="Notiz schreiben …"></textarea>
       <label class="sw imp"><span class="t"><b>Wichtig</b><small>Notiz gelb hervorheben – auf dem Handy und am PC</small></span><input type="checkbox" id="shImp"${it.imp ? ' checked' : ''}><span class="tr"></span></label>
       <button type="button" class="big blue" id="shSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    const ta = $('shNote'); ta.value = it.note || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('shNote'); ta.value = it.note || ''; guardSet('shSave', 'Notiz', it.code + ' · Traverse ' + tr); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     $('shSave').addEventListener('click', e => run('setNote', { tr, id: it.id, text: ta.value, code: it.code, imp: $('shImp').checked }, ta.value.trim() ? 'Notiz gespeichert' : 'Notiz gelöscht', e.currentTarget));
     $('shCancel').addEventListener('click', closeSheet);
   }
@@ -3075,7 +3118,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       <div class="lbl">Hub &amp; Senkstation</div><div class="edst">${sts.map(s => `<button type="button" data-edst="${s}" class="${s === st0 ? 'on' : ''}" aria-pressed="${s === st0}">${s}</button>`).join('')}</div>
       ${n > 1 ? `<div class="edall">Gilt für alle ${n} Aufträge auf Traverse ${tr}</div>` : ''}
       <div class="two edfoot"><button type="button" class="big plain" id="shCancel">Abbrechen</button><button type="button" class="big blue" id="edSave">Speichern</button></div><datalist id="edFirmen"></datalist>`);
-    const N = $('etN'), q = k => box.querySelector(`[data-k="${k}"]`); N.value = it.code; F.forEach(x => { q(x[0]).value = cur[x[0]] || ''; });
+    const N = $('etN'), q = k => box.querySelector(`[data-k="${k}"]`); N.value = it.code; F.forEach(x => { q(x[0]).value = cur[x[0]] || ''; }); guardSet('edSave', 'Änderung', it.code + ' · Traverse ' + tr);
     let known = []; const fill = () => { const d = $('edFirmen'); if (d) d.innerHTML = known.slice(0, 300).map(x => `<option value="${esc(x.f)}">`).join(''); };
     if (lz) {
       try { known = JSON.parse(localStorage.getItem('td_firmen') || '[]') || []; } catch (e) {} fill();
@@ -3270,6 +3313,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       });
       return;
     }
+    guardSet('etSave', word, it.code + ' · Traverse ' + tr);
     $('etSave').addEventListener('click', e => {
       const v = vals(); etTok++;
       save(v, Object.values(v).some(Boolean) ? word + ' gespeichert' : word + '-Daten entfernt', e.currentTarget);
@@ -3763,7 +3807,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const box = sheet(`<h3>Bildtext</h3><p>${esc(gal.it.code)} · Foto ${gal.idx + 1}</p><textarea id="vtx" maxlength="1000" placeholder="Text zum Foto …"></textarea>
       <button type="button" class="big blue" id="vtSave">Speichern</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
     $('sheet').style.zIndex = 50;
-    const ta = $('vtx'); ta.value = p.cap || ''; setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
+    const ta = $('vtx'); ta.value = p.cap || ''; guardSet('vtSave', 'Bildtext', gal.it.code + ' · Foto ' + (gal.idx + 1)); setTimeout(() => { if (ta.isConnected) ta.focus(); }, 50);
     const done = viewUnder;   // gleicher Verlaufseintrag
     $('shCancel').addEventListener('click', done);
     $('vtSave').addEventListener('click', async e => {
@@ -4099,7 +4143,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-31 f';
+  const APP_VER = 'Version 2026-12-31 g';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
