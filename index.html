@@ -1272,6 +1272,13 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const newAt = {}; let ovNew = 0;   // 2026-12-31 f: wann kam zuletzt etwas Neues? Eine langsame Antwort mit dem Stand von vorher darf es nicht überschreiben
   const devStOf = a => { const me = DEV.id; return a.bl.includes(me) ? 'gesperrt' : (a.pd || []).includes(me) ? 'freigabe' : (a.ro || []).includes(me) ? 'ro' : 'ok'; };
   function devHint(a) { if (devStOf(a) !== devSt) hello(); }
+  const seqTr = {};   // je Traverse: Nummer der zuletzt übernommenen Meldung
+  function chgList(t, l, seq) { applyList(t, l); if (lists[t]) seqTr[t] = { seq, at: lists[t].at }; }
+  let lateT = 0;
+  function lateChg() {   // mehrere auf einmal: nur einmal nachfragen
+    if (lateT) return;
+    lateT = setTimeout(async () => { lateT = 0; if (view.tr) loadTr(view.tr, true); loadHome(true); await syncAll(true); healLists(); }, 400);
+  }
   function gotChg(a, old) {
     if (Array.isArray(a.bl)) {   // Sperrliste vom PC: sofort reagieren
       const nst = devStOf(a);
@@ -1279,6 +1286,11 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     if (devSt === 'gesperrt' || devSt === 'freigabe' || devSt === 'neu') return;   // gesperrt: keine Daten übernehmen
     if (!a.seq || a.seq === chgSeq || (a.seq < chgSeq && (old || chgSeq - a.seq > 60000))) return;   // 2026-12-31 f: gerade eingetroffen und nur wenige Sekunden „älter“ = anderer PC / Uhr neu gemessen, trotzdem der neueste Stand
+    if (a.seq < chgSeq) {   // 2027-01-01 a: kann auch eine verspätete Meldung sein – nur Traversen übernehmen, für die sie sicher neuer ist, sonst den Stand am PC abfragen
+      (Array.isArray(a.tr) ? a.tr : []).forEach(t => { const c = lists[t]; if (c && a.l && Array.isArray(a.l[t]) && a.seq > (seqTr[t] && seqTr[t].at === c.at ? seqTr[t].seq : c.at)) chgList(t, a.l[t], a.seq); });
+      if (!$('vHome').hidden) renderHome();
+      lateChg(); return;
+    }
     const had = chgSeq; chgSeq = a.seq;
     const trs = Array.isArray(a.tr) ? a.tr : [];
     trs.forEach(t => { newAt[+t] = Date.now(); });
@@ -1291,7 +1303,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     }
     if (Array.isArray(a.ov)) { ovNew = Date.now(); ov = { at: ovNew, data: a.ov }; ls.set(LS_OV, ov); lastLoad = Date.now(); $('hMsg').innerHTML = ''; }
     const l = a.l || {};
-    trs.forEach(tr => { if (Array.isArray(l[tr])) applyList(tr, l[tr]); });
+    trs.forEach(tr => { if (Array.isArray(l[tr])) chgList(tr, l[tr], a.seq); });
     if (view.tr && trs.includes(view.tr) && !Array.isArray(l[view.tr])) loadTr(view.tr, true);
     if (!$('vHome').hidden) renderHome();
     healLists();   // war eine Meldung davor verloren gegangen?
@@ -4143,7 +4155,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2026-12-31 g';
+  const APP_VER = 'Version 2027-01-01 a';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
