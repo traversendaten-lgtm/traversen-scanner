@@ -855,11 +855,21 @@ html:not(.dark) .card.lc.hascol::before{box-shadow:1px 0 0 rgba(13,22,38,.28)}
 .oc-p{font:inherit;font-size:15px;font-weight:650;border:1px solid #b7c8e8;background:#e8effb;color:#1b3f7a;border-radius:8px;height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}.oc-p{display:inline-flex;align-items:center;gap:7px}.oc-p:active{filter:brightness(.92)}
 html.dark .oc-p{background:#17243a;border-color:#2f4a78;color:#c7d7f5}.oc-b{align-items:center}
 .os-t img{width:100%;height:100%;object-fit:cover;display:block}
-.os-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.os-a button{height:70px;border-radius:8px;border:1px solid #b7c8e8;background:#e8effb;color:#1b3f7a;font:inherit;font-size:15px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 2px;cursor:pointer}
+.os-a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}.os-a .red{grid-column:span 2}
+.os-a button{height:70px;border-radius:8px;border:1px solid #b7c8e8;background:#e8effb;color:#1b3f7a;font:inherit;font-size:14px;letter-spacing:-.01em;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 2px;cursor:pointer}
 .os-a button svg{flex:none}.os-a button:active{filter:brightness(.94)}
 .os-a .red{background:#fdecee;border-color:#efb3b9;color:#b4232f}
 html.dark .os-a button{background:#17243a;border-color:#2f4a78;color:#c7d7f5}html.dark .os-a .red{background:#2a1518;border-color:#6b2a30;color:#f3a1a8}
+/* schmale Handys / große Schrift: 3 Spalten, „Löschen“ über die ganze Breite */
+@media (max-width:355px){.os-a{grid-template-columns:repeat(3,minmax(0,1fr))}.os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
+@media (max-width:402px){html.fs1 .os-a{grid-template-columns:repeat(3,minmax(0,1fr))}html.fs1 .os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
+@media (max-width:449px){html.fs2 .os-a{grid-template-columns:repeat(3,minmax(0,1fr))}html.fs2 .os-a .red{grid-column:span 3;height:54px;flex-direction:row;gap:9px}}
+/* Gewicht / Stückzahl (2027-01-01 c) */
+.oc-i>.oc-w{display:block;margin-left:auto;font-size:18px;font-weight:700;line-height:1.25;color:var(--ink);text-align:right;white-space:nowrap}
+.gw.zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px}.gw-f{display:block;min-width:0}.gw-f .lbl{display:block}
+.gw-i{display:flex;align-items:center;gap:7px}#sheet .gw-i input{flex:1;min-width:0;width:0;text-align:right;font-weight:700;font-size:22px}.gw-i b{font-size:17px}
+.sd-gw{align-items:center}.sd-gw b{font-size:18px;text-align:right}.sd-gb{display:flex;align-items:center;justify-content:center;gap:9px}
+.fres2.arch.tap{cursor:pointer;opacity:1}.fres2.arch.tap>svg{flex:none;align-self:center;margin:0 10px 0 auto;color:var(--mut)}
 html.ro .os-c,html.ro .os .oc-f{cursor:default}
 @media (max-width:345px){html.fs2 .os-r{flex-wrap:wrap}html.fs2 .os-r>b{flex-basis:100%}}
 #newBar{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px 14px;min-height:56px;border:0;border-radius:10px;background:#24528f;color:#fff;font:inherit;text-align:left;cursor:pointer;flex:none}
@@ -1431,7 +1441,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     b.hidden = !old;
     if (old) b.textContent = `Das Programm am PC ist veraltet${pv ? ' (Version ' + pv + ')' : ''} – bitte die neue Traversendaten.html am PC einsetzen. Manche Funktionen gehen sonst nicht.`;
   }
-  const CHG_OPS = /^(undo|setNote|setColor|del|purge|clear|purgeTraverse|setCaption|delPhoto|setEtk|edit|copy|photoCopy)$/;
+  const CHG_OPS = /^(undo|setNote|setColor|del|purge|clear|purgeTraverse|setCaption|delPhoto|setEtk|setGew|edit|copy|photoCopy)$/;
   async function call(op, a, ms) {
     let r; const rid = CHG_OPS.test(op) ? uid() : undefined;   // 2026-12-31 e: Änderungen mit derselben Nummer wiederholen – sonst führte der PC sie zweimal aus und das Handy meldete „hängt nicht mehr hier“, obwohl alles geklappt hatte
     try { r = await request(op, a, ms, undefined, rid); }
@@ -1619,7 +1629,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   const LS_OUTB = 'tds_outbox_v1';
   let outbox = ls.get(LS_LOCK, '') ? [] : ls.get(LS_OUTB, []);
   const outParts = {};
-  const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, edit: 1, copy: 1 };
+  const OFF_OPS = { del: 1, clear: 1, purge: 1, purgeTraverse: 1, setNote: 1, setColor: 1, setEtk: 1, setGew: 1, edit: 1, copy: 1 };
   const saveOut = () => ls.set(LS_OUTB, outbox);
   const offlineNow = () => !!cfg && isFb() && (pcState() === 'off' || !navigator.onLine);
   const keyOf = a => a.qid != null ? 'q-' + a.qid : a.id;
@@ -1630,6 +1640,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (o.op === 'setNote' && a.tr === tr) return list.map(x => x.id === k ? Object.assign({}, x, { note: a.text }, a.imp !== undefined ? { imp: a.imp && String(a.text || '').trim() ? 1 : undefined } : {}) : x);
     if (o.op === 'setColor') return list.map(x => x.code === a.code ? Object.assign({}, x, { col: a.hex || undefined }) : x);
     if (o.op === 'setEtk') return list.map(x => (x.id === k || x.code === a.code) ? Object.assign({}, x, { etk: a.e }) : x);
+    if (o.op === 'setGew' && a.tr === tr) return list.map(x => x.id === k ? gwSet(x, a) : x);
     if (o.op === 'edit') {
       const here = a.tr === tr, oth = (a.others || []).includes(tr);
       return list.map(x => {
@@ -1948,14 +1959,51 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     bild: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>'
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    gew: '<path d="M5 20h14l-2-11H7z"/><circle cx="12" cy="6" r="2.6"/>'
   };
+  /* ---------- Gewicht (kg), bei FA/NA auch Stückzahl (2027-01-01 c): freiwillig, angezeigt nur, wo etwas eingetragen ist ---------- */
+  const gwN = v => { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }, gwF = v => v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const gwTxt = x => [gwN(x.kg) ? gwF(gwN(x.kg)) + ' kg' : '', gwN(x.stk) ? gwF(gwN(x.stk)) + ' Stück' : ''].filter(Boolean);
+  const gwStk = x => /^(FA|NA)/i.test(x.code) || !!gwN(x.stk);
+  const gwSet = (x, a) => { const y = Object.assign({}, x); ['kg', 'stk'].forEach(f => { if (a[f] === undefined) return; if (a[f] === null) delete y[f]; else y[f] = a[f]; }); return y; };
+  function gwRead(f, s) {   // '' -> null (entfernen), „482,5“ / „1.250“ -> Zahl, sonst NaN – wie am PC
+    s = String(s == null ? '' : s).trim().replace(/\s*(kg|stück|stk\.?|st\.?)$/i, '').replace(/\s+/g, ''); if (!s) return null;
+    if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s)) s = s.replace(/\./g, '');
+    s = s.replace(',', '.'); if (!/^\d+\.?\d*$/.test(s)) return NaN;
+    const v = f === 'kg' ? Math.round(Number(s) * 100) / 100 : Number(s);
+    return v > 0 && v <= (f === 'kg' ? 99999.99 : 999999) && (f === 'kg' || Number.isInteger(v)) ? v : NaN;
+  }
+  let gewBack = null, sdBack = null;   // wohin „Abbrechen“ / „Gespeichert“ / „‹ Zurück“ führt, wenn es nicht das Auftrags-Fenster bzw. die Statistik ist
+  function gewSheet(it, tr, back) {
+    const two = gwStk(it), raw = v => gwN(v) ? String(gwN(v)).replace('.', ',') : '';
+    const fld = (id, l, u, v, m) => `<label class="gw-f"><span class="lbl">${l}</span><span class="gw-i"><input id="${id}" inputmode="${m}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${raw(v)}"><b>${u}</b></span></label>`;
+    sheet(`<h3>Gewicht – ${esc(it.code)}</h3><p>${two ? 'Ein Feld genügt' : 'Traverse ' + esc(tr)}</p><div id="etHint" role="alert" hidden></div>
+      <div class="gw${two ? ' zwei' : ''}">${fld('gwK', 'Gewicht', 'kg', it.kg, 'decimal')}${two ? fld('gwS', 'Stückzahl', 'Stück', it.stk, 'numeric') : ''}</div>
+      <div class="two edfoot"><button type="button" class="big plain" id="shCancel">Abbrechen</button><button type="button" class="big blue" id="gwSave">Speichern</button></div>`);
+    gewBack = back || null;
+    const box = $('sheetBox'), ins = [...box.querySelectorAll('.gw input')], hint = s => { $('etHint').hidden = !s; $('etHint').textContent = s || ''; if (s) buzz([60, 60, 60]); };
+    guardSet('gwSave', 'Gewicht', it.code + ' · Traverse ' + tr);
+    setTimeout(() => { const i = two && !gwN(it.kg) && gwN(it.stk) ? ins[1] : ins[0]; if (i.isConnected) { i.focus(); i.select(); } }, 50);
+    ins.forEach(i => { i.addEventListener('input', () => hint('')); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('gwSave').click(); } }); });
+    $('shCancel').addEventListener('click', () => { if (back) back(); else closeSheet(); });
+    $('gwSave').addEventListener('click', e => {
+      const a = { tr, id: it.id, code: it.code }; let chg = false, any = false;
+      for (const i of ins) {
+        const f = i.id === 'gwK' ? 'kg' : 'stk', v = gwRead(f, i.value);
+        if (v !== v) { hint(f === 'kg' ? 'Gewicht: Bitte nur eine Zahl eintragen, z. B. 482 oder 482,5.' : 'Stückzahl: Bitte nur eine ganze Zahl eintragen, z. B. 120.'); i.focus(); i.select(); return; }
+        if (v) any = true; if (v !== (gwN(it[f]) || null)) { a[f] = v; chg = true; }
+      }
+      if (!chg) { guard = null; $('shCancel').click(); return; }
+      run('setGew', a, any ? 'Gewicht gespeichert' : 'Gewicht gelöscht', e.currentTarget);
+    });
+  }
   const hasNote = x => !!(x.note && String(x.note).trim());
   const colName = h => { h = String(h || '').toLowerCase(); const p = PAL.find(y => y[0] === h); return p ? p[1] : 'Farbe'; };
   const zettel = x => isLz(x) ? 'Laufzettel' : 'Etikett';
   const ordSum = x => x.etk ? (x.etk.f || x.etk.b || x.etk.a || '') : '';   // zweite Zeile: Kunde, sonst Artikel
   const ordDt = d => { const x = new Date(d); if (isNaN(x)) return ''; const y = x.getFullYear() !== new Date().getFullYear(); return x.toLocaleDateString('de-DE', y ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' }) + ' · ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
-  const ordMeta = (x, kurz) => `<div class="oc-i">${okHex(x.col) ? `<span><i class="oc-c" style="background:${okHex(x.col)}"></i>${colName(x.col)}</span>` : ''}<span>${shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'csh') : ''}${esc(kurz ? ordDt(x.d) : fmt(x.d))}</span>${x.st && (!kurz || +x.st !== +view.st) ? `<span>Station ${esc(x.st)}</span>` : ''}</div>`;
+  const ordMeta = (x, kurz) => `<div class="oc-i">${okHex(x.col) ? `<span><i class="oc-c" style="background:${okHex(x.col)}"></i>${colName(x.col)}</span>` : ''}<span>${shiftOf(x.d) ? shiftSvg(shiftOf(x.d), 'csh') : ''}${esc(kurz ? ordDt(x.d) : fmt(x.d))}</span>${x.st && (!kurz || +x.st !== +view.st) ? `<span>Station ${esc(x.st)}</span>` : ''}${gwTxt(x).length ? `<span class="oc-w">${gwTxt(x).join('<br>')}</span>` : ''}</div>`;
   const ordBadges = x => {
     const b = [], c = Array.isArray(x.cap) && x.cap.length;
     if (x.ph) b.push(`<button type="button" class="oc-p" data-act="pic">${oIc(OI.foto, 19)}${+x.ph} Foto${x.ph > 1 ? 's' : ''}${c ? ' mit Text' : ''}</button>`);   // direkt zum großen Foto
@@ -1978,7 +2026,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const bt = (a, ic, t, c) => `<button type="button" data-act="${a}"${c ? ` class="${c}"` : ''}>${ic}<span>${t}</span></button>`;
     return `<div class="os"><div class="os-h"><div class="oc-l"><div class="os-c"${ro ? '' : ' data-act="edit" role="button" tabindex="0" title="Auftrag ändern"'}>${esc(x.code)}${pen}</div>${k.f ? `<div class="oc-f"${ro ? '' : ' data-act="etk" role="button" tabindex="0"'}>${esc(k.f)}</div>` : ''}</div><button type="button" class="os-x" id="osX" aria-label="Schließen">${oIc(OI.x, 24)}</button></div>
       ${ordMeta(x)}${rows.length ? `<div class="os-rs">${rows.join('')}</div>` : ''}
-      ${ro ? '' : `<div class="os-a">${bt('photo', oIc(OI.foto, 25), 'Foto')}${bt('note', oIc(OI.note, 25), 'Notiz')}${bt('etk', oIc(OI.etk, 25), zettel(x))}${bt('col', PALETTE_SVG.replace('width="21" height="21"', 'width="25" height="25"'), 'Farbe')}${bt('copy', oIc(OI.copy, 25), 'Kopieren')}${bt('del', oIc(OI.del, 25), 'Löschen', 'red')}</div>`}</div>`;
+      ${ro ? '' : `<div class="os-a">${bt('photo', oIc(OI.foto, 25), 'Foto')}${bt('note', oIc(OI.note, 25), 'Notiz')}${bt('etk', oIc(OI.etk, 25), zettel(x))}${bt('gew', oIc(OI.gew, 25), 'Gewicht')}${bt('col', PALETTE_SVG.replace('width="21" height="21"', 'width="25" height="25"'), 'Farbe')}${bt('copy', oIc(OI.copy, 25), 'Kopieren')}${bt('del', oIc(OI.del, 25), 'Löschen', 'red')}</div>`}</div>`;
   }
   function orderSheet(it) {
     osId = String(it.id); osCode = String(it.code); osFrom = osLast = null; osHtml = ordHtml(it);
@@ -2034,11 +2082,11 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (a === 'pic') { photoOpen(it, +b.dataset.k || 0, 'order'); return; }   // das Auftrags-Fenster bleibt darunter offen
     osFrom = String(it.id);
     if (a === 'edit') editSheet(it); else if (a === 'cap') capSheet(it, +b.dataset.k); else if (a === 'col') colorSheet(it); else if (a === 'copy') copySheet(it);
-    else if (a === 'note') noteSheet(it); else if (a === 'etk') etkSheet(it); else if (a === 'photo') photoSheet(it); else if (a === 'gal') galSheet(it); else if (a === 'del') delSheet(it);
+    else if (a === 'note') noteSheet(it); else if (a === 'etk') etkSheet(it); else if (a === 'gew') gewSheet(it, view.tr); else if (a === 'photo') photoSheet(it); else if (a === 'gal') galSheet(it); else if (a === 'del') delSheet(it);
   }
   // Gespeichert (oder Fehler): zurück in das Fenster desselben Auftrags, damit klar bleibt, wozu Foto, Notiz … gehört
-  function closeBack() { closeSheet(); const it = ordItem(osLast); osLast = null; if (it) orderSheet(it); }
-  const BACK_OPS = /^(setNote|setColor|setEtk|setCaption|edit)$/;
+  function closeBack() { if (gewBack) { const f = gewBack; f(); return; } closeSheet(); const it = ordItem(osLast); osLast = null; if (it) orderSheet(it); }
+  const BACK_OPS = /^(setNote|setColor|setEtk|setGew|setCaption|edit)$/;
   const ordItem = id => view.tr && id != null ? (view.list || []).find(x => String(x.id) === String(id)) : null;
   $('sheet').addEventListener('click', () => { osLast = null; }, true);
   $('sheet').addEventListener('click', e => {
@@ -2113,7 +2161,8 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     if (!$('sheet').hidden) {   // Fenster (unten) offen: schließen – in einer Einstellungs-Unterseite zurück zur Liste
       sheetPushed = false;
       if ($('sheetBox').querySelector('#setBack')) { settingsMain(); return; }
-      if ($('sheetBox').querySelector('#stBack')) { statOpen(null, true); return; }
+      if (gewBack) { const f = gewBack; f(); return; }
+      if ($('sheetBox').querySelector('#stBack')) { if (sdBack) { const f = sdBack; f(); } else statOpen(null, true); return; }
       const oi = ordItem(osFrom); if (oi) { orderSheet(oi); return; }   // Notiz, Farbe … kam aus dem Auftrags-Fenster: dorthin zurück
       closeSheet(); return;
     }
@@ -2226,12 +2275,13 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   let sheetPushed = false;
   function barsUi() { try { if (typeof pillUi === 'function') pillUi(); if (typeof clipBarOnly === 'function') clipBarOnly(); } catch (e) {} }
   function sheet(html) {
+    gewBack = sdBack = null;
     const old = $('sheetBox'), nb = old.cloneNode(false); nb.classList.remove('working', 'st-box'); old.replaceWith(nb); nb.innerHTML = html; $('sheet').hidden = false;
     barsUi();
     if (!sheetPushed) { sheetPushed = true; hpush({ sheet: 1, tr: view.tr }, location.hash || '#s'); }   // Zurück-Geste schließt das Fenster, statt die App zu verlassen
     return nb;
   }
-  function closeSheet() { guard = null; $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
+  function closeSheet() { guard = gewBack = sdBack = null; $('sheet').style.zIndex = ''; osLast = osFrom; osFrom = osId = null; $('sheet').hidden = true; $('sheet').classList.remove('over'); barsUi(); $('sheetBox').innerHTML = ''; $('sheetBox').classList.remove('working'); if (sheetPushed) { sheetPushed = false; hback(); } }
   /* 2026-12-31 f: Geschriebenes geht nicht mehr ohne Rückfrage verloren (daneben getippt, Zurück-Taste, „Abbrechen“).
      Das Fenster selbst bleibt dabei unverändert im Hintergrund, „Weiter schreiben“ zeigt es wieder. */
   let guard = null;   // { box, save, title, sub, sig, ask }
@@ -2301,7 +2351,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     try { r = await call(op, a, 25000); done(BACK_OPS.test(op)); if (UNDO_OPS[op] && !$('vTr').hidden && devSt !== 'ro') showLast('del', okText, Number(a.tr) + ':' + UNDO_OPS[op]); else toast('✓ ' + okText); buzz(60); }
     catch (e) {
       // 2026-12-31 e: keine Verbindung – geschriebene Notiz, Bildtext oder Daten nicht wegwerfen: Fenster bleibt offen, nochmal „Speichern“ genügt
-      if (/^(setNote|setEtk|setCaption|edit)$/.test(op) && /^(timeout|senden|offline)$/.test((e && e.message) || '') && box.isConnected && !$('sheet').hidden && box.querySelector('textarea,input')) {
+      if (/^(setNote|setEtk|setGew|setCaption|edit)$/.test(op) && /^(timeout|senden|offline)$/.test((e && e.message) || '') && box.isConnected && !$('sheet').hidden && box.querySelector('textarea,input')) {
         box.classList.remove('working'); box.querySelectorAll('.bspin').forEach(x => x.remove()); box.querySelectorAll('button').forEach(x => { x.disabled = false; x.classList.remove('busy'); x.removeAttribute('aria-busy'); });
       } else done(true);
       toast(errText(e), true); buzz([120, 80, 120]);
@@ -4159,7 +4209,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2027-01-01 b';
+  const APP_VER = 'Version 2027-01-01 c';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
@@ -4258,13 +4308,13 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     $('ff').addEventListener('submit', e => { e.preventDefault(); doFind($('fIn').value); });
     $('fGo').addEventListener('click', () => doFind($('fIn').value));
     $('fScan').addEventListener('click', () => { closeSheet(); startCam('find'); });
-    $('fRes').addEventListener('click', e => { const b = e.target.closest('[data-fg]'); if (!b) return; const g = findGroups[+b.dataset.fg]; if (!g) return; const i = +b.dataset.fi || 0; hitNav = g.it.length > 1 ? { code: g.it[0].code, list: g.it.map(y => ({ tr: y.tr, id: y.id })), i } : null; closeSheet(); openTr(+g.it[i].tr, g.it[i].id); });
+    $('fRes').addEventListener('click', e => { const z = e.target.closest('[data-fa]'); if (z) { const x = findArch[+z.dataset.fa], q = $('fIn').value; if (x) statDetail(x.id, x.tr, x.code, () => findSheet(q)); return; } const b = e.target.closest('[data-fg]'); if (!b) return; const g = findGroups[+b.dataset.fg]; if (!g) return; const i = +b.dataset.fi || 0; hitNav = g.it.length > 1 ? { code: g.it[0].code, list: g.it.map(y => ({ tr: y.tr, id: y.id })), i } : null; closeSheet(); openTr(+g.it[i].tr, g.it[i].id); });
     let fT = 0;   // Suche schon beim Tippen (kurz warten, damit nicht jeder Buchstabe eine Anfrage ist)
     $('fIn').addEventListener('input', () => { clearTimeout(fT); const v = $('fIn').value.trim(); if (!v) { findSeq++; $('fRes').innerHTML = ''; return; } fT = setTimeout(() => doFind(v, true), 600); });
     if (pref) { $('fIn').value = pref; doFind(pref); } else setTimeout(() => { const i = $('fIn'); if (i) i.focus(); }, 60);
   }
   const nz = v => { v = Number(v); return isFinite(v) ? v : 0; };   // Zahlen vom PC wirklich nur als Zahl anzeigen
-  let findSeq = 0, findGroups = [];
+  let findSeq = 0, findGroups = [], findArch = [];
   async function doFind(q, live) {
     q = normCode(q).toUpperCase(); if (!q || !$('fRes')) return;
     const seq = ++findSeq;
@@ -4292,11 +4342,12 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
         return `<button type="button" class="fres2" data-fg="${gi}" data-fi="${fi}"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span>` +
           `<span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}${meta}${why}${note}${oth}</span></button>`;
       }).join('');
-      if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + arch.map(x => {   // 2026-12-21d: wie die aktuellen Treffer, nur grau
+      if (arch.length) h += `<div class="lbl" style="font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 0">Früher (abgehängt)</div>` + (findArch = arch).map((x, ai) => {   // 2026-12-21d: wie die aktuellen Treffer, nur grau
         const col = okHex(x.col), firma = x.etk && x.etk.f ? `<span class="k">${mk(x.etk.f)}</span>` : '';
         const why = x.why && x.why.l ? `<span class="why">${esc(x.why.l)}: ${mk(x.why.v)}</span>` : '';
-        return `<div class="fres2 arch"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span><span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}` +
-          `<small>aufgehängt ${esc(fmtS(x.d))}${x.st ? ' · St ' + esc(x.st) : ''}</small><small>abgehängt ${esc(fmtS(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small>${why}</span></div>`;
+        const tap = x.id != null;   // 2027-01-01 c: antippen = alle Angaben, dort auch Gewicht eintragen (ältere PC-Programme schicken keine Nummer mit)
+        return `<${tap ? `button type="button" data-fa="${ai}"` : 'div'} class="fres2 arch${tap ? ' tap' : ''}"><span class="trn2"><small>TRAVERSE</small><b>${x.tr}</b></span><span class="c2"><span class="code" style="--col:${col || 'transparent'}"><i class="${col ? '' : 'nc'}"></i><span>${mk(x.code)}</span></span>${firma}` +
+          `<small>aufgehängt ${esc(fmtS(x.d))}${x.st ? ' · St ' + esc(x.st) : ''}</small><small>abgehängt ${esc(fmtS(x.off))}${x.offSt ? ' · ' + stTxt(x.offSt) : ''}</small>${why}</span>${tap ? oIc('<path d="M9 6l6 6-6 6"/>', 24) + '</button>' : '</div>'}`;
       }).join('');
       if (!act.length && !arch.length) h = `<div class="msg">„${esc(r.q || q)}“ wurde nicht gefunden – hängt auf keiner Traverse.</div>`;
       else if (!act.length) h = `<div class="msg" style="padding-bottom:0">Hängt zurzeit auf keiner Traverse.</div>` + h;
@@ -4458,14 +4509,15 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   }
   $('statBtn').addEventListener('click', () => statOpen());
   /* ---------- Statistik → ein Auftrag mit allen Angaben (auch abgehängte), Fotos nur ansehen ---------- */
-  async function statDetail(id, tr, code) {
+  async function statDetail(id, tr, code, back) {
     sheet(`<div class="st-top"><button type="button" class="st-back" id="stBack">‹ Zurück</button><button type="button" class="st-x" id="stX" aria-label="Schließen">✕</button></div>
       <div id="sdBody"><div class="msg">Lade vom PC …</div></div>`).classList.add('st-box');
     $('stX').addEventListener('click', closeSheet);
-    $('stBack').addEventListener('click', () => statOpen(null, true));
+    sdBack = back || null; const body0 = $('sdBody');
+    $('stBack').addEventListener('click', () => { if (back) back(); else statOpen(null, true); });
     let r;
     try { r = await statGet('i:' + id, { k: 'item', id }); } catch (e) { if ($('sdBody')) $('sdBody').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
-    const d = r.d || {}, B = $('sdBody'); if (!B) return; d.t = nz(d.t); d.ph = nz(d.ph);
+    let d = r.d || {}; const B = $('sdBody'); if (!B || B !== body0) return; outbox.forEach(o => { if (o.op === 'setGew' && o.a.id === id) d = gwSet(d, o.a); }); d.t = nz(d.t); d.ph = nz(d.ph);
     if (d.none) { B.innerHTML = '<div class="msg">Dieser Auftrag ist am PC nicht mehr vorhanden.</div>'; return; }
     const SHN = { sun: 'Frühschicht', moon: 'Spätschicht' };
     const stT = v => v == null || v === '' ? '' : (v === 'unbekannt' || v === 'Nicht bekannt') ? 'Station nicht bekannt' : 'St ' + esc(v);
@@ -4478,11 +4530,14 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
       <div class="sd-tl"><span class="up">↑</span><div>${d.cp ? 'Kopiert' : 'Aufgehängt'} <b>${esc(when(d.a))}</b><div class="sd-k">${[SHN[d.ash], stT(d.as), esc(d.aw || '')].filter(Boolean).join(' · ')}</div></div></div>
       ${d.b ? `<div class="sd-tl"><span class="dn">↓</span><div>Abgehängt <b>${esc(when(d.b))}</b><div class="sd-k">${[SHN[d.bsh] + (d.pv ? ' (nachgetragen)' : ''), stT(d.bs), esc(d.bw || '')].filter(Boolean).join(' · ')}</div></div></div>` : `<div class="sd-tl"><span class="act">●</span><div><b>Hängt noch</b></div></div>`}
     </div>`;
+    const gt = gwTxt(d); if (gt.length) h += `<div class="sd-sec"><div class="sd-rw sd-gw"><span>Gewicht${d.stk ? ' / Stück' : ''}</span><b>${gt.join(' · ')}</b></div></div>`;
     if (d.note) h += `<div class="sd-sec sd-note"><div class="sd-k">Notiz</div>${esc(d.note)}</div>`;
     if (d.ph > 0) h += `<div class="sd-sec" id="sdPh"><div class="sd-k">Fotos (${d.ph})</div><div class="sd-th"><div class="msg" style="padding:6px 0">Lade Fotos …</div></div></div>`;
     if (!d.b) h += `<button type="button" class="big soft" id="sdOpen">Traverse ${d.t} öffnen</button>`;
+    else if (devSt !== 'ro') h += `<button type="button" class="big blue sd-gb" id="sdGew">${oIc(OI.gew, 22)}Gewicht ${gt.length ? 'ändern' : 'eintragen'}</button>`;
     B.innerHTML = stStale(r) + h;
     const ob = $('sdOpen'); if (ob) ob.addEventListener('click', () => { closeSheet(); openTr(d.t, d.id); });
+    const gb = $('sdGew'); if (gb) gb.addEventListener('click', () => gewSheet({ id: d.id, code: String(d.c || ''), kg: d.kg, stk: d.stk }, d.t, () => statDetail(id, tr, code, back)));
     if (d.ph > 0) {
       try {
         const it = { id: d.id, code: d.c };
