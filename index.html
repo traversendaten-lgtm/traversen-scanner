@@ -2142,7 +2142,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const tr = view.tr;
     sheet(`<h3>Notiz löschen?</h3><p>${esc(it.code)} · Traverse ${tr}</p><div class="warn">${esc((it.note || '').trim().slice(0, 300))}</div>
       <button type="button" class="big red" id="dlYes">Notiz löschen</button><button type="button" class="big plain" id="shCancel">Abbrechen</button>`);
-    $('dlYes').addEventListener('click', e => run('setNote', { tr, id: it.id, text: '', code: it.code }, 'Notiz gelöscht', e.currentTarget));
+    $('dlYes').addEventListener('click', e => run('setNote', { tr, id: it.id, text: '', imp: false, code: it.code }, 'Notiz gelöscht', e.currentTarget));
     $('shCancel').addEventListener('click', closeSheet);
   }
   function delCapSheet(it, k) {
@@ -2163,6 +2163,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const draw = () => {
       if (!$('dpBody')) return;
       $('dpBody').innerHTML = list.length ? '<div class="prev">' + list.map((p, i) => `<div><img alt="" src="${safeImg(p.th)}">${p.cap ? `<b>${esc(p.cap)}</b>` : ''}<button type="button" data-dp="${i}" aria-label="Foto löschen">✕</button></div>`).join('') + '</div>' : '<div class="msg">Keine Fotos.</div>';
+      delete $('dpAll').dataset.sure;   // 2027-01-01 b: nach dem Löschen eines einzelnen Fotos wieder nachfragen
       $('dpAll').hidden = list.length < 1; $('dpAll').textContent = list.length > 1 ? `Alle ${list.length} Fotos löschen` : 'Foto löschen';
     };
     const delOne = async p => {
@@ -3823,13 +3824,16 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
     const done = viewUnder;   // gleicher Verlaufseintrag
     $('shCancel').addEventListener('click', done);
     $('vtSave').addEventListener('click', async e => {
-      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wird gespeichert …';
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Wird gespeichert …';
       const text = ta.value.trim();
       try {
         const r = await call('setCaption', { tr: gal.tr, pid: p.pid, text, code: gal.it.code }, 25000);
         p.cap = text; done(); showPhoto(gal.idx); renderGal(); toast('✓ Bildtext gespeichert'); buzz(60);
         if (r && r.data) applyList(gal.tr, r.data);
-      } catch (err) { done(); toast(errText(err), true); }
+      } catch (err) {   // 2027-01-01 b: keine Verbindung – der geschriebene Text bleibt stehen, nochmal „Speichern“ genügt
+        if (/^(timeout|senden|offline)$/.test((err && err.message) || '') && ta.isConnected && !$('sheet').hidden) { btn.disabled = false; btn.textContent = 'Speichern'; } else done();
+        toast(errText(err), true);
+      }
     });
   });
   $('vDel').addEventListener('click', () => {
@@ -4155,7 +4159,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2027-01-01 a';
+  const APP_VER = 'Version 2027-01-01 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
