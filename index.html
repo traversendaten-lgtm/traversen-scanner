@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Erlaubte Adressen: Der Browser lässt nur diese zu, alles andere wird blockiert. Neue Adresse im Programm nötig? Dann auch hier eintragen (Firebase: hostOk(), Texterkennung: OCR_FILES). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://*.firebasedatabase.app https://*.firebaseio.com http://127.0.0.1:* http://localhost:* https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#24528f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4216,7 +4218,7 @@ html.ro .os-c,html.ro .os .oc-f{cursor:default}
   })();
   applyArea();
   /* Einstellungen: kurze Liste, jeder Punkt öffnet eine eigene Seite (mit „‹ Zurück") */
-  const APP_VER = 'Version 2027-01-02 a';
+  const APP_VER = 'Version 2027-01-02 b';
   const setIco = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     look: setIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
